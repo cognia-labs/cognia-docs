@@ -13,7 +13,7 @@ description: 面向可分发 Cognia 插件的受支持导入、运行时组合�
 | --- | --- |
 | `@cognia/plugin-sdk` | `define*` 辅助函数、稳定常量和公共作者类型 |
 | `@cognia/plugin-sdk/manifest` | manifest、能力、权限和 contribution 类型 |
-| `@cognia/plugin-sdk/context` | `PluginContext`、`FullPluginContext` 与可调用 context API 接口 |
+| `@cognia/plugin-sdk/context` | `PluginContext` 与可调用 context API 接口 |
 | `@cognia/plugin-sdk/hooks` | hook 载荷与接口 |
 | `@cognia/plugin-sdk/contracts` | 只读规范契约元数据 |
 | `@cognia/plugin-sdk/events` | 稳定事件常量与事件载荷类型 |
@@ -108,7 +108,7 @@ Character pack 头像仅接受 `webDataUrl`。原 `avatarImage.tauriPath` 没有
 
 ## Context 表面
 
-`PluginContext` 是宿主传给 `activate` 与 `deactivate` 的完整表面：每个命名空间都已挂载，所以请写 `ctx.agent.registerTool(…)`，而不是 `ctx.agent?.registerTool?.(…)`——这里的可选链只会掩盖失败。（`ctx.dexie` 是唯一的可选成员，manifest 声明了 `dexie` 块时才存在。）`ctx.config` 每次访问都读取插件当前的设置。`FullPluginContext` 是已废弃的别名。实现与 `create*API` 工厂仍然只属于宿主。
+`PluginContext` 是宿主传给 `activate` 与 `deactivate` 的完整表面：每个命名空间都已挂载，所以请写 `ctx.agent.registerTool(…)`，而不是 `ctx.agent?.registerTool?.(…)`——这里的可选链只会掩盖失败。（`ctx.dexie` 是唯一的可选成员，manifest 声明了 `dexie` 块时才存在。）`ctx.config` 每次访问都读取插件当前的设置。实现与 `create*API` 工厂仍然只属于宿主。
 
 manifest 请用 `definePluginManifest({ ...manifestJson, …带类型的贡献 })` 编写，工具用 `definePluginTool(…)`；`as never` 之类的类型断言会抹掉 manifest 类型，拼错的贡献字段也能编译通过，却什么都不会贡献。没有声明 `definition.timeoutMs` 的工具只有 30 秒预算——凡是要等待网络、模型、沙箱或文件对话框的工具都应声明。
 
@@ -190,3 +190,78 @@ frontend 和 hybrid 模块通过 `ctx.project` 调用。声明项目读写权限
 目录仅声明 desktop/web/mobile 的 frontend/hybrid 支持，不声明 Python、WASM 或 headless 支持。桌面 Node 的 activation-call replay 不提供异步宿主读取返回值；该场景使用沙箱 webview transport，不应依赖 replay 获取原文。
 
 权限级别 `forbid` 会拒绝访问，即使仍保存 manifest 授权。宿主 UI 撤销权限后，下一次调用及待完成读取返回前都会生效：宿主通过显式撤销记录统一现有权限存储。`hasPermission` 和 `getGrantedPermissions` 返回有效授权。重新授权需要宿主批准，插件保留的状态不能取消撤销。公共工作流调用不能借旧项目元数据或全文接口绕过绑定的文档范围，其项目范围读取也会被拒绝。
+
+## Host 管理的同步
+
+与公共 `ctx.docsProviders` 一样，`ctx.sync` 面向 frontend/hybrid 插件。
+声明 `sync:run` 权限，采用与 `docs:provide` 相同的 policy 授权层级。
+从 `@cognia/plugin-sdk` 导入 `defineSyncDriver`、
+`syncRateLimited(retryAfterMs)` 和 `syncCursorInvalid()`。
+
+```ts
+const registration = ctx.sync.register("items", defineSyncDriver({
+  itemId: (item: { id: string }) => item.id,
+  fetchPage: ({ mode, cursor, page, signal }) => fetchRemote({ mode, cursor, page, signal }),
+  applyPage: (page, { generation, signal }) => applyIdempotently(page, generation, signal),
+}), { connectionRef })
+await ctx.sync.run("items", { signal })
+ctx.sync.request("items", { reason: "poll" })
+const status = await ctx.sync.status("items") // 仅元数据，不返回游标
+await ctx.sync.reset("items") // 下次运行全量重建
+registration.dispose()
+```
+
+本地 key 长度为 1–128，只能包含 `[A-Za-z0-9._:-]`，Host 将其命名为
+`plugin:<pluginId>/<key>`。重复注册会报错；禁用或卸载会取消运行并移除注册。
+连接引用必须具备当前消费者授权，Host 绑定同步租约，并在断开连接或撤销授权时
+清理目标。通过 `register` 的第三个参数设置不可变的连接绑定；授权校验从注册时
+开始，完成前不会执行 driver，每次运行前还会重新校验。更换绑定需要先 dispose
+再注册。持久化目标的连接绑定不匹配时返回 `target-mismatch`。
+
+每页最多 1000 项，支持已删除项的字符串 ID、`nextPage` 和终页 `cursor`，
+令牌最多 16 KiB。Host 校验页面和回调；超时或迟到结果不会提交游标。
+同 realm 内取消双向传播。`applyPage` 必须在相同 generation 内幂等。
+可选的 `listKnownIds`/`tombstone` 用于全量对账：保留内容，将其来源标记为已移除。
+`complete` 在游标提交前做最终授权和 revision 检查。
+`fullScanOnly` 每轮全量扫描，但仍遵守退避。结果区分完成、离线延迟、退避、
+占用、取消和失败。错误辅助函数只携带安全标签，不应附加远端响应内容。
+
+**Node-target plugins（Node 目标插件）：**仅重放激活期的 `register`。
+复活的 driver 回调通过 `invokeCallback` 返回结果。仅剩 name/message 的错误
+按普通失败处理，使用有上限的退避，不推进游标。取消会停止 Host 运行并丢弃
+迟到结果，但不会传入子进程。激活结束后，不能从该 realm 调用
+`run`、`request`、`status`、`reset`，这与其他重放式 ctx API 一致。
+
+订阅续租仍由 scheduler 驱动，当前保持 **dormant（未启用）**：没有公共续租 API，
+也没有启用的续租 UI，测试固定这一惰性状态。飞书日历继续轮询，本阶段不创建
+push 订阅。Host key 为 `calendar:` 加上账户与日历元组 JSON 的 SHA-256 十六进制
+摘要。每次发布成功后立即保存该事件的 fingerprint。delivery ID 对账户、日历、
+事件、变更类型、前后 fingerprint 求摘要，不含 generation；即使发布后尚未写入
+fingerprint 就崩溃，重放仍由 broker 去重。A→B→A→B 中第二次 A→B 会复用首次
+转换的 ID，在 broker 保留期间可能抑制第二次通知；这是已接受的碰撞限制。
+完整作者示例见刻意不随应用打包的 `plugins/example-sync`。
+
+## 运行环境支持
+
+外部服务认证统一使用 lib/external-services/runtime-support.ts 中的 Host 矩阵。blocked 会在授权前拒绝；degraded 表示需要满足所列条件（保险库解锁或服务端允许 CORS）。测试确保此表不会与矩阵产生偏差。
+
+{/* external-service-runtime:start */}
+| Facet | browser | tauri | mobile | headless |
+| --- | --- | --- | --- | --- |
+| auth-method:oauth-pkce | supported: runtime-supported | supported: runtime-supported | supported: runtime-supported | blocked: no-interactive-browser (use-another-method) |
+| auth-method:oauth-confidential | blocked: confidential-exchange-unavailable (pair-with-desktop, use-always-on-host) | supported: runtime-supported | blocked: confidential-exchange-unavailable (pair-with-desktop, use-always-on-host) | blocked: no-interactive-browser (use-another-method) |
+| auth-method:client-credentials | blocked: confidential-exchange-unavailable (pair-with-desktop, use-always-on-host) | supported: runtime-supported | blocked: confidential-exchange-unavailable (pair-with-desktop, use-always-on-host) | supported: runtime-supported |
+| auth-method:device-code | blocked: device-code-deferred (use-another-method) | blocked: device-code-deferred (use-another-method) | blocked: device-code-deferred (use-another-method) | blocked: device-code-deferred (use-another-method) |
+| auth-method:api-key | supported: runtime-supported | supported: runtime-supported | supported: runtime-supported | supported: runtime-supported |
+| auth:confidential-exchange | blocked: confidential-exchange-unavailable (pair-with-desktop, use-always-on-host) | supported: runtime-supported | blocked: confidential-exchange-unavailable (pair-with-desktop, use-always-on-host) | supported: runtime-supported |
+| auth:callback | supported: runtime-supported | supported: runtime-supported | supported: runtime-supported | blocked: no-external-callback (use-another-method) |
+| secrets:persistent | degraded: non-persistent-until-vault-unlock (unlock-vault) | supported: runtime-supported | supported: runtime-supported | supported: runtime-supported |
+| network:cross-origin | degraded: vendor-cors-required (pair-with-desktop) | supported: runtime-supported | degraded: vendor-cors-required (pair-with-desktop) | supported: runtime-supported |
+| sync:background | blocked: background-sync-unavailable (pair-with-desktop, use-always-on-host) | supported: host-process-required (keep-app-open, use-always-on-host) | blocked: background-sync-unavailable (pair-with-desktop, use-always-on-host) | supported: host-process-required (keep-app-open, use-always-on-host) |
+{/* external-service-runtime:end */}
+
+镜像客户端的插件运行在配对桌面上，因此所有维度都按 tauri 评估。仅激活了配对网关的客户端按维度分别评估：机密交换（包括 client-credentials 和机密 OAuth）与插件网络请求在可信 Host 执行，按 tauri 一列判断；密钥存储、OAuth 回调和后台同步仍留在本地运行环境，按本地一列判断。独立 Capacitor 接收 cognia://auth/callback，浏览器使用 /plugin-auth/callback。Headless 首次 PKCE/机密 OAuth 登录会返回带恢复建议的拒绝。插件设备码在所有运行环境中均暂未开放。
+
+API key 要求持久 Host 连接存储（浏览器保险库已解锁），不会进入 ctx.config 或插件存储。不会创建 refresh token，也不会调用 refresh；注入凭证的请求返回 401 后，连接进入 needs-reauth。机密 OAuth 使用不带 PKCE verifier 的授权码流程，并要求可信交换。后台同步仅在桌面/brain Host 进程运行期间执行；配对客户端不会安装第二个本地执行器。
+
+Example Tracker 认证插件即使使用 placement none 也调用 ctx.auth.exchangeConfidential，因此其 manifest 会阻止独立浏览器/移动端使用，尽管公开 PKCE 本身受支持。业务示例依赖此认证插件；Headless Host 可使用已有连接。

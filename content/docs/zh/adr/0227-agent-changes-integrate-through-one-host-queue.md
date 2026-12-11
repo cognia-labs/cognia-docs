@@ -10,6 +10,8 @@ description: "Agent 的工作成为一个钉住的 changeset，审查、检查�
 **修订：** ADR-0111（补上其“宿主侧 Agent Team merge-all 晋升事务”缺口）、ADR-0071（审查证据对比运行基线，不再对提交失明）、ADR-0070（新增基于路径的变更风险）  
 **相关：** ADR-0038、ADR-0150、ADR-0151、ADR-0176、ADR-0188（验收配置）、ADR-0147
 
+> **由 ADR-0264 修订（2026-11-30）。** changeset 也可以经 PR 落地。发布要求 head 合格、changeset 处于 `approved`；宿主经 `task_workspace_changeset_record_pull_request` 把 PR 记在 changeset 上（`AgentChangeset.pullRequest`，回执写明确认时的 head）。记录合并（`task_workspace_changeset_record_pull_request_merge`）会把 changeset 从 `approved` 转为 `merged`，这是队列之外唯一的一条转换。带 PR 的 changeset 会被 `prepare_integration` 拒绝，所以不会落地两次。重新 capture 出新 head 后回执保留，但只为旧 head 作证。
+
 ## 背景
 
 Anthropic 在 2026-10-13 发布的《Redesigning source control》介绍了 Scion：一个为每日数万次 Agent 合并而建的集中式、非 Git 系统。changeset 是预写日志条目，引用通过单行比较并交换移动，history 与 blame 由派生索引提供，对象经分层缓存按需获取，验证放在合并之后并配合自动回滚。其中大部分是为了承受 100 GB 的历史和每日 2500 万次 CI checkout。Cognia 在一台机器上针对普通 Git 仓库运行少量 Agent，并且必须继续兼容用户自己的 Git 工具。我们采纳可迁移的思想，不复制其基础设施。
@@ -93,3 +95,21 @@ Anthropic 在 2026-10-13 发布的《Redesigning source control》介绍了 Scio
 - `cargo test -p cognia-git query_cache` 与维护相关测试。
 - `lib/scm/**`、风险评估、审查 Agent、编排器（过期重试、罪魁隔离）、Agent Team 控制器（`merge-all`、`select` 回滚）与 UI 的同目录 Jest 测试。
 - 一个多 Agent 并发测试将三个已捕获的 changeset（两个互不相交，一个冲突）送入同一队列，并断言发布后的引用、冲突记录与回滚结果。
+
+
+## 修订 — 2026-11-08（已议定，未实施）：依赖跨越仓库根
+
+状态：设计已议定，尚未实施。计划见`docs/plans/2026-11-08-clone-acquisition-and-multi-repo.md` §2 B1–B2，证据见`docs/evidence/2026-11-08-clone-acquisition-and-multi-repo.md`。
+
+§5 在捕获 changeset 时会「声明任务图依赖」，但 `merge-all` 每次只在一个仓库根内解析这些依赖：任务到 changeset 的映射和扣留集合都是逐根重建的。结果是，app 依赖的 SDK 任务还处于要求修改状态时，app 仍会被集成。这一点已经用协调器源码配合模拟 I/O 复现过。
+
+- **所有根共用一张依赖图。**
+  - 不变的部分：捕获仍按根分组，发布仍是每个目标 ref 一个事务（§2）。
+  - 变化的部分：顺序和扣留改由一张覆盖本次运行所有根的依赖图决定。
+  - 依赖图来源：三者的并集，即任务级 `dependencies`、消费方仓库声明的 `dependsOn`（见 [ADR-0147](./0147-repository-declared-workspace) 修订）、Agent Team 仓库绑定上的 `dependsOn`。
+    - 仓级边：仓级边是根到根的边，展开到两个根下的每个 changeset，并做环检测。只读仓不产生 changeset，所以不能作为提供方。
+  - 扣留规则：消费方依赖的任一提供方处于扣留、要求修改或失败状态时，消费方都会被扣留。失败也包括捕获失败：目前捕获失败会悄悄丢掉这条边，单根内也是如此。每条扣留都记录提供方所在的根和任务。
+- **提供方有改动时，消费方等人确认。**
+  - 现在的集成候选只包含单个仓库，还没有一个候选能同时容纳提供方的改动和它的消费方。
+  - 第一版：本次运行中，凡是依赖了有改动的提供方的消费方，一律进入 `awaitingApproval` 并写明提供方。
+  - 在跨仓组合候选上运行消费方声明的检查，放到后续阶段；逐 changeset 的检查照旧运行。

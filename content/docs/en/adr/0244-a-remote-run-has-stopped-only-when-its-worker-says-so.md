@@ -34,6 +34,8 @@ A durable Agent Team child can run on another device (ADR-0113). The brain claim
 
    Tool results, a closed connection, a lease that expired on a worker without `worker-self-fence-v1`, or silence are not proof.
 
+   "Idle" covers every process started on the child's behalf, not only the turn: foreground commands, background jobs (including ones promoted with `detach`) and terminals an external agent opened. The unit is the process group the Host created. A group counts as stopped only when it is empty, so a leader that exited while its descendants still run is not proof. A local executor gives an acknowledged stop the same way: by disposing its session and confirming those groups empty.
+
 4. **A worker fences itself.** A `worker-self-fence-v1` worker holds each child's lease epoch locally. Before every tool call it checks that its last successful renewal is within the lease TTL. When renewal fails or the control channel is lost, it stops starting tools, aborts the turn within the grace, and records the abort for the next contact. The grace is declared in the manifest and measured before it becomes a release gate.
 
 5. **The lease has a fencing epoch.** Every claim increments a monotonic `dispatchEpoch` on the child. Renew, settle, event advance and result projection compare the epoch, not only the lease id; a write from an older epoch is rejected and recorded. A reclaim never reuses an expired lease's identity.
@@ -55,9 +57,19 @@ A durable Agent Team child can run on another device (ADR-0113). The brain claim
 
 ## Not done
 
+- Worker revocation history across processes. The per-device revocation generation is in-process. A revoke followed by a regrant written by another process within one 1 s authorization tick is not observed: that tick reads only the current SQL state.
+- Interrupt claim takeover after a process freeze. Owners renew every 30 seconds; a heartbeat older than three minutes can be reclaimed. A process frozen beyond that bound can resume and apply one effect after takeover, between its last ownership check and that effect. Child-bound decisions still re-check dispatch epochs and refuse stale attempts; this is not a general transaction over external effects.
+- WebSocket control frames after Worker revocation. A normal revocation sends a policy Close so the operator sees why the device was disconnected; tungstenite may also flush a Pong queued before revocation. No Agent RPC text frame is admitted after revocation. If an RPC write is stalled, the transport and queue are dropped without sending Close or flushing buffered RPC data.
 - Tool-level idempotency keys. Arbitrary tool side effects cannot be deduplicated generically, so they are not a basis for recovery here.
 - Forced takeover of an unconfirmed child.
-- Grace and propagation numbers. They are measured on the macOS ↔ Linux box rig before any is written into a release gate.
+- Processes that leave their process group (`setsid`, a double fork) fall outside the proof in decision 3. Only a sandboxed workspace (ADR-0182/0183) contains them, just as file-tool limits do not contain a shell (ADR-0245).
+- Per-session accounting of helper processes. Stop proof covers the process groups that Cognia's tool surfaces create: foreground commands, background shells and Host jobs, terminal REPLs, terminals an external agent opens, the Claude Code CLI, and `run_code` programs (their sandbox group is registered with the session's foreground groups in `sidecar/src/tools/state/foreground-groups.ts`). It does not yet cover stdio MCP servers, command hooks, language servers and installers, the shared exec helper behind git/rg/AST tools, or the children an external agent CLI starts by itself. Bringing them in needs one per-session spawn seam that every subprocess goes through. That is planned as its own work package.
+- Windows process trees. Without a Job Object, a reaped leader cannot show that its tree is empty, so a local executor on Windows never produces stop proof: its stops stay `stop_unconfirmed`. Lifecycle (status, release, limits) still follows the leader.
+- Terminals on a Bun runtime whose PTY child cannot be verified as its own process-group leader (no `pid` from Bun, or no group of that number). Their stops stay unconfirmed in the same way; their lifecycle and the wake hold still follow the leader's exit.
+- Signals to a group whose leader Node has already reaped. A live group pins its pgid number, so a timeout or interrupt still escalates to SIGKILL, sent right after a probe that found the group live. The window between that probe and the signal, in which the group could empty and its number be reused, is accepted, as it was before stop proof.
+- Stop-proof records of executors that retired long ago. A Host keeps closed admission and proof for its 4096 most recent retired executors; a query about an older one reads as unknown, never as stopped.
+- Delegated approval on a fenced worker turn. With `permissionPromptToolName`, the Claude Agent SDK asks an MCP relay process that the sidecar never sees between the approval and the tool's execution, so admission cannot follow that wait. A worker-dispatch turn that configures one is refused when its options are built.
+- Grace and propagation numbers. They are measured on the macOS ↔ Linux box rig before any is written into a release gate. Until then the shipped defaults stand unmeasured: a 60 s dispatch lease renewed every 20 s and a 5 s declared Worker grace (`WORKER_FENCE_GRACE_MS`). The rig run (controlled two Workers, network loss, active revocation, Host restart, approval wait) has not been performed; every guarantee above is proven by unit and fake-transport tests only.
 
 ## Alternatives considered
 

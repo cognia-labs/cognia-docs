@@ -745,3 +745,125 @@ What members see of a tool call is a per-session tier, `summary` by default
 and `full` only by an owner or maintainer, enforced with a revision the server
 checks on every publication. A conversation can also be shared from now on,
 leaving its private history on the device.
+
+## Implementation update — the CLI: one sign-in per local account (2026-11-18)
+
+Section 9 binds a LocalProfile to a person on first login. The CLI had no
+LocalProfile boundary for its sign-in: one `~/.cognia/logto.json` per home,
+read by every Brain on the machine, so signing one Host's Brain in as B
+switched every other Brain on that home to B, and the profile's registry
+binding was made afresh from whoever was in the file at each start.
+
+What changed:
+
+- **A sign-in belongs to a local account.** `--account`, else
+  `COGNIA_LOCAL_ACCOUNT_ID`, else `local_acct_a` (`cli/src/config/local-account.ts`),
+  resolved the same way by `logto`, `serve`, `account-sync` and `host login`,
+  so naming an account picks the partition and the person together. There is
+  no saved "current account": a restarted Brain opens the account its Host
+  names. Files live under `~/.cognia/accounts/<id>/` (`logto.json`,
+  `logto-login.json`, `person.json`), with one lock per account.
+- **The account binds on its first sign-in** (`person.json`: issuer plus the
+  access token's subject). A later sign-in as anyone else is refused, its
+  tokens revoked, and the message names both people; `logto login --rebind`
+  is the explicit takeover. Sign-out keeps the binding. An account signs in to
+  one deployment, as a desktop profile does, because the issuer is part of the
+  person.
+- **The Brain pins the person at start.** Account sync and the collaboration
+  reader take only tokens of that person; a `--rebind` while it runs takes
+  effect at the next start, when the collaboration reader rebinds the
+  profile's registry row and clears the old person's read cursors.
+- **Multi-tenant Hosts pair through the account's sign-in.** `host login`
+  registers the device with `mode: "oidc"` and the account's session; the
+  record keeps which account and person paired. Registration now accepts the
+  native client a Host announces (`nativeClientId`), which the desktop's and
+  phone's native sign-in use as well.
+
+`~/.cognia/logto.json` is no longer read; existing installs sign in once more.
+
+## Implementation update — membership lifecycle (2026-12-05)
+
+Section 4 named who may change a seat; it said nothing about a person giving
+one up, an org reading its own roster, a seat that ends, or a shared workspace
+that ends. These close those gaps. Each refusal below is answered by the
+server under the same locks as the change, and recorded in the authorization
+audit.
+
+- **Leaving a workspace.** `DELETE /v1/orgs/{org}/workspaces/{ws}/members/me`
+  gives up the caller's own seat. It needs no management right, only a grant
+  that reaches the workspace. The last maintainer seat held by an org member
+  is not given up empty-handed: the leaver names a successor
+  (`?successorUserId=`), somebody already seated there who belongs to the org,
+  and the server moves the maintainer role in the same transaction. A guest
+  maintainer neither counts as the one who stays nor may be named, since a
+  guest cannot manage the roster; leaving never seats anyone new. Refusals are
+  409 with `reason` `last_maintainer` or `successor_ineligible`. The leave is
+  audited as `workspace.member.left`, a handover as `workspace.member.changed`
+  with `source.handoverFrom`, both publish membership frames, and coming back
+  takes a fresh invitation. The roster shows "Leave workspace" on the reader's
+  own row and asks the last maintainer for the successor.
+- **The org's people in one place.** `GET /v1/orgs/{org}/members` answers
+  the org's owners and admins, with an org-wide grant, and nobody else: every
+  person holding standing in the org (members and guests), each with their
+  org role (absent for a guest), every workspace seat, and how many shared
+  conversations they own, which is what offboarding them would hand on, plus
+  the conversations already waiting for a new owner. Before it, every org
+  action hung off a workspace's roster, so somebody with only an org seat had
+  nowhere to be found. Settings → People (the `organization` module's
+  section) lists them, searchable by name, id or workspace, and changes org
+  roles, offboards and hands the org over through the existing routes.
+- **Targeted invitations.** An invitation may name its recipient
+  (`recipientEmail`, stored lower-cased). Redemption, on either accept
+  route, reads the redeemer's primary email from the identity provider's
+  management API (Logto keeps only verified addresses there) and refuses
+  any other person with 409 `recipient_mismatch` before the token is spent,
+  so the right person can still use it. A deployment without management
+  access refuses to mint one (409 `recipient_unverifiable`) rather than mint
+  one nobody can redeem.
+- **Seats that end.** A workspace seat may carry `expires_at`: given by a
+  workspace invitation (`seatExpiresInDays`, always longer than the link
+  lasts) or set, renewed or cleared with
+  `PUT /v1/orgs/{org}/workspaces/{ws}/members/{user}/expiry`, judged like any
+  change to that seat and audited as `workspace.member.expiry`. A sweeper
+  removes lapsed seats every minute through the removal path: a standing
+  change (ADR-0253), the holder's conversation standing recomputed, tickets
+  revoked, membership frames published and a `workspace.member.expired`
+  audit row by `system`; it re-checks the end under the lock, so a renewal
+  that wins the race keeps the seat. Postgres finds lapsed seats across
+  orgs through a read-only policy (`app.seat_expiry_sweep = 'find'`) and
+  removes each in a tenant-scoped transaction. A seat therefore lasts at
+  most one sweep past its end. The roster, the person's own memberships and
+  the org roster report the end; the UI shows the link's expiry and the
+  seat's end as two dates, and a manager renews a seat from its row.
+- **Shared-workspace lifecycle.** The org's owners and admins create a
+  shared workspace (`POST /v1/orgs/{org}/workspaces`, with the local
+  `projectId` as its id when one exists, otherwise a minted `ws_…`; a taken
+  id is 409 `workspace_exists`) and change it with
+  `PATCH /v1/orgs/{org}/workspaces/{ws}`: rename it, archive it, restore it
+  or retire it. Nobody else may, a workspace maintainer included; the store
+  decides again on the locked org row. A workspace carries `state`
+  (`active`, `archived`, `retired`) and the matching `archivedAt`,
+  `retiredAt`, `purgeAfter`. Archived and retired workspaces stay readable
+  and refuse every write with 409 `workspace_archived` / `workspace_retired`:
+  issues, plans, runs and their events, shared conversations, canvases and
+  team files (through the admission chokepoint, which Postgres backs with a
+  share lock on the workspace row, so an archive waits for writes in flight
+  and every later write sees it), new invitations, redeeming one, and seat
+  grants, role changes and seat ends. Removing a seat, leaving and the seat
+  sweeper still work, and recovery paths run. A rename needs an active
+  workspace; a retired workspace is restored before it can be archived
+  (409 `invalid_transition`). Retiring sets `purgeAfter` 30 days on; a
+  sweeper then purges the workspace in one tenant-scoped transaction under
+  the membership lock (its conversations, canvases, team files with their
+  bytes queued for reclaim, issues, plans, runs, invitations, notifications
+  and seats), records a standing change per seat holder and a
+  `workspace.purged` audit row by `system`, and re-checks the state and the
+  deadline under the row lock, so a restore that wins keeps it. Postgres
+  finds due workspaces across orgs through a read-only policy
+  (`app.workspace_purge_sweep = 'find'`). Each change is audited
+  (`workspace.created`, `.renamed`, `.archived`, `.restored`, `.retired`,
+  filed under resource type `workspace`) and publishes a workspace frame.
+  The directory mirror keeps `state` and `purgeAfter`, which the switcher's
+  "Shared with you" list and the read-only shared view read; Settings →
+  Shared workspaces (the `organization` module's second section) lists the
+  org's workspaces by state and offers the steps each state allows.

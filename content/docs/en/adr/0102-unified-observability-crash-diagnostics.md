@@ -95,6 +95,12 @@ remote processing must never remove local reports or make V1 spools unreadable.
 
 ## Implementation record
 
+The startup policy, plugin skipping and quarantine, headless safe boot, the
+Brain restart budget and the boot replay gate are decided in
+[ADR-0260](./0260-a-crash-looping-host-boots-safe-and-skips-the-suspect-before-it-loads)
+(Proposed, 2026-11-23). It builds on the recovery controller and safe shell
+this ADR defines.
+
 The 2026-08-19 PostHog integration follows this ADR's local-first and
 destination-specific consent rules. It does not change crash upload consent or
 the diagnostic service. Product events and AI spans fan out only to explicitly
@@ -104,4 +110,4 @@ message and stack text.
 
 The source-accurate contracts, state machines, rollout gates, limits, and
 verification matrix live in
-[`docs/plans/2026-08-01-unified-observability-crash-diagnostics.md`](https://github.com/cognia-labs/cognia/blob/93ac2ee9dd6c4bb98e0b8677009a284873b15809/docs/plans/2026-08-01-unified-observability-crash-diagnostics.md).
+[`docs/plans/2026-08-01-unified-observability-crash-diagnostics.md`](https://github.com/cognia-labs/cognia/blob/9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f/docs/plans/2026-08-01-unified-observability-crash-diagnostics.md).

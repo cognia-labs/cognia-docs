@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "repository": "cognia-labs/cognia",
   "branch": "dev",
-  "revision": "93ac2ee9dd6c4bb98e0b8677009a284873b15809",
+  "revision": "9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f",
   "files": [
     {
       "path": "en/adr/0001-backup-schema-v3.md",
@@ -42,9 +42,9 @@
     {
       "path": "en/adr/0006-plugin-system.md",
       "sourcePath": "docs/content/docs/en/adr/0006-plugin-system.md",
-      "sha256": "d0106afcc1f2c99f53e39216546bba2d647c24378a60ba792718440093842a38",
-      "sourceSha256": "d0106afcc1f2c99f53e39216546bba2d647c24378a60ba792718440093842a38",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "988fdd0eb3bb0582b83989e41b47a9e1c66ba79db9c17770298904773f283f4d",
+      "sourceSha256": "988fdd0eb3bb0582b83989e41b47a9e1c66ba79db9c17770298904773f283f4d",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0007-theme-and-background-fix.md",
@@ -56,16 +56,16 @@
     {
       "path": "en/adr/0008-external-bridge.md",
       "sourcePath": "docs/content/docs/en/adr/0008-external-bridge.md",
-      "sha256": "926c03b7773a51748345ef5778d6043c59869647b85fef7ca4b4dc5f30018c7a",
-      "sourceSha256": "926c03b7773a51748345ef5778d6043c59869647b85fef7ca4b4dc5f30018c7a",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "e951f933d6875cded54c24fb2be04e37e1fc3179700d1fa164b95b60e5a3f1b1",
+      "sourceSha256": "e951f933d6875cded54c24fb2be04e37e1fc3179700d1fa164b95b60e5a3f1b1",
+      "lastModified": "2026-11-24T12:04:38+08:00"
     },
     {
       "path": "en/adr/0009-platform-connectors.md",
       "sourcePath": "docs/content/docs/en/adr/0009-platform-connectors.md",
-      "sha256": "c7309cd8b84d8cc75c3db6657df96ba6e07ff37858709a7edc6a041ca7da7f1d",
-      "sourceSha256": "c7309cd8b84d8cc75c3db6657df96ba6e07ff37858709a7edc6a041ca7da7f1d",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "0cd32c2d266ab3edee6c65fcce62d3531cac370ae208c412a75e347feceacd3b",
+      "sourceSha256": "0cd32c2d266ab3edee6c65fcce62d3531cac370ae208c412a75e347feceacd3b",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0010-claude-subscription-oauth.md",
@@ -77,9 +77,9 @@
     {
       "path": "en/adr/0011-workflows-subsystem.md",
       "sourcePath": "docs/content/docs/en/adr/0011-workflows-subsystem.md",
-      "sha256": "bf6471cfd91b03bff18d25e06a9485d86f2ac735337e89b4961dad649ad7a57f",
-      "sourceSha256": "bf6471cfd91b03bff18d25e06a9485d86f2ac735337e89b4961dad649ad7a57f",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "4e10d46053df697420cc326b457736ced3490dc923654dfd17ecbb468281b0b0",
+      "sourceSha256": "4e10d46053df697420cc326b457736ced3490dc923654dfd17ecbb468281b0b0",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0012-transport-abstraction.md",
@@ -105,16 +105,16 @@
     {
       "path": "en/adr/0014-capacitor-mobile-shell.md",
       "sourcePath": "docs/content/docs/en/adr/0014-capacitor-mobile-shell.md",
-      "sha256": "d372c5f28659342f6d8d90eed99dd7e43589f062bde164122c3a2aa7f43cb00a",
-      "sourceSha256": "d372c5f28659342f6d8d90eed99dd7e43589f062bde164122c3a2aa7f43cb00a",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "789ae8fee286f8c6c24a39771e052d23ad4055b63121287876cf6aa5049b13f4",
+      "sourceSha256": "789ae8fee286f8c6c24a39771e052d23ad4055b63121287876cf6aa5049b13f4",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0015-mobile-v2-completion.md",
       "sourcePath": "docs/content/docs/en/adr/0015-mobile-v2-completion.md",
-      "sha256": "9da7d0868baa96447b08d78881c5336fdac690dc65667ed7fd2d609ac9951b28",
-      "sourceSha256": "9da7d0868baa96447b08d78881c5336fdac690dc65667ed7fd2d609ac9951b28",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "f30651e2694b8a8e4f955e9bb31fdf02c5ac93acf569d82f1e06b0d6ba799ba7",
+      "sourceSha256": "f30651e2694b8a8e4f955e9bb31fdf02c5ac93acf569d82f1e06b0d6ba799ba7",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0016-plugin-system-completion.md",
@@ -147,9 +147,9 @@
     {
       "path": "en/adr/0020-computer-use-completeness.md",
       "sourcePath": "docs/content/docs/en/adr/0020-computer-use-completeness.md",
-      "sha256": "9ee8713a737066ef5fe9cc9b846277f78cb773848db6bdc318b85040456a5024",
-      "sourceSha256": "9ee8713a737066ef5fe9cc9b846277f78cb773848db6bdc318b85040456a5024",
-      "lastModified": "2026-10-09T23:37:58+08:00"
+      "sha256": "ab36a0d7abb4080fc433467aee6598c79da4caf23ac840e6df6e66dbe3166338",
+      "sourceSha256": "ab36a0d7abb4080fc433467aee6598c79da4caf23ac840e6df6e66dbe3166338",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0021-webrtc-datachannel-wan-transport.md",
@@ -161,9 +161,9 @@
     {
       "path": "en/adr/0022-agent-team-runtime-hardening.md",
       "sourcePath": "docs/content/docs/en/adr/0022-agent-team-runtime-hardening.md",
-      "sha256": "8d000edd5c8e7bb7f554ae6a83061eddefe81fec1d2300b6470e7fdc4ab651fc",
-      "sourceSha256": "8d000edd5c8e7bb7f554ae6a83061eddefe81fec1d2300b6470e7fdc4ab651fc",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "1fd983d118943d1d79a85c88feef644c184a7f1cab32a90d1c9a7636be174a9a",
+      "sourceSha256": "1fd983d118943d1d79a85c88feef644c184a7f1cab32a90d1c9a7636be174a9a",
+      "lastModified": "2026-11-08T10:52:40+08:00"
     },
     {
       "path": "en/adr/0023-vector-cloud-backends-in-rust.md",
@@ -182,9 +182,9 @@
     {
       "path": "en/adr/0025-a2ui-im-bridge.md",
       "sourcePath": "docs/content/docs/en/adr/0025-a2ui-im-bridge.md",
-      "sha256": "7949077cf227dacc13da91e26d77eaf883dfb2d588283ef13c9f6c7247f8a447",
-      "sourceSha256": "7949077cf227dacc13da91e26d77eaf883dfb2d588283ef13c9f6c7247f8a447",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "35b80e308991d9ad69b2aa349ea274f4cb6edb93f8aa7187bee04edd50e47c92",
+      "sourceSha256": "35b80e308991d9ad69b2aa349ea274f4cb6edb93f8aa7187bee04edd50e47c92",
+      "lastModified": "2026-11-08T15:24:31+08:00"
     },
     {
       "path": "en/adr/0025-unified-subscription-module.md",
@@ -196,9 +196,9 @@
     {
       "path": "en/adr/0026-builtin-skills-and-lark-cli-bridge.md",
       "sourcePath": "docs/content/docs/en/adr/0026-builtin-skills-and-lark-cli-bridge.md",
-      "sha256": "74ccde5e7d23bfbd401dcf7544448a72d46015da935bcc4e3091ae28b728c794",
-      "sourceSha256": "74ccde5e7d23bfbd401dcf7544448a72d46015da935bcc4e3091ae28b728c794",
-      "lastModified": "2026-10-30T20:50:56+08:00"
+      "sha256": "cb2a830af9f2c064462e5f7ab48048620daf4dd164ce61dac4f9b249add8b8eb",
+      "sourceSha256": "cb2a830af9f2c064462e5f7ab48048620daf4dd164ce61dac4f9b249add8b8eb",
+      "lastModified": "2026-11-17T01:37:19+08:00"
     },
     {
       "path": "en/adr/0026-plugin-extension-point-expansion.md",
@@ -210,9 +210,9 @@
     {
       "path": "en/adr/0027-mobile-offline-and-discovery.md",
       "sourcePath": "docs/content/docs/en/adr/0027-mobile-offline-and-discovery.md",
-      "sha256": "365b52dac8f953b33e35e0f2f193c043eec6cef751a61edb11afdc41f3676baa",
-      "sourceSha256": "365b52dac8f953b33e35e0f2f193c043eec6cef751a61edb11afdc41f3676baa",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "cd5a78ee6d22afb91e2a2c5b88ea596b4afd558d619834b36386a2358db44536",
+      "sourceSha256": "cd5a78ee6d22afb91e2a2c5b88ea596b4afd558d619834b36386a2358db44536",
+      "lastModified": "2026-12-03T17:14:17+08:00"
     },
     {
       "path": "en/adr/0028-per-session-claude-isolation.md",
@@ -231,9 +231,9 @@
     {
       "path": "en/adr/0031-integrated-terminal.md",
       "sourcePath": "docs/content/docs/en/adr/0031-integrated-terminal.md",
-      "sha256": "fd82d9135c0dc117e878588a2978db8e6e835f5a2d58ddd406602f73eea6aaf2",
-      "sourceSha256": "fd82d9135c0dc117e878588a2978db8e6e835f5a2d58ddd406602f73eea6aaf2",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "c814fabba3adb481b8aba4837939257d9e8dac0a2164e0128210110c473e82b6",
+      "sourceSha256": "c814fabba3adb481b8aba4837939257d9e8dac0a2164e0128210110c473e82b6",
+      "lastModified": "2026-11-08T02:29:22+08:00"
     },
     {
       "path": "en/adr/0032-agent-team-plugin-integration.md",
@@ -243,11 +243,11 @@
       "lastModified": "2026-10-04T17:03:06+08:00"
     },
     {
-      "path": "en/adr/0033-integrated-terminal-phase-3.md",
-      "sourcePath": "docs/content/docs/en/adr/0033-integrated-terminal-phase-3.md",
+      "path": "en/adr/0033-integrated-terminal-desktop-ux.md",
+      "sourcePath": "docs/content/docs/en/adr/0033-integrated-terminal-desktop-ux.md",
       "sha256": "3c2b35f9abf2beac17899f430792bbd36ddf8a0e10347083a6c73a81358dd75c",
       "sourceSha256": "3c2b35f9abf2beac17899f430792bbd36ddf8a0e10347083a6c73a81358dd75c",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "lastModified": "2026-11-19T19:43:37+08:00"
     },
     {
       "path": "en/adr/0034-workflow-editor-completeness-and-plugin-parity.md",
@@ -259,9 +259,9 @@
     {
       "path": "en/adr/0035-rust-performance-dashboard.md",
       "sourcePath": "docs/content/docs/en/adr/0035-rust-performance-dashboard.md",
-      "sha256": "55156b75b143636b5b8c3bddcc2b6d1510c369602aa8d74203b5621c7a2808fe",
-      "sourceSha256": "55156b75b143636b5b8c3bddcc2b6d1510c369602aa8d74203b5621c7a2808fe",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "0f71a3eff5b6135c94b761997200caaedb5772ea31034db1aa2ee8cabf5ef5c6",
+      "sourceSha256": "0f71a3eff5b6135c94b761997200caaedb5772ea31034db1aa2ee8cabf5ef5c6",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0036-wechat-wecom-connectors.md",
@@ -273,16 +273,16 @@
     {
       "path": "en/adr/0037-public-share-links.md",
       "sourcePath": "docs/content/docs/en/adr/0037-public-share-links.md",
-      "sha256": "d9dd60818f8feff12efffdde21454ce8fff44a896c6aea6691ce3528462c440b",
-      "sourceSha256": "d9dd60818f8feff12efffdde21454ce8fff44a896c6aea6691ce3528462c440b",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "a126cbafd6e25ffb6711ba9fa2c37256f0b2394e8e5c56e5da6d7db290c12fcf",
+      "sourceSha256": "a126cbafd6e25ffb6711ba9fa2c37256f0b2394e8e5c56e5da6d7db290c12fcf",
+      "lastModified": "2026-12-03T19:53:48+08:00"
     },
     {
       "path": "en/adr/0038-source-control-panel.md",
       "sourcePath": "docs/content/docs/en/adr/0038-source-control-panel.md",
-      "sha256": "603795843187ceb757b1890223e5f696b099994f78700357de03b13bb0af412e",
-      "sourceSha256": "603795843187ceb757b1890223e5f696b099994f78700357de03b13bb0af412e",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "abd0dd6bc591ab1cb52557c34c79b972a36d45b6578a70517e1c5deea09ea13f",
+      "sourceSha256": "abd0dd6bc591ab1cb52557c34c79b972a36d45b6578a70517e1c5deea09ea13f",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0039-terminal-autocomplete-and-script-types.md",
@@ -294,9 +294,9 @@
     {
       "path": "en/adr/0040-hooks-mechanism-completion.md",
       "sourcePath": "docs/content/docs/en/adr/0040-hooks-mechanism-completion.md",
-      "sha256": "dc5ff7c919aebcc1a28191625c4817e511542dde004c8235a3387b9381fe7fe1",
-      "sourceSha256": "dc5ff7c919aebcc1a28191625c4817e511542dde004c8235a3387b9381fe7fe1",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "27888bec735e283b1d510364775ac7f0b2956e41b1939312a6d0e9f0b7122af8",
+      "sourceSha256": "27888bec735e283b1d510364775ac7f0b2956e41b1939312a6d0e9f0b7122af8",
+      "lastModified": "2026-12-04T23:56:58+08:00"
     },
     {
       "path": "en/adr/0041-agent-command-auto-mode.md",
@@ -308,9 +308,9 @@
     {
       "path": "en/adr/0042-unified-notification-center.md",
       "sourcePath": "docs/content/docs/en/adr/0042-unified-notification-center.md",
-      "sha256": "696bd617c1db231873403711104a3991614031074760b6ab53f54293b023b5d1",
-      "sourceSha256": "696bd617c1db231873403711104a3991614031074760b6ab53f54293b023b5d1",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "77b967fcd35e18e8128555c4688db7b24d67516d1346b27ef7f6c7ef9239ba9a",
+      "sourceSha256": "77b967fcd35e18e8128555c4688db7b24d67516d1346b27ef7f6c7ef9239ba9a",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0043-llm-provider-execution.md",
@@ -329,9 +329,9 @@
     {
       "path": "en/adr/0045-unified-plan-execution-hub.md",
       "sourcePath": "docs/content/docs/en/adr/0045-unified-plan-execution-hub.md",
-      "sha256": "881b44d4847caf578fd5a83a8d8c15ffdb8f5c83370995c99f09cead8f6b662e",
-      "sourceSha256": "881b44d4847caf578fd5a83a8d8c15ffdb8f5c83370995c99f09cead8f6b662e",
-      "lastModified": "2026-10-29T12:44:25+08:00"
+      "sha256": "7ba89b9e21cd50abe16651d9039f914fa3d7d027bb5d9c8b36359b96d6d1826d",
+      "sourceSha256": "7ba89b9e21cd50abe16651d9039f914fa3d7d027bb5d9c8b36359b96d6d1826d",
+      "lastModified": "2026-11-21T09:20:38+08:00"
     },
     {
       "path": "en/adr/0046-lsp-maturity.md",
@@ -343,9 +343,9 @@
     {
       "path": "en/adr/0047-project-instruction-files.md",
       "sourcePath": "docs/content/docs/en/adr/0047-project-instruction-files.md",
-      "sha256": "a1bdae64dbee5d8bf98f32b7c3095c19e48277da8f8a8ef3c79dc8774041b544",
-      "sourceSha256": "a1bdae64dbee5d8bf98f32b7c3095c19e48277da8f8a8ef3c79dc8774041b544",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "fededed0338aef81269a38934608cea2544ecfce7a79ba83b99c5df5b73c3d56",
+      "sourceSha256": "fededed0338aef81269a38934608cea2544ecfce7a79ba83b99c5df5b73c3d56",
+      "lastModified": "2026-12-11T21:56:50+08:00"
     },
     {
       "path": "en/adr/0048-codex-support-expansion.md",
@@ -420,30 +420,30 @@
     {
       "path": "en/adr/0058-desktop-pet-subsystem.md",
       "sourcePath": "docs/content/docs/en/adr/0058-desktop-pet-subsystem.md",
-      "sha256": "940a3b03cc1f4a0e44b67f7db2daabe134da0bdba16f6d0bc909d12ce155d053",
-      "sourceSha256": "940a3b03cc1f4a0e44b67f7db2daabe134da0bdba16f6d0bc909d12ce155d053",
-      "lastModified": "2026-10-27T23:15:53+08:00"
+      "sha256": "67e9295177784109acdbb5f9c13a2908060404186996abba3dc0b0e518c5e51b",
+      "sourceSha256": "67e9295177784109acdbb5f9c13a2908060404186996abba3dc0b0e518c5e51b",
+      "lastModified": "2026-12-04T15:03:02+08:00"
     },
     {
       "path": "en/adr/0059-cloud-deployment-headless-brain.md",
       "sourcePath": "docs/content/docs/en/adr/0059-cloud-deployment-headless-brain.md",
-      "sha256": "d54e18ec1ad6ef0a53170469deed07d45ee6a636486315fa7d0a030586b57454",
-      "sourceSha256": "d54e18ec1ad6ef0a53170469deed07d45ee6a636486315fa7d0a030586b57454",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "b279d6c1ad03cad78e22caf597e714bfafdf33b8787066529c5c73f76caf7c6b",
+      "sourceSha256": "b279d6c1ad03cad78e22caf597e714bfafdf33b8787066529c5c73f76caf7c6b",
+      "lastModified": "2026-11-15T16:32:08+08:00"
     },
     {
       "path": "en/adr/0060-personal-knowledge-capture-and-insights.md",
       "sourcePath": "docs/content/docs/en/adr/0060-personal-knowledge-capture-and-insights.md",
-      "sha256": "b8eace3d4cee3c3270c53ae3306fb23f99abea07514147aee1e538de963a96df",
-      "sourceSha256": "b8eace3d4cee3c3270c53ae3306fb23f99abea07514147aee1e538de963a96df",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "735cbb09aaa5ad65798989f4373bc6dc1d2ae829c5e661d964d73390f6305072",
+      "sourceSha256": "735cbb09aaa5ad65798989f4373bc6dc1d2ae829c5e661d964d73390f6305072",
+      "lastModified": "2026-11-24T12:04:38+08:00"
     },
     {
       "path": "en/adr/0061-cross-device-workflow-execution.md",
       "sourcePath": "docs/content/docs/en/adr/0061-cross-device-workflow-execution.md",
-      "sha256": "02e176429482126030c86d86e39f53ae3c265511bba32ea47dc2c79bb7b49392",
-      "sourceSha256": "02e176429482126030c86d86e39f53ae3c265511bba32ea47dc2c79bb7b49392",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "ab2940d5d03afc8ba441f147cd9410fb1f82fcbf5d175244ef2b5168dcfaefcf",
+      "sourceSha256": "ab2940d5d03afc8ba441f147cd9410fb1f82fcbf5d175244ef2b5168dcfaefcf",
+      "lastModified": "2026-11-21T09:20:07+08:00"
     },
     {
       "path": "en/adr/0062-external-agent-session-import.md",
@@ -455,9 +455,9 @@
     {
       "path": "en/adr/0063-optical-context-compaction.md",
       "sourcePath": "docs/content/docs/en/adr/0063-optical-context-compaction.md",
-      "sha256": "6aca442fa4a923b3276e72d2f68ff6185a712619d4c18d899501bf0b630dab36",
-      "sourceSha256": "6aca442fa4a923b3276e72d2f68ff6185a712619d4c18d899501bf0b630dab36",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "2eb9794803b5fa4e0a1f00f6d8acab58ec34fa0c72f45d1a5fa8c1fa6e4e7ca6",
+      "sourceSha256": "2eb9794803b5fa4e0a1f00f6d8acab58ec34fa0c72f45d1a5fa8c1fa6e4e7ca6",
+      "lastModified": "2026-12-07T20:19:13+08:00"
     },
     {
       "path": "en/adr/0064-external-cli-backed-subagent-dispatch-completion.md",
@@ -476,9 +476,9 @@
     {
       "path": "en/adr/0066-agent-team-task-board.md",
       "sourcePath": "docs/content/docs/en/adr/0066-agent-team-task-board.md",
-      "sha256": "1e2e02f4be6dce71c52be8ca8902278d0c366e411513e2ea26aeec12e2a6b9db",
-      "sourceSha256": "1e2e02f4be6dce71c52be8ca8902278d0c366e411513e2ea26aeec12e2a6b9db",
-      "lastModified": "2026-10-06T20:52:17+08:00"
+      "sha256": "d9d920e8e2ccb71127a855f7a3af7c7ad20d89ca17d237d6065c467f920b0a82",
+      "sourceSha256": "d9d920e8e2ccb71127a855f7a3af7c7ad20d89ca17d237d6065c467f920b0a82",
+      "lastModified": "2026-11-09T23:50:44+08:00"
     },
     {
       "path": "en/adr/0067-src-tauri-crate-decomposition-and-build-speed.md",
@@ -497,16 +497,16 @@
     {
       "path": "en/adr/0069-long-term-memory-external-api-surfaces.md",
       "sourcePath": "docs/content/docs/en/adr/0069-long-term-memory-external-api-surfaces.md",
-      "sha256": "4a8d668b5d17c52137444b685c61c2248be68748fa357f488399ced001d0f721",
-      "sourceSha256": "4a8d668b5d17c52137444b685c61c2248be68748fa357f488399ced001d0f721",
-      "lastModified": "2026-10-11T23:57:17+08:00"
+      "sha256": "88a4416efcf409f7d103aa937172d98e209fbd5e6a4006ce6bb3f9e57512cd56",
+      "sourceSha256": "88a4416efcf409f7d103aa937172d98e209fbd5e6a4006ce6bb3f9e57512cd56",
+      "lastModified": "2026-11-09T16:35:03+08:00"
     },
     {
       "path": "en/adr/0070-risk-ceremony-policy-layer.md",
       "sourcePath": "docs/content/docs/en/adr/0070-risk-ceremony-policy-layer.md",
-      "sha256": "d5e55658911f9098b20890646b6b90dcc32e3d3afef3f770eef942a686adf228",
-      "sourceSha256": "d5e55658911f9098b20890646b6b90dcc32e3d3afef3f770eef942a686adf228",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "195e4425ef34879cf74f884d0dabf67f033623d224c634f11d13901fb5758af6",
+      "sourceSha256": "195e4425ef34879cf74f884d0dabf67f033623d224c634f11d13901fb5758af6",
+      "lastModified": "2026-11-21T09:20:07+08:00"
     },
     {
       "path": "en/adr/0071-blocking-lead-task-review.md",
@@ -532,16 +532,16 @@
     {
       "path": "en/adr/0074-otel-native-telemetry.md",
       "sourcePath": "docs/content/docs/en/adr/0074-otel-native-telemetry.md",
-      "sha256": "90439d5d57e0c78256b9965cd0ec38fda8255831dde11d587963f38f1b5c708f",
-      "sourceSha256": "90439d5d57e0c78256b9965cd0ec38fda8255831dde11d587963f38f1b5c708f",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "4441fcde21c1a558418c3c8ba340a40438f8118d112d79c86265ac6c6648047b",
+      "sourceSha256": "4441fcde21c1a558418c3c8ba340a40438f8118d112d79c86265ac6c6648047b",
+      "lastModified": "2026-11-23T18:19:24+08:00"
     },
     {
       "path": "en/adr/0075-voice-tts-subsystem.md",
       "sourcePath": "docs/content/docs/en/adr/0075-voice-tts-subsystem.md",
-      "sha256": "28867ec41dc77f6193e27b2c498878ceb172b6fd23db2b773b4d318bb09c1dab",
-      "sourceSha256": "28867ec41dc77f6193e27b2c498878ceb172b6fd23db2b773b4d318bb09c1dab",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "c70a1254c35b734d4f3d2c9726e34b2c380a73eb561bc8f67fe17848099f7262",
+      "sourceSha256": "c70a1254c35b734d4f3d2c9726e34b2c380a73eb561bc8f67fe17848099f7262",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0076-local-provider-management-transport.md",
@@ -574,16 +574,16 @@
     {
       "path": "en/adr/0081-workflow-callable-unit-and-chained-triggers.md",
       "sourcePath": "docs/content/docs/en/adr/0081-workflow-callable-unit-and-chained-triggers.md",
-      "sha256": "bc3b35de396a35df17bb5de74985ca59d67dd6f568fb18637ed23bc4d9f45fcb",
-      "sourceSha256": "bc3b35de396a35df17bb5de74985ca59d67dd6f568fb18637ed23bc4d9f45fcb",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "627f15eb37990f6c61b3e94764e04214dcf1711fe86457e6264f0d1380a9abce",
+      "sourceSha256": "627f15eb37990f6c61b3e94764e04214dcf1711fe86457e6264f0d1380a9abce",
+      "lastModified": "2026-11-21T09:20:07+08:00"
     },
     {
       "path": "en/adr/0082-remote-development-remote-host.md",
       "sourcePath": "docs/content/docs/en/adr/0082-remote-development-remote-host.md",
-      "sha256": "858b6362a146912fff3b54d7f28ce786f05da07f3669d7d7eec060b91947e3c9",
-      "sourceSha256": "858b6362a146912fff3b54d7f28ce786f05da07f3669d7d7eec060b91947e3c9",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "1e936b70b599b3936c23a55768bd42c7a5eca367a13ec2a708df2c0d4bc2e38c",
+      "sourceSha256": "1e936b70b599b3936c23a55768bd42c7a5eca367a13ec2a708df2c0d4bc2e38c",
+      "lastModified": "2026-12-02T01:30:09+08:00"
     },
     {
       "path": "en/adr/0083-context-workbench.md",
@@ -595,16 +595,16 @@
     {
       "path": "en/adr/0084-cognia-sites.md",
       "sourcePath": "docs/content/docs/en/adr/0084-cognia-sites.md",
-      "sha256": "4461c6979d51b6ff63db4b5efe5dace4302cb4439b9d74850192a4ccec4d3237",
-      "sourceSha256": "4461c6979d51b6ff63db4b5efe5dace4302cb4439b9d74850192a4ccec4d3237",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "0adf2b9e30f55594c98aaaa2290ea2914fb201003470bdd783e231cd386d4d44",
+      "sourceSha256": "0adf2b9e30f55594c98aaaa2290ea2914fb201003470bdd783e231cd386d4d44",
+      "lastModified": "2026-11-18T14:06:35+08:00"
     },
     {
       "path": "en/adr/0085-cloud-shared-browser.md",
       "sourcePath": "docs/content/docs/en/adr/0085-cloud-shared-browser.md",
-      "sha256": "dc007909ad921ca6043dd0306f8518e6e8dce9c380426fdc2832fb8a2d6a6e7c",
-      "sourceSha256": "dc007909ad921ca6043dd0306f8518e6e8dce9c380426fdc2832fb8a2d6a6e7c",
-      "lastModified": "2026-10-12T16:39:13+08:00"
+      "sha256": "a7ef908ee71d4a8b605dcecbf2c4cbc9efb03d480f1ee4b9e82e62be0ae4abd7",
+      "sourceSha256": "a7ef908ee71d4a8b605dcecbf2c4cbc9efb03d480f1ee4b9e82e62be0ae4abd7",
+      "lastModified": "2026-11-20T12:31:16+08:00"
     },
     {
       "path": "en/adr/0086-task-scoped-resource-workspaces.md",
@@ -637,9 +637,9 @@
     {
       "path": "en/adr/0090-unified-agent-execution-and-gateway-compatibility.md",
       "sourcePath": "docs/content/docs/en/adr/0090-unified-agent-execution-and-gateway-compatibility.md",
-      "sha256": "e8eb4a404918fb5915b6702e70c0e37ee195a77ca80ab9fa454d965f6e5a8049",
-      "sourceSha256": "e8eb4a404918fb5915b6702e70c0e37ee195a77ca80ab9fa454d965f6e5a8049",
-      "lastModified": "2026-10-09T11:39:47+08:00"
+      "sha256": "d70289cbdad302281eb8dbf4cb258cda62319660e804d419728bb7ed388d0151",
+      "sourceSha256": "d70289cbdad302281eb8dbf4cb258cda62319660e804d419728bb7ed388d0151",
+      "lastModified": "2026-11-04T20:17:39+08:00"
     },
     {
       "path": "en/adr/0091-lark-unified-identity-dual-entry.md",
@@ -714,9 +714,9 @@
     {
       "path": "en/adr/0102-unified-observability-crash-diagnostics.md",
       "sourcePath": "docs/content/docs/en/adr/0102-unified-observability-crash-diagnostics.md",
-      "sha256": "696806d4d6668e9a766216a79b62c74654000ed88b9521cbf1ca08848b714cb8",
-      "sourceSha256": "a6574e74ee1385cece00fa9acbe75c31af2c9184e7d177687fba17b424a32413",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "a2664167c03f699b0d9053a48d1f6d35497567c9e415ee4fb014198afa772c21",
+      "sourceSha256": "e11ef52232986cf8d9b19531a27633a39fa110c768c6b99c2c4aad96ef26dd4b",
+      "lastModified": "2026-11-23T21:04:12+08:00"
     },
     {
       "path": "en/adr/0103-cross-host-session-handoff.md",
@@ -770,9 +770,9 @@
     {
       "path": "en/adr/0111-managed-workspace-registry-and-bundle.md",
       "sourcePath": "docs/content/docs/en/adr/0111-managed-workspace-registry-and-bundle.md",
-      "sha256": "9c6467e9c40cbb62cd6e435599fd5eb647800e2c9f9c6f903406281723ac2a05",
-      "sourceSha256": "9c6467e9c40cbb62cd6e435599fd5eb647800e2c9f9c6f903406281723ac2a05",
-      "lastModified": "2026-10-15T17:47:47+08:00"
+      "sha256": "89bf3353b0bf83c528999199e8222e7c3ae32ee8e4793129ee25c057364d8b53",
+      "sourceSha256": "89bf3353b0bf83c528999199e8222e7c3ae32ee8e4793129ee25c057364d8b53",
+      "lastModified": "2026-11-08T11:47:00+08:00"
     },
     {
       "path": "en/adr/0112-unified-decision-provenance-conflict-ledger.md",
@@ -791,16 +791,16 @@
     {
       "path": "en/adr/0114-chat-message-presentation.md",
       "sourcePath": "docs/content/docs/en/adr/0114-chat-message-presentation.md",
-      "sha256": "ad8e3d263a7ea1695ada9ca89f3d08715b50fbb08225bb72a2b492c2b8afa079",
-      "sourceSha256": "ad8e3d263a7ea1695ada9ca89f3d08715b50fbb08225bb72a2b492c2b8afa079",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "ed242a825a21a8316a22a0ba9ee811f39f378436d63ec2dc0b0d4b0f5e2d81e4",
+      "sourceSha256": "ed242a825a21a8316a22a0ba9ee811f39f378436d63ec2dc0b0d4b0f5e2d81e4",
+      "lastModified": "2026-11-17T23:35:41+08:00"
     },
     {
       "path": "en/adr/0115-unified-memory-rag-infrastructure.md",
       "sourcePath": "docs/content/docs/en/adr/0115-unified-memory-rag-infrastructure.md",
-      "sha256": "ab6e1625a10edb7e53adcb4e950328495cec056abe1e330b044ba34aee98e043",
-      "sourceSha256": "ab6e1625a10edb7e53adcb4e950328495cec056abe1e330b044ba34aee98e043",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "d001a23adb82937b705422c23c1f505e6897409a9cdddcdd40de0aa979ad64db",
+      "sourceSha256": "d001a23adb82937b705422c23c1f505e6897409a9cdddcdd40de0aa979ad64db",
+      "lastModified": "2026-11-26T11:33:17+08:00"
     },
     {
       "path": "en/adr/0116-host-authoritative-session-state.md",
@@ -812,9 +812,9 @@
     {
       "path": "en/adr/0117-composed-agent-modes-and-creator.md",
       "sourcePath": "docs/content/docs/en/adr/0117-composed-agent-modes-and-creator.md",
-      "sha256": "2051e9780744c1ac4ec8fc0a58be568d5e0c0c710cc4e00bdfb32f8e46958a51",
-      "sourceSha256": "2051e9780744c1ac4ec8fc0a58be568d5e0c0c710cc4e00bdfb32f8e46958a51",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "45374c5bee7056ec827a824fadb8bc42a4b5845cfc26ceac7406221c09fea956",
+      "sourceSha256": "45374c5bee7056ec827a824fadb8bc42a4b5845cfc26ceac7406221c09fea956",
+      "lastModified": "2026-11-20T19:30:12+08:00"
     },
     {
       "path": "en/adr/0118-keyless-model-request-replay.md",
@@ -826,9 +826,9 @@
     {
       "path": "en/adr/0119-pi-native-rpc-integration.md",
       "sourcePath": "docs/content/docs/en/adr/0119-pi-native-rpc-integration.md",
-      "sha256": "04aaac09d138767ae1930ab7b5c3634854a5146d0ed69e258542c09ea6abb34a",
-      "sourceSha256": "04aaac09d138767ae1930ab7b5c3634854a5146d0ed69e258542c09ea6abb34a",
-      "lastModified": "2026-10-06T18:16:53+08:00"
+      "sha256": "08885c5ad4f7b96bfef9c1baa24fd3e7aded14d676ea01289ae99b72c59f65aa",
+      "sourceSha256": "08885c5ad4f7b96bfef9c1baa24fd3e7aded14d676ea01289ae99b72c59f65aa",
+      "lastModified": "2026-11-16T18:04:47+08:00"
     },
     {
       "path": "en/adr/0120-deepseek-harness-managed-runtime.md",
@@ -882,9 +882,9 @@
     {
       "path": "en/adr/0127-chat-render-transport-efficiency.md",
       "sourcePath": "docs/content/docs/en/adr/0127-chat-render-transport-efficiency.md",
-      "sha256": "c6ee9bea2a6fbc194c13156e81044b2788ed7743289925440e7c49566c9e25bd",
-      "sourceSha256": "c6ee9bea2a6fbc194c13156e81044b2788ed7743289925440e7c49566c9e25bd",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "1c47a079f20ee6a2fe27e4db3c3634d0baa15ee9382b15b520af3244c7a20761",
+      "sourceSha256": "1c47a079f20ee6a2fe27e4db3c3634d0baa15ee9382b15b520af3244c7a20761",
+      "lastModified": "2026-11-23T18:11:27+08:00"
     },
     {
       "path": "en/adr/0128-scheduler-host-neutral.md",
@@ -896,23 +896,23 @@
     {
       "path": "en/adr/0129-unified-global-search.md",
       "sourcePath": "docs/content/docs/en/adr/0129-unified-global-search.md",
-      "sha256": "e54fd5a5049029f09e5d2a71d22e21c6fac50fa4eef3a7ddcdca4de15e5fec59",
-      "sourceSha256": "e54fd5a5049029f09e5d2a71d22e21c6fac50fa4eef3a7ddcdca4de15e5fec59",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "9fd45447775a216dc5bb5b2fc2d790a4ed3a054162f976ffa24db5ce51b6c0f9",
+      "sourceSha256": "9fd45447775a216dc5bb5b2fc2d790a4ed3a054162f976ffa24db5ce51b6c0f9",
+      "lastModified": "2026-12-11T12:51:56+08:00"
     },
     {
       "path": "en/adr/0131-cross-shell-inbox-relay.md",
       "sourcePath": "docs/content/docs/en/adr/0131-cross-shell-inbox-relay.md",
-      "sha256": "971d8c9c0ab8f0d5b54c6b677a42402e1efe4b4aa6856ea6be63c181eb9d7d0b",
-      "sourceSha256": "971d8c9c0ab8f0d5b54c6b677a42402e1efe4b4aa6856ea6be63c181eb9d7d0b",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "a5f836916d3deb5a1f537fd8dfe65092ad29b68b9fa1c542ba960672eac1b57a",
+      "sourceSha256": "a5f836916d3deb5a1f537fd8dfe65092ad29b68b9fa1c542ba960672eac1b57a",
+      "lastModified": "2026-11-08T13:37:54+08:00"
     },
     {
       "path": "en/adr/0132-issue-tracker.md",
       "sourcePath": "docs/content/docs/en/adr/0132-issue-tracker.md",
-      "sha256": "4530e38f457de2e4d3918d24bb87410690f180566a1c7c25df8d1165322caafe",
-      "sourceSha256": "4530e38f457de2e4d3918d24bb87410690f180566a1c7c25df8d1165322caafe",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "1424fe2022e95654fd1bc05fd5c99451bc580186104feb52037794d937217268",
+      "sourceSha256": "1424fe2022e95654fd1bc05fd5c99451bc580186104feb52037794d937217268",
+      "lastModified": "2026-11-30T14:17:00+08:00"
     },
     {
       "path": "en/adr/0133-terminal-session-sharing.md",
@@ -938,16 +938,16 @@
     {
       "path": "en/adr/0136-cross-device-placement.md",
       "sourcePath": "docs/content/docs/en/adr/0136-cross-device-placement.md",
-      "sha256": "7acb030426526beb0674ab071cf8d4b08ac3f9108583cb51e2358f3679b2ea3c",
-      "sourceSha256": "7acb030426526beb0674ab071cf8d4b08ac3f9108583cb51e2358f3679b2ea3c",
-      "lastModified": "2026-10-12T00:21:12+08:00"
+      "sha256": "cd02d9469d657e5e5dd6d6f69dd25edc65a0ccfd53f996c3150f29ba69243f27",
+      "sourceSha256": "cd02d9469d657e5e5dd6d6f69dd25edc65a0ccfd53f996c3150f29ba69243f27",
+      "lastModified": "2026-11-21T09:20:07+08:00"
     },
     {
       "path": "en/adr/0137-delegation-runtime.md",
       "sourcePath": "docs/content/docs/en/adr/0137-delegation-runtime.md",
-      "sha256": "c280b034ff815b36753f27c81693b030f550b2c59701c917dd00631f7271352b",
-      "sourceSha256": "c280b034ff815b36753f27c81693b030f550b2c59701c917dd00631f7271352b",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "edd20460ff1c5e223aaed0fc020faaa5dfba9ea9842dcb39db60d9e450b8b2bb",
+      "sourceSha256": "edd20460ff1c5e223aaed0fc020faaa5dfba9ea9842dcb39db60d9e450b8b2bb",
+      "lastModified": "2026-11-08T10:52:40+08:00"
     },
     {
       "path": "en/adr/0138-reading-area-layout-stability.md",
@@ -966,9 +966,9 @@
     {
       "path": "en/adr/0140-squad-as-an-executor.md",
       "sourcePath": "docs/content/docs/en/adr/0140-squad-as-an-executor.md",
-      "sha256": "b0181e586fae446816f1243414319f1d1f11dd05b5466f9a317bf6e325d5e6ea",
-      "sourceSha256": "b0181e586fae446816f1243414319f1d1f11dd05b5466f9a317bf6e325d5e6ea",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "2ddc677ad6c549f48030f8bcb6c9598a92efdb843151b078c403cff5338ee648",
+      "sourceSha256": "2ddc677ad6c549f48030f8bcb6c9598a92efdb843151b078c403cff5338ee648",
+      "lastModified": "2026-11-07T09:29:58+08:00"
     },
     {
       "path": "en/adr/0141-onboarding-two-paths.md",
@@ -987,9 +987,9 @@
     {
       "path": "en/adr/0143-device-console.md",
       "sourcePath": "docs/content/docs/en/adr/0143-device-console.md",
-      "sha256": "81f45404c28c084215dbd5f54ec5cd74be5cd28ecce805435d7c42de4d71d028",
-      "sourceSha256": "81f45404c28c084215dbd5f54ec5cd74be5cd28ecce805435d7c42de4d71d028",
-      "lastModified": "2026-10-16T19:27:39+08:00"
+      "sha256": "70ec5bf51ef313df1ce268e3b0c27eb3a1d19a4ff55a8a2f173e0d54709671cf",
+      "sourceSha256": "70ec5bf51ef313df1ce268e3b0c27eb3a1d19a4ff55a8a2f173e0d54709671cf",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0144-workspace-as-the-unit-of-work.md",
@@ -1008,16 +1008,16 @@
     {
       "path": "en/adr/0146-repowiki-plugin.md",
       "sourcePath": "docs/content/docs/en/adr/0146-repowiki-plugin.md",
-      "sha256": "f7addb3d57b9319557dcd928840d4c9268358cc6a4708d89e3f2c8b6a9f0aeff",
-      "sourceSha256": "f7addb3d57b9319557dcd928840d4c9268358cc6a4708d89e3f2c8b6a9f0aeff",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "605b8a182297f71b110780ec3d271233873577aa8088122de04c0772340514ef",
+      "sourceSha256": "605b8a182297f71b110780ec3d271233873577aa8088122de04c0772340514ef",
+      "lastModified": "2026-11-21T17:15:34+08:00"
     },
     {
       "path": "en/adr/0147-repository-declared-workspace.md",
       "sourcePath": "docs/content/docs/en/adr/0147-repository-declared-workspace.md",
-      "sha256": "2f8c463209f3192ae58d2e84efafba32e83f335ade58c2c2298b83fbc070a828",
-      "sourceSha256": "2f8c463209f3192ae58d2e84efafba32e83f335ade58c2c2298b83fbc070a828",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "2364222827c748a81c90da5d431d384a92c05ac22969caf36eac7932ba07e491",
+      "sourceSha256": "2364222827c748a81c90da5d431d384a92c05ac22969caf36eac7932ba07e491",
+      "lastModified": "2026-11-08T11:47:00+08:00"
     },
     {
       "path": "en/adr/0148-style-packs-and-surface-tiers.md",
@@ -1029,16 +1029,16 @@
     {
       "path": "en/adr/0149-a-person-is-not-a-device.md",
       "sourcePath": "docs/content/docs/en/adr/0149-a-person-is-not-a-device.md",
-      "sha256": "09f5f87bbc622fb26fa7f38be491bddfe562aab176cd09c785aa95f4b584c1af",
-      "sourceSha256": "09f5f87bbc622fb26fa7f38be491bddfe562aab176cd09c785aa95f4b584c1af",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "1fd7c323757a171ae0e99e03e752e4b8a61259b01df5542664d68c96f58a139b",
+      "sourceSha256": "1fd7c323757a171ae0e99e03e752e4b8a61259b01df5542664d68c96f58a139b",
+      "lastModified": "2026-12-05T11:23:06+08:00"
     },
     {
       "path": "en/adr/0150-repository-supply-and-object-cache.md",
       "sourcePath": "docs/content/docs/en/adr/0150-repository-supply-and-object-cache.md",
-      "sha256": "a87120d6a809bf315fa5999e91a72d336abf0c45a16b82ddea976146f2306891",
-      "sourceSha256": "a87120d6a809bf315fa5999e91a72d336abf0c45a16b82ddea976146f2306891",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "15841e14c7e327bfcb990a984096f1c4be0ccb1ccf2cdc56caba2dad5476eb72",
+      "sourceSha256": "15841e14c7e327bfcb990a984096f1c4be0ccb1ccf2cdc56caba2dad5476eb72",
+      "lastModified": "2026-11-08T11:07:58+08:00"
     },
     {
       "path": "en/adr/0151-stacks-as-first-class.md",
@@ -1127,9 +1127,9 @@
     {
       "path": "en/adr/0163-provider-operation-contract.md",
       "sourcePath": "docs/content/docs/en/adr/0163-provider-operation-contract.md",
-      "sha256": "a91eb235aba1eb04b6365ef72728390e154bd781169718a9ddce13facda1f43c",
-      "sourceSha256": "a91eb235aba1eb04b6365ef72728390e154bd781169718a9ddce13facda1f43c",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "22db25e0ab1f71a9cdf759ea5a42f74189923f4fdd739accf0b43ca66d57f98b",
+      "sourceSha256": "22db25e0ab1f71a9cdf759ea5a42f74189923f4fdd739accf0b43ca66d57f98b",
+      "lastModified": "2026-11-18T15:25:23+08:00"
     },
     {
       "path": "en/adr/0164-templates-squads-and-commands-are-portable-and-iterable.md",
@@ -1155,9 +1155,9 @@
     {
       "path": "en/adr/0167-the-schedule-belongs-to-the-account.md",
       "sourcePath": "docs/content/docs/en/adr/0167-the-schedule-belongs-to-the-account.md",
-      "sha256": "5a4c07b76f5243818d6555460e5ebb72eb18555151d40f61dd9a96c2f9e02003",
-      "sourceSha256": "5a4c07b76f5243818d6555460e5ebb72eb18555151d40f61dd9a96c2f9e02003",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "6f29453095bbbc1a25f47c670ed5806434047e22eafea9a8a9d872865f0b167b",
+      "sourceSha256": "6f29453095bbbc1a25f47c670ed5806434047e22eafea9a8a9d872865f0b167b",
+      "lastModified": "2026-11-05T00:15:00+08:00"
     },
     {
       "path": "en/adr/0168-an-edit-is-a-new-version-of-the-same-message.md",
@@ -1169,16 +1169,16 @@
     {
       "path": "en/adr/0169-one-runtime-one-review-one-control-machine.md",
       "sourcePath": "docs/content/docs/en/adr/0169-one-runtime-one-review-one-control-machine.md",
-      "sha256": "55fc4c9e1cb6114ae196166a249ad30e04eb13aea4254a464624ab97926ad045",
-      "sourceSha256": "55fc4c9e1cb6114ae196166a249ad30e04eb13aea4254a464624ab97926ad045",
-      "lastModified": "2026-10-06T20:52:17+08:00"
+      "sha256": "5e4b9fdbd9e8986b7ea73f707cc7af0f6c92008218eb6c80632bb26bb8512a8e",
+      "sourceSha256": "5e4b9fdbd9e8986b7ea73f707cc7af0f6c92008218eb6c80632bb26bb8512a8e",
+      "lastModified": "2026-11-07T09:29:58+08:00"
     },
     {
       "path": "en/adr/0170-cognia-relay-and-connectivity-center.md",
       "sourcePath": "docs/content/docs/en/adr/0170-cognia-relay-and-connectivity-center.md",
-      "sha256": "762220ba4f1e2ce30130f70ec8272a892e8c8fdae4f49ae143ea1e9e824b3add",
-      "sourceSha256": "762220ba4f1e2ce30130f70ec8272a892e8c8fdae4f49ae143ea1e9e824b3add",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "f7d1c8e3657d2155094be0c0930b913a3b38bb5eb17422f56ee6aefcaabdadd5",
+      "sourceSha256": "f7d1c8e3657d2155094be0c0930b913a3b38bb5eb17422f56ee6aefcaabdadd5",
+      "lastModified": "2026-12-10T12:06:40+08:00"
     },
     {
       "path": "en/adr/0171-the-cli-speaks-the-protocol-not-a-copy-of-it.md",
@@ -1204,9 +1204,9 @@
     {
       "path": "en/adr/0174-the-bot-control-plane.md",
       "sourcePath": "docs/content/docs/en/adr/0174-the-bot-control-plane.md",
-      "sha256": "0d9b15add149c1b6f53222d93575e07f900cd3059844af8945e2c2f5c2fc59eb",
-      "sourceSha256": "0d9b15add149c1b6f53222d93575e07f900cd3059844af8945e2c2f5c2fc59eb",
-      "lastModified": "2026-10-30T14:31:02+08:00"
+      "sha256": "0562a890cf6ca901de9cfdd8fdb3656674880acb2b6b6fa1b4db7cf4e9b0393d",
+      "sourceSha256": "0562a890cf6ca901de9cfdd8fdb3656674880acb2b6b6fa1b4db7cf4e9b0393d",
+      "lastModified": "2026-11-20T17:03:38+08:00"
     },
     {
       "path": "en/adr/0175-the-rpc-face-has-one-grammar-one-error-and-one-version.md",
@@ -1218,16 +1218,16 @@
     {
       "path": "en/adr/0176-every-clone-shares-one-object-cache.md",
       "sourcePath": "docs/content/docs/en/adr/0176-every-clone-shares-one-object-cache.md",
-      "sha256": "aa6ec9fd16a5e5d75022b70a573ae69b169bcdcfc2c9b283dbbff2cee264051f",
-      "sourceSha256": "aa6ec9fd16a5e5d75022b70a573ae69b169bcdcfc2c9b283dbbff2cee264051f",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "37b17e5bd3160ce2a581aa474e85862960a365603f4d8b2d0822b472ed89e533",
+      "sourceSha256": "37b17e5bd3160ce2a581aa474e85862960a365603f4d8b2d0822b472ed89e533",
+      "lastModified": "2026-11-08T11:47:00+08:00"
     },
     {
       "path": "en/adr/0177-a-room-is-one-conversation-shape.md",
       "sourcePath": "docs/content/docs/en/adr/0177-a-room-is-one-conversation-shape.md",
-      "sha256": "541030c44bc844a20c16393fdc763f8ad333f655fab9575d2b4b95de7fd2718c",
-      "sourceSha256": "541030c44bc844a20c16393fdc763f8ad333f655fab9575d2b4b95de7fd2718c",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "3af88b055ee3f12b2c4e06f28a0cbf61d7b7163c118890fd1ea6a0fedb1c0087",
+      "sourceSha256": "3af88b055ee3f12b2c4e06f28a0cbf61d7b7163c118890fd1ea6a0fedb1c0087",
+      "lastModified": "2026-11-08T15:49:01+08:00"
     },
     {
       "path": "en/adr/0178-pointing-at-a-rendered-element.md",
@@ -1239,9 +1239,9 @@
     {
       "path": "en/adr/0179-the-schedule-answers-one-question.md",
       "sourcePath": "docs/content/docs/en/adr/0179-the-schedule-answers-one-question.md",
-      "sha256": "3d0cd4dd5175d145c722bd6f8478689f530ab1a52e6a9150c706106d08589ff0",
-      "sourceSha256": "3d0cd4dd5175d145c722bd6f8478689f530ab1a52e6a9150c706106d08589ff0",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "0a8734feb647f146164d4924ecd5e7839ecf9909ce470e34d61d4e241d003590",
+      "sourceSha256": "0a8734feb647f146164d4924ecd5e7839ecf9909ce470e34d61d4e241d003590",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0180-a-video-reaches-the-model-as-what-it-can-read.md",
@@ -1260,9 +1260,9 @@
     {
       "path": "en/adr/0182-a-project-names-the-image-it-runs-in.md",
       "sourcePath": "docs/content/docs/en/adr/0182-a-project-names-the-image-it-runs-in.md",
-      "sha256": "64661f9b4bb1bbfb4c127fd9b5d1819cc4cd4105992df172b6b2c09bcc0cc108",
-      "sourceSha256": "64661f9b4bb1bbfb4c127fd9b5d1819cc4cd4105992df172b6b2c09bcc0cc108",
-      "lastModified": "2026-10-17T14:22:23+08:00"
+      "sha256": "03026c5ec439135ed005047bb96f65a30554d4e9586bd0e580cb23fe254d5549",
+      "sourceSha256": "03026c5ec439135ed005047bb96f65a30554d4e9586bd0e580cb23fe254d5549",
+      "lastModified": "2026-12-05T00:29:38+08:00"
     },
     {
       "path": "en/adr/0183-the-agent-is-brought-to-the-image.md",
@@ -1274,9 +1274,9 @@
     {
       "path": "en/adr/0188-a-routed-turn-spends-only-what-its-ledger-reserved.md",
       "sourcePath": "docs/content/docs/en/adr/0188-a-routed-turn-spends-only-what-its-ledger-reserved.md",
-      "sha256": "2c232e757669d54449917ae534356b5300bd100d44fd8032a0c1f89ea5ffbd09",
-      "sourceSha256": "2c232e757669d54449917ae534356b5300bd100d44fd8032a0c1f89ea5ffbd09",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "b1c7e7d85a8f0585a1a72bd7d5bf1fc161cde4df02327e53d5a15ed4dcafa3e0",
+      "sourceSha256": "b1c7e7d85a8f0585a1a72bd7d5bf1fc161cde4df02327e53d5a15ed4dcafa3e0",
+      "lastModified": "2026-12-10T12:08:12+08:00"
     },
     {
       "path": "en/adr/0189-a-plugin-says-which-of-four-things-it-is-doing.md",
@@ -1309,9 +1309,9 @@
     {
       "path": "en/adr/0193-one-guide-kit.md",
       "sourcePath": "docs/content/docs/en/adr/0193-one-guide-kit.md",
-      "sha256": "5209daf390b5638f9bba489abc2b5ae8b9b9667984623a3c4d65dffc4af5ed30",
-      "sourceSha256": "5209daf390b5638f9bba489abc2b5ae8b9b9667984623a3c4d65dffc4af5ed30",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "e659bc41912f62a3bc49886c3ed6b44c5334bb4a62ebe9741df6c25f85a6035b",
+      "sourceSha256": "e659bc41912f62a3bc49886c3ed6b44c5334bb4a62ebe9741df6c25f85a6035b",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0194-a-judgment-is-a-provider-not-a-prompt.md",
@@ -1344,9 +1344,9 @@
     {
       "path": "en/adr/0198-a-runs-capabilities-are-granted-not-patched.md",
       "sourcePath": "docs/content/docs/en/adr/0198-a-runs-capabilities-are-granted-not-patched.md",
-      "sha256": "e7e8302603eb5b3b2c582eab419593f1adfba51808af2d5497b7d514b094291f",
-      "sourceSha256": "e7e8302603eb5b3b2c582eab419593f1adfba51808af2d5497b7d514b094291f",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "03b46af5e76e506903bdc810b43cb0399e561757ffb296497e6dde67bc859034",
+      "sourceSha256": "03b46af5e76e506903bdc810b43cb0399e561757ffb296497e6dde67bc859034",
+      "lastModified": "2026-11-07T10:13:25+08:00"
     },
     {
       "path": "en/adr/0199-an-agent-variant-follows-its-base.md",
@@ -1372,9 +1372,9 @@
     {
       "path": "en/adr/0202-memory-ages-and-every-change-can-be-undone.md",
       "sourcePath": "docs/content/docs/en/adr/0202-memory-ages-and-every-change-can-be-undone.md",
-      "sha256": "934414f554c2efa097bef8ffa11abb94839291e329ac75e299755190b6f78803",
-      "sourceSha256": "934414f554c2efa097bef8ffa11abb94839291e329ac75e299755190b6f78803",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "c45e22140fcae8e6d64c2a8102bc99dec3f780c3cd06851d6fdd34bf41231b21",
+      "sourceSha256": "c45e22140fcae8e6d64c2a8102bc99dec3f780c3cd06851d6fdd34bf41231b21",
+      "lastModified": "2026-11-26T11:33:17+08:00"
     },
     {
       "path": "en/adr/0203-external-bridge-workspace-tools.md",
@@ -1386,9 +1386,9 @@
     {
       "path": "en/adr/0204-a-project-coordinator-runs-threads-in-the-background.md",
       "sourcePath": "docs/content/docs/en/adr/0204-a-project-coordinator-runs-threads-in-the-background.md",
-      "sha256": "61ff3dbcafbc753d1f7c9a904f425d00e78c686d0dd4f66830a6f93ed3cc9d35",
-      "sourceSha256": "61ff3dbcafbc753d1f7c9a904f425d00e78c686d0dd4f66830a6f93ed3cc9d35",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "ecac1b133850c6461ae1e0b46ae1c8d9b8a6ce7c789c428c39bb7724d97a357f",
+      "sourceSha256": "ecac1b133850c6461ae1e0b46ae1c8d9b8a6ce7c789c428c39bb7724d97a357f",
+      "lastModified": "2026-12-02T01:19:52+08:00"
     },
     {
       "path": "en/adr/0205-video-generation-runs-as-durable-jobs.md",
@@ -1407,9 +1407,9 @@
     {
       "path": "en/adr/0207-a-collaboration-event-reaches-people-who-are-not-in-the-room.md",
       "sourcePath": "docs/content/docs/en/adr/0207-a-collaboration-event-reaches-people-who-are-not-in-the-room.md",
-      "sha256": "a09d7a72ac9078147c131231a496da7f29d67c7c0530354a64546eb12e5940b2",
-      "sourceSha256": "a09d7a72ac9078147c131231a496da7f29d67c7c0530354a64546eb12e5940b2",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "613b7ff370a08fcb318a5f200d55385bf1ac52b1e2ae5713570cb59df71eeac1",
+      "sourceSha256": "613b7ff370a08fcb318a5f200d55385bf1ac52b1e2ae5713570cb59df71eeac1",
+      "lastModified": "2026-12-05T00:28:11+08:00"
     },
     {
       "path": "en/adr/0208-edits-to-different-fields-merge.md",
@@ -1428,9 +1428,9 @@
     {
       "path": "en/adr/0210-a-plugin-can-carry-a-pi-package.md",
       "sourcePath": "docs/content/docs/en/adr/0210-a-plugin-can-carry-a-pi-package.md",
-      "sha256": "2de46d630e3e861105ba1fd17e96405e0bf3635f795bae25d838750638a4f235",
-      "sourceSha256": "2de46d630e3e861105ba1fd17e96405e0bf3635f795bae25d838750638a4f235",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "d156a980a4632d6d86573655a64e75a37db2db57ea544df8f35c6aa39c860172",
+      "sourceSha256": "d156a980a4632d6d86573655a64e75a37db2db57ea544df8f35c6aa39c860172",
+      "lastModified": "2026-11-16T18:04:47+08:00"
     },
     {
       "path": "en/adr/0211-public-status-measures-the-relay-it-names.md",
@@ -1449,9 +1449,9 @@
     {
       "path": "en/adr/0213-conversation-history-has-a-manager-and-the-archive-freezes-place.md",
       "sourcePath": "docs/content/docs/en/adr/0213-conversation-history-has-a-manager-and-the-archive-freezes-place.md",
-      "sha256": "894517879ef7098380c5d0e559a616fab1ee98e77d53d163f155598c86d3d2f5",
-      "sourceSha256": "894517879ef7098380c5d0e559a616fab1ee98e77d53d163f155598c86d3d2f5",
-      "lastModified": "2026-10-15T17:47:12+08:00"
+      "sha256": "9cb2608f827ed60ca0646fc8cb049135c4cdb3c8ed7193b1674387b4f121a441",
+      "sourceSha256": "9cb2608f827ed60ca0646fc8cb049135c4cdb3c8ed7193b1674387b4f121a441",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0214-the-chat-dock-is-a-tabbed-browser-that-remembers-each-task.md",
@@ -1463,44 +1463,44 @@
     {
       "path": "en/adr/0215-one-person-one-encrypted-sync-space-many-writable-hosts.md",
       "sourcePath": "docs/content/docs/en/adr/0215-one-person-one-encrypted-sync-space-many-writable-hosts.md",
-      "sha256": "f7689af7ceefb6f5eb14c1080462f9f328f35c762fca1f7e81a01c17f7e93ab6",
-      "sourceSha256": "f7689af7ceefb6f5eb14c1080462f9f328f35c762fca1f7e81a01c17f7e93ab6",
-      "lastModified": "2026-10-24T14:34:49+08:00"
+      "sha256": "683f5542d19c01765a7215e00a93694eee63ab00125ddb73cf7b82fcf0fc09e3",
+      "sourceSha256": "683f5542d19c01765a7215e00a93694eee63ab00125ddb73cf7b82fcf0fc09e3",
+      "lastModified": "2026-11-18T12:45:22+08:00"
     },
     {
       "path": "en/adr/0216-each-agent-configuration-keeps-its-own-state.md",
       "sourcePath": "docs/content/docs/en/adr/0216-each-agent-configuration-keeps-its-own-state.md",
-      "sha256": "cfe4f4cd4c75b9c5d07d0781b85533b043f07edf13627381dc6f8e49629e7623",
-      "sourceSha256": "cfe4f4cd4c75b9c5d07d0781b85533b043f07edf13627381dc6f8e49629e7623",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "a9a53eae4a9291b1e15174017c80d463a16d6a25ac02d2b261d6b0de22a72866",
+      "sourceSha256": "a9a53eae4a9291b1e15174017c80d463a16d6a25ac02d2b261d6b0de22a72866",
+      "lastModified": "2026-11-16T16:15:16+08:00"
     },
     {
       "path": "en/adr/0217-agent-integrations-are-packages-behind-host-ports.md",
       "sourcePath": "docs/content/docs/en/adr/0217-agent-integrations-are-packages-behind-host-ports.md",
-      "sha256": "ef38b72895a30a22e31fb5f8da07f9a54607cfa4c9845f5b25955ca42888a63a",
-      "sourceSha256": "ef38b72895a30a22e31fb5f8da07f9a54607cfa4c9845f5b25955ca42888a63a",
-      "lastModified": "2026-10-06T15:27:44+08:00"
+      "sha256": "dcfc19bbf89a6e03764ae2e326834208e025bbad97cd8f098881ad86de176b82",
+      "sourceSha256": "dcfc19bbf89a6e03764ae2e326834208e025bbad97cd8f098881ad86de176b82",
+      "lastModified": "2026-11-16T17:10:53+08:00"
     },
     {
       "path": "en/adr/0218-chat-reading-surface-links-blocks-and-charts.md",
       "sourcePath": "docs/content/docs/en/adr/0218-chat-reading-surface-links-blocks-and-charts.md",
-      "sha256": "af75af99c409f71f05774eae1cf0ef3bea36d594006d0a3c4da32315fa808bab",
-      "sourceSha256": "af75af99c409f71f05774eae1cf0ef3bea36d594006d0a3c4da32315fa808bab",
-      "lastModified": "2026-10-07T01:52:51+08:00"
+      "sha256": "07ed12d2f63155c59eddc5d6f663879428efae906ff81faa340292a9d159dfce",
+      "sourceSha256": "07ed12d2f63155c59eddc5d6f663879428efae906ff81faa340292a9d159dfce",
+      "lastModified": "2026-11-17T23:35:41+08:00"
     },
     {
       "path": "en/adr/0219-pet-console-remote-care.md",
       "sourcePath": "docs/content/docs/en/adr/0219-pet-console-remote-care.md",
-      "sha256": "62e2cc9ca1e4ec7fc82f53e91ee69f63482da0c157edda17227204f3160c18c3",
-      "sourceSha256": "62e2cc9ca1e4ec7fc82f53e91ee69f63482da0c157edda17227204f3160c18c3",
-      "lastModified": "2026-10-09T18:10:32+08:00"
+      "sha256": "2a9f1cbb78beaf1c00a680532cd88521c405d2d0120f3c906133bf92e2f3352a",
+      "sourceSha256": "2a9f1cbb78beaf1c00a680532cd88521c405d2d0120f3c906133bf92e2f3352a",
+      "lastModified": "2026-11-06T16:03:09+08:00"
     },
     {
       "path": "en/adr/0220-agents-console-and-builder.md",
       "sourcePath": "docs/content/docs/en/adr/0220-agents-console-and-builder.md",
-      "sha256": "5d9f59f4c57daa53b0c81d3ec362eb663665d0dfe85a6a1e0b4f1e130aa7b553",
-      "sourceSha256": "5d9f59f4c57daa53b0c81d3ec362eb663665d0dfe85a6a1e0b4f1e130aa7b553",
-      "lastModified": "2026-10-09T23:37:28+08:00"
+      "sha256": "72e0c6cfabaafaa069ee96014f2ba358c7d1a2d4b12bc298369bf6baa24bbb14",
+      "sourceSha256": "72e0c6cfabaafaa069ee96014f2ba358c7d1a2d4b12bc298369bf6baa24bbb14",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0221-a-remote-sandbox-is-a-provider-behind-the-same-seam.md",
@@ -1512,16 +1512,16 @@
     {
       "path": "en/adr/0222-a-conversations-files-are-a-view-and-sharing-them-is-a-grant.md",
       "sourcePath": "docs/content/docs/en/adr/0222-a-conversations-files-are-a-view-and-sharing-them-is-a-grant.md",
-      "sha256": "a4d97e2561b1e2f141e0a987c90b28c7bec0d7769c85e3f684bfcd58233d08eb",
-      "sourceSha256": "a4d97e2561b1e2f141e0a987c90b28c7bec0d7769c85e3f684bfcd58233d08eb",
-      "lastModified": "2026-10-11T01:13:01+08:00"
+      "sha256": "307b2e16d43a81178bc29b97cb949a42df1e3c6a59b90d38200ea668662845e2",
+      "sourceSha256": "307b2e16d43a81178bc29b97cb949a42df1e3c6a59b90d38200ea668662845e2",
+      "lastModified": "2026-12-06T17:54:10+08:00"
     },
     {
       "path": "en/adr/0223-files-is-a-space-you-manage.md",
       "sourcePath": "docs/content/docs/en/adr/0223-files-is-a-space-you-manage.md",
-      "sha256": "5e2d5cbc09fb37c96ba6a2492cd61326caee4873d8f32c277fd39ca83dc55441",
-      "sourceSha256": "5e2d5cbc09fb37c96ba6a2492cd61326caee4873d8f32c277fd39ca83dc55441",
-      "lastModified": "2026-10-10T23:46:25+08:00"
+      "sha256": "661a94204eb6706ce730bf3aca4c56d227fcd633d5cc5a35e83d7e35bd5188b8",
+      "sourceSha256": "661a94204eb6706ce730bf3aca4c56d227fcd633d5cc5a35e83d7e35bd5188b8",
+      "lastModified": "2026-12-06T17:54:10+08:00"
     },
     {
       "path": "en/adr/0224-an-always-on-host-is-a-peer-the-user-brings.md",
@@ -1533,9 +1533,9 @@
     {
       "path": "en/adr/0225-the-tray-panel-is-a-glance-surface-assembled-from-modules.md",
       "sourcePath": "docs/content/docs/en/adr/0225-the-tray-panel-is-a-glance-surface-assembled-from-modules.md",
-      "sha256": "f5a4ddb01629b9152421ff308097d1254bdb735ebddc50d36fa9d1512a3d9ad7",
-      "sourceSha256": "f5a4ddb01629b9152421ff308097d1254bdb735ebddc50d36fa9d1512a3d9ad7",
-      "lastModified": "2026-10-11T21:13:35+08:00"
+      "sha256": "48b2e411c0558069697b1870fe97c53ffbd5408313cda5704f113f1d5519971d",
+      "sourceSha256": "48b2e411c0558069697b1870fe97c53ffbd5408313cda5704f113f1d5519971d",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "en/adr/0226-library-plugins-declare-contracts-over-ipc.md",
@@ -1547,16 +1547,16 @@
     {
       "path": "en/adr/0227-agent-changes-integrate-through-one-host-queue.md",
       "sourcePath": "docs/content/docs/en/adr/0227-agent-changes-integrate-through-one-host-queue.md",
-      "sha256": "7a6fef4a0855a45117c859fe96c0d566d8d99bb16aec3250f887ee8a4b1200d1",
-      "sourceSha256": "7a6fef4a0855a45117c859fe96c0d566d8d99bb16aec3250f887ee8a4b1200d1",
-      "lastModified": "2026-10-15T17:47:47+08:00"
+      "sha256": "d772fd45db3d22e826df22d65a5b9d20d93f25f03d3ee9a3f171557c065ea35a",
+      "sourceSha256": "d772fd45db3d22e826df22d65a5b9d20d93f25f03d3ee9a3f171557c065ea35a",
+      "lastModified": "2026-11-30T13:23:40+08:00"
     },
     {
       "path": "en/adr/0228-the-browser-companion-captures-richly-and-can-be-driven.md",
       "sourcePath": "docs/content/docs/en/adr/0228-the-browser-companion-captures-richly-and-can-be-driven.md",
-      "sha256": "9d04d916c718a73a392fa355443e4a17168b4b148651c75b8312af88e6bf9dd9",
-      "sourceSha256": "9d04d916c718a73a392fa355443e4a17168b4b148651c75b8312af88e6bf9dd9",
-      "lastModified": "2026-10-23T21:18:15+08:00"
+      "sha256": "ef87c2fe5c8770a2372b405fc7887df043dfc19c74be17315cb0c2320fa9c674",
+      "sourceSha256": "ef87c2fe5c8770a2372b405fc7887df043dfc19c74be17315cb0c2320fa9c674",
+      "lastModified": "2026-12-05T00:41:05+08:00"
     },
     {
       "path": "en/adr/0229-per-workspace-port-leases.md",
@@ -1568,9 +1568,9 @@
     {
       "path": "en/adr/0230-best-of-n-attempts-share-a-frozen-base.md",
       "sourcePath": "docs/content/docs/en/adr/0230-best-of-n-attempts-share-a-frozen-base.md",
-      "sha256": "850d861a6dc6b682046f61403f1f0755c6b572f125c4f7b87f0012365991a458",
-      "sourceSha256": "850d861a6dc6b682046f61403f1f0755c6b572f125c4f7b87f0012365991a458",
-      "lastModified": "2026-10-17T23:34:08+08:00"
+      "sha256": "7409233a868404dbbbd630d6a32d4288a2cca604cc62479bbdf9ccb88313c7ee",
+      "sourceSha256": "7409233a868404dbbbd630d6a32d4288a2cca604cc62479bbdf9ccb88313c7ee",
+      "lastModified": "2026-12-07T21:34:49+08:00"
     },
     {
       "path": "en/adr/0231-sandbox-snapshots-join-rootfs-and-workspace.md",
@@ -1589,9 +1589,9 @@
     {
       "path": "en/adr/0233-a-managed-desktop-accepts-a-delivered-commit.md",
       "sourcePath": "docs/content/docs/en/adr/0233-a-managed-desktop-accepts-a-delivered-commit.md",
-      "sha256": "90d01bf22b49e646517ce156d67c9f2e41f0b8e601d148e57f0d5daa52ba8a3e",
-      "sourceSha256": "90d01bf22b49e646517ce156d67c9f2e41f0b8e601d148e57f0d5daa52ba8a3e",
-      "lastModified": "2026-10-29T16:59:29+08:00"
+      "sha256": "1987a02736491c1059d2acb6dcadc36fc9340ab3591d81dec895494da316b7c6",
+      "sourceSha256": "1987a02736491c1059d2acb6dcadc36fc9340ab3591d81dec895494da316b7c6",
+      "lastModified": "2026-11-19T19:43:37+08:00"
     },
     {
       "path": "en/adr/0234-a-remote-desktop-is-a-provider-binding-brokered-by-the-host.md",
@@ -1603,16 +1603,16 @@
     {
       "path": "en/adr/0235-a-vscode-tunnel-installs-a-host-and-is-one-more-route-to-it.md",
       "sourcePath": "docs/content/docs/en/adr/0235-a-vscode-tunnel-installs-a-host-and-is-one-more-route-to-it.md",
-      "sha256": "ea028bb57be2112760a5dc2379711e6af84a2921ebb11b0c1aa9e10374ba89cd",
-      "sourceSha256": "ea028bb57be2112760a5dc2379711e6af84a2921ebb11b0c1aa9e10374ba89cd",
-      "lastModified": "2026-10-19T15:47:34+08:00"
+      "sha256": "6fa723c6a0c93820d3ad923dbdc95a8ae22186e2de37e2cded84212ae53f45ab",
+      "sourceSha256": "6fa723c6a0c93820d3ad923dbdc95a8ae22186e2de37e2cded84212ae53f45ab",
+      "lastModified": "2026-12-04T16:22:29+08:00"
     },
     {
       "path": "en/adr/0236-built-in-prompts-are-owned-slots-behind-one-prompt-center.md",
       "sourcePath": "docs/content/docs/en/adr/0236-built-in-prompts-are-owned-slots-behind-one-prompt-center.md",
-      "sha256": "40606fe499185b70fa37a9db5279bd598781ab7fde3dba010178bd95f62afafd",
-      "sourceSha256": "28237f6939bae6658f89ec0391717d88017a3fb2ed14b99997bd01969e231927",
-      "lastModified": "2026-10-21T16:59:08+08:00"
+      "sha256": "a956987b1393015202969d275de5c99909d8595a349807dfc14412b99ab7a6ad",
+      "sourceSha256": "bddf214eadcdf2b691e408233a3318dffc96d2279a5bc69b31c3cbc0b806fdd6",
+      "lastModified": "2026-11-21T17:38:32+08:00"
     },
     {
       "path": "en/adr/0237-an-agents-harness-evolves-through-probed-approved-versions.md",
@@ -1631,16 +1631,16 @@
     {
       "path": "en/adr/0239-an-outbound-action-is-authorized-by-the-request.md",
       "sourcePath": "docs/content/docs/en/adr/0239-an-outbound-action-is-authorized-by-the-request.md",
-      "sha256": "9feb2ac88cdc32fea1c88d2ac7b3b3302de70aa5534cafdcc159e73f3be56fe5",
-      "sourceSha256": "5efeb5f670556b69a4046869fec426be7b850ad0c755fd0c6c3095024c4fcaa7",
-      "lastModified": "2026-10-31T13:06:32+08:00"
+      "sha256": "5ed7db6e25a40190a5f47650502df4edab74a2485b1703db9f501a237c1faf9f",
+      "sourceSha256": "56910ce0da91396dbc1dbe8513b5b1c1e5157261c205219250bdf8133cf79154",
+      "lastModified": "2026-11-19T19:43:37+08:00"
     },
     {
       "path": "en/adr/0240-a-generated-surface-streams-answers-and-computes.md",
       "sourcePath": "docs/content/docs/en/adr/0240-a-generated-surface-streams-answers-and-computes.md",
-      "sha256": "c54c999efd816b3ab0ff5a75182101fcbe53700057ba29f56807919bf5cec6cc",
-      "sourceSha256": "c54c999efd816b3ab0ff5a75182101fcbe53700057ba29f56807919bf5cec6cc",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "e646b01e2155cd0f3275a7d83dd1e288eddcdbdb6b52a27e976d85fa223f8e08",
+      "sourceSha256": "e646b01e2155cd0f3275a7d83dd1e288eddcdbdb6b52a27e976d85fa223f8e08",
+      "lastModified": "2026-11-08T14:47:37+08:00"
     },
     {
       "path": "en/adr/0241-a-shared-run-streams-to-its-members.md",
@@ -1659,37 +1659,191 @@
     {
       "path": "en/adr/0243-a-run-acts-for-someone-and-says-who.md",
       "sourcePath": "docs/content/docs/en/adr/0243-a-run-acts-for-someone-and-says-who.md",
-      "sha256": "247c68a41cd5fff43ebffc8a85a1546cb5b33b1dbad7b3d3cf4c6f65503ee927",
-      "sourceSha256": "247c68a41cd5fff43ebffc8a85a1546cb5b33b1dbad7b3d3cf4c6f65503ee927",
-      "lastModified": "2026-10-31T19:17:25+08:00"
+      "sha256": "3f4d660f913288ba2b9d741513cf38d24d943bae371d0326ae02666b003d3551",
+      "sourceSha256": "3f4d660f913288ba2b9d741513cf38d24d943bae371d0326ae02666b003d3551",
+      "lastModified": "2026-12-07T10:43:10+08:00"
     },
     {
       "path": "en/adr/0244-a-remote-run-has-stopped-only-when-its-worker-says-so.md",
       "sourcePath": "docs/content/docs/en/adr/0244-a-remote-run-has-stopped-only-when-its-worker-says-so.md",
-      "sha256": "db4687e1697183272e3f0d122807269d6b473175a10088d42e8b72ac9c89eb5f",
-      "sourceSha256": "db4687e1697183272e3f0d122807269d6b473175a10088d42e8b72ac9c89eb5f",
-      "lastModified": "2026-10-31T17:14:43+08:00"
+      "sha256": "114cb48baa6d791c08abdecde14252bf5879a212692c0eb801e098c92cb1a691",
+      "sourceSha256": "114cb48baa6d791c08abdecde14252bf5879a212692c0eb801e098c92cb1a691",
+      "lastModified": "2026-11-20T17:13:29+08:00"
     },
     {
       "path": "en/adr/0245-a-paired-device-is-granted-workspaces-not-a-host.md",
       "sourcePath": "docs/content/docs/en/adr/0245-a-paired-device-is-granted-workspaces-not-a-host.md",
-      "sha256": "ce3c88fc7006f713e3db22ba480f813e9d0a4d16540507b580725a5cda61bdc0",
-      "sourceSha256": "ce3c88fc7006f713e3db22ba480f813e9d0a4d16540507b580725a5cda61bdc0",
-      "lastModified": "2026-10-31T17:14:43+08:00"
+      "sha256": "ebf4f72ac1b15cc6c6f10acec01bd5e161b27199c06114c95514a42835129baf",
+      "sourceSha256": "ebf4f72ac1b15cc6c6f10acec01bd5e161b27199c06114c95514a42835129baf",
+      "lastModified": "2026-12-05T04:37:46+08:00"
     },
     {
       "path": "en/adr/0246-a-business-plugin-reaches-a-service-through-a-granted-connection.md",
       "sourcePath": "docs/content/docs/en/adr/0246-a-business-plugin-reaches-a-service-through-a-granted-connection.md",
-      "sha256": "d826a5fb062fba89d6e9489f8300aeab8525da61341b81cb2a92f1eb278e9473",
-      "sourceSha256": "d826a5fb062fba89d6e9489f8300aeab8525da61341b81cb2a92f1eb278e9473",
-      "lastModified": "2026-10-31T19:11:28+08:00"
+      "sha256": "402d32ee4d482eb63d256488486527e15ea5e07a3e01b31d03fd7b3c8b12ce7d",
+      "sourceSha256": "402d32ee4d482eb63d256488486527e15ea5e07a3e01b31d03fd7b3c8b12ce7d",
+      "lastModified": "2026-11-19T19:43:37+08:00"
     },
     {
-      "path": "en/adr/0251-macos-screen-off-virtual-display.md",
-      "sourcePath": "docs/content/docs/en/adr/0251-macos-screen-off-virtual-display.md",
-      "sha256": "be8c7bb7b1a8c637e83979a6b8abaee1d1f08b27f910032d4efd4d59120ac019",
-      "sourceSha256": "be8c7bb7b1a8c637e83979a6b8abaee1d1f08b27f910032d4efd4d59120ac019",
-      "lastModified": "2026-11-01T19:19:46+08:00"
+      "path": "en/adr/0247-long-lived-work-carries-a-mandate-and-follows-its-threads.md",
+      "sourcePath": "docs/content/docs/en/adr/0247-long-lived-work-carries-a-mandate-and-follows-its-threads.md",
+      "sha256": "af7b538520810e75f7f2378060a9161efa35fc803da6b3df1a96b2e159c6f2d9",
+      "sourceSha256": "af7b538520810e75f7f2378060a9161efa35fc803da6b3df1a96b2e159c6f2d9",
+      "lastModified": "2026-11-07T09:29:58+08:00"
+    },
+    {
+      "path": "en/adr/0248-a-person-is-never-queued-behind-automated-work.md",
+      "sourcePath": "docs/content/docs/en/adr/0248-a-person-is-never-queued-behind-automated-work.md",
+      "sha256": "7a3a6ccf3a60d173d6a4237c42bc4d6522b3e9d03f76e1e52d007d1d329a4699",
+      "sourceSha256": "7a3a6ccf3a60d173d6a4237c42bc4d6522b3e9d03f76e1e52d007d1d329a4699",
+      "lastModified": "2026-11-01T01:44:13+08:00"
+    },
+    {
+      "path": "en/adr/0249-a-background-jobs-completion-reaches-the-agent.md",
+      "sourcePath": "docs/content/docs/en/adr/0249-a-background-jobs-completion-reaches-the-agent.md",
+      "sha256": "5be0fe29cbf9164dea3c3468b60e4ab41faf687a8aab6f8606ffafcba4f1f994",
+      "sourceSha256": "5be0fe29cbf9164dea3c3468b60e4ab41faf687a8aab6f8606ffafcba4f1f994",
+      "lastModified": "2026-11-07T09:29:58+08:00"
+    },
+    {
+      "path": "en/adr/0250-the-runtime-is-a-headless-kernel-the-desktop-embeds.md",
+      "sourcePath": "docs/content/docs/en/adr/0250-the-runtime-is-a-headless-kernel-the-desktop-embeds.md",
+      "sha256": "5e73b180f8ee21725d419703b75d53daf8e5260d077259f3d95ca03eea52bbd4",
+      "sourceSha256": "5e73b180f8ee21725d419703b75d53daf8e5260d077259f3d95ca03eea52bbd4",
+      "lastModified": "2026-12-03T19:54:55+08:00"
+    },
+    {
+      "path": "en/adr/0251-sites-is-an-optional-app-published-through-the-users-cloudflare-account.md",
+      "sourcePath": "docs/content/docs/en/adr/0251-sites-is-an-optional-app-published-through-the-users-cloudflare-account.md",
+      "sha256": "9cdf6678158f48189529637a7b2d62e5cd652a8223f2d6d54764892f818eb4b8",
+      "sourceSha256": "9cdf6678158f48189529637a7b2d62e5cd652a8223f2d6d54764892f818eb4b8",
+      "lastModified": "2026-12-03T19:54:55+08:00"
+    },
+    {
+      "path": "en/adr/0252-a-room-talks-a-squad-works-a-delegation-promises.md",
+      "sourcePath": "docs/content/docs/en/adr/0252-a-room-talks-a-squad-works-a-delegation-promises.md",
+      "sha256": "e8ead77263ae2252fb88dbc9b47799a8ba6cff8071215aa127b03c520071587d",
+      "sourceSha256": "e8ead77263ae2252fb88dbc9b47799a8ba6cff8071215aa127b03c520071587d",
+      "lastModified": "2026-11-30T12:28:20+08:00"
+    },
+    {
+      "path": "en/adr/0253-a-members-standing-reaches-the-host-and-every-partition-effect-answers-to-it.md",
+      "sourcePath": "docs/content/docs/en/adr/0253-a-members-standing-reaches-the-host-and-every-partition-effect-answers-to-it.md",
+      "sha256": "041cbd53314fd4238e9a16d8746132dcbe5085f5dfb5dea5aaf0998c394653a1",
+      "sourceSha256": "041cbd53314fd4238e9a16d8746132dcbe5085f5dfb5dea5aaf0998c394653a1",
+      "lastModified": "2026-11-06T10:46:01+08:00"
+    },
+    {
+      "path": "en/adr/0254-a-playbook-is-a-skill-that-compiles-to-a-workflow.md",
+      "sourcePath": "docs/content/docs/en/adr/0254-a-playbook-is-a-skill-that-compiles-to-a-workflow.md",
+      "sha256": "ddab7ca183f5a16d3273fb0632b8e981dfc8c2a76c7e1677fe470bd9f9ef8b14",
+      "sourceSha256": "ddab7ca183f5a16d3273fb0632b8e981dfc8c2a76c7e1677fe470bd9f9ef8b14",
+      "lastModified": "2026-11-16T14:00:44+08:00"
+    },
+    {
+      "path": "en/adr/0255-runs-that-share-a-directory-keep-their-diffs-and-lose-undo.md",
+      "sourcePath": "docs/content/docs/en/adr/0255-runs-that-share-a-directory-keep-their-diffs-and-lose-undo.md",
+      "sha256": "6e8d337dd79c3d215e0433b8cb99b0246ab92acc589eeed027379338d6807d65",
+      "sourceSha256": "6e8d337dd79c3d215e0433b8cb99b0246ab92acc589eeed027379338d6807d65",
+      "lastModified": "2026-11-11T15:42:59+08:00"
+    },
+    {
+      "path": "en/adr/0256-provider-credentials-leave-the-settings-row.md",
+      "sourcePath": "docs/content/docs/en/adr/0256-provider-credentials-leave-the-settings-row.md",
+      "sha256": "73399f29fa94d253971358a9e14b318d555e5f385ffd1e5e3e1f48616ad1b446",
+      "sourceSha256": "73399f29fa94d253971358a9e14b318d555e5f385ffd1e5e3e1f48616ad1b446",
+      "lastModified": "2026-11-15T00:32:33+08:00"
+    },
+    {
+      "path": "en/adr/0257-a-remote-reader-folds-the-hosts-transcript-without-its-detail.md",
+      "sourcePath": "docs/content/docs/en/adr/0257-a-remote-reader-folds-the-hosts-transcript-without-its-detail.md",
+      "sha256": "36bca02ad7496423fd94ea5480a44ef290e966de72dd3a413f1041a6a4649fb9",
+      "sourceSha256": "36bca02ad7496423fd94ea5480a44ef290e966de72dd3a413f1041a6a4649fb9",
+      "lastModified": "2026-11-17T23:35:41+08:00"
+    },
+    {
+      "path": "en/adr/0258-every-environment-replaces-a-plugin-package-under-one-contract.md",
+      "sourcePath": "docs/content/docs/en/adr/0258-every-environment-replaces-a-plugin-package-under-one-contract.md",
+      "sha256": "9e6de7267947eae361553246721d64907bd3c69413777a1f91c34b231ce7b9bc",
+      "sourceSha256": "9e6de7267947eae361553246721d64907bd3c69413777a1f91c34b231ce7b9bc",
+      "lastModified": "2026-11-19T15:13:14+08:00"
+    },
+    {
+      "path": "en/adr/0259-a-journey-is-judged-by-its-field-slo-and-capacity-by-an-open-arrival-rate.md",
+      "sourcePath": "docs/content/docs/en/adr/0259-a-journey-is-judged-by-its-field-slo-and-capacity-by-an-open-arrival-rate.md",
+      "sha256": "8e73dbcecad5f178a4f12a42a6bd37e3e64f5b720ffa39ffa4fd33cb0f49514f",
+      "sourceSha256": "8e73dbcecad5f178a4f12a42a6bd37e3e64f5b720ffa39ffa4fd33cb0f49514f",
+      "lastModified": "2026-11-27T12:08:57+08:00"
+    },
+    {
+      "path": "en/adr/0260-a-crash-looping-host-boots-safe-and-skips-the-suspect-before-it-loads.md",
+      "sourcePath": "docs/content/docs/en/adr/0260-a-crash-looping-host-boots-safe-and-skips-the-suspect-before-it-loads.md",
+      "sha256": "c1ac47082f7c5b205e4b987ce5ab35fc55d151529a580853272b533d3aad305a",
+      "sourceSha256": "c1ac47082f7c5b205e4b987ce5ab35fc55d151529a580853272b533d3aad305a",
+      "lastModified": "2026-11-28T21:21:28+08:00"
+    },
+    {
+      "path": "en/adr/0261-an-artifact-app-runs-a-published-revision-in-a-window-the-cognia-host-owns.md",
+      "sourcePath": "docs/content/docs/en/adr/0261-an-artifact-app-runs-a-published-revision-in-a-window-the-cognia-host-owns.md",
+      "sha256": "80fb94066c0771e1d8b62dd455a1c15a2bc20738723f2db528a8584628686d8b",
+      "sourceSha256": "80fb94066c0771e1d8b62dd455a1c15a2bc20738723f2db528a8584628686d8b",
+      "lastModified": "2026-11-26T11:53:01+08:00"
+    },
+    {
+      "path": "en/adr/0262-team-files-are-a-files-location-the-collaboration-server-stores.md",
+      "sourcePath": "docs/content/docs/en/adr/0262-team-files-are-a-files-location-the-collaboration-server-stores.md",
+      "sha256": "1c1d7bb8dbed1759698a690a3805b83c9b01e1244f33d4ac21e3f0df943cb4c7",
+      "sourceSha256": "1c1d7bb8dbed1759698a690a3805b83c9b01e1244f33d4ac21e3f0df943cb4c7",
+      "lastModified": "2026-12-02T17:17:24+08:00"
+    },
+    {
+      "path": "en/adr/0263-third-party-vsix-extensions-converge-on-code-server.md",
+      "sourcePath": "docs/content/docs/en/adr/0263-third-party-vsix-extensions-converge-on-code-server.md",
+      "sha256": "da3ca4383662a7e7eefa7e46409b5379234121e97acb44fe525dbbe1101ec713",
+      "sourceSha256": "da3ca4383662a7e7eefa7e46409b5379234121e97acb44fe525dbbe1101ec713",
+      "lastModified": "2026-12-02T01:32:31+08:00"
+    },
+    {
+      "path": "en/adr/0264-a-delivery-plugin-drives-the-stages-and-the-host-keeps-acceptance.md",
+      "sourcePath": "docs/content/docs/en/adr/0264-a-delivery-plugin-drives-the-stages-and-the-host-keeps-acceptance.md",
+      "sha256": "33376556d505353e6c6a4ceb653a12170b168e7487c4b90a01fa3680cd2ad8fd",
+      "sourceSha256": "33376556d505353e6c6a4ceb653a12170b168e7487c4b90a01fa3680cd2ad8fd",
+      "lastModified": "2026-12-01T23:00:08+08:00"
+    },
+    {
+      "path": "en/adr/0265-the-update-agent-reaches-docker-through-a-scoped-proxy-and-admits-images-by-provenance.md",
+      "sourcePath": "docs/content/docs/en/adr/0265-the-update-agent-reaches-docker-through-a-scoped-proxy-and-admits-images-by-provenance.md",
+      "sha256": "6ed3c5c7605fc697816bab4fb90b511b8f10e25f10fa75ef9d8abaaff89ff4ba",
+      "sourceSha256": "6ed3c5c7605fc697816bab4fb90b511b8f10e25f10fa75ef9d8abaaff89ff4ba",
+      "lastModified": "2026-12-04T17:42:57+08:00"
+    },
+    {
+      "path": "en/adr/0266-a-single-host-release-is-one-signed-stack-with-its-recovery-point.md",
+      "sourcePath": "docs/content/docs/en/adr/0266-a-single-host-release-is-one-signed-stack-with-its-recovery-point.md",
+      "sha256": "3126ad0adf29e70a848887bcf046f8f14bb548d3d0e52c58cd551b608c9512ef",
+      "sourceSha256": "3126ad0adf29e70a848887bcf046f8f14bb548d3d0e52c58cd551b608c9512ef",
+      "lastModified": "2026-12-04T16:35:11+08:00"
+    },
+    {
+      "path": "en/adr/0267-file-work-happens-beside-the-conversation-and-each-capability-has-one-home.md",
+      "sourcePath": "docs/content/docs/en/adr/0267-file-work-happens-beside-the-conversation-and-each-capability-has-one-home.md",
+      "sha256": "118d9144c79ca1ffcadf1c7f0589e2da2b03c97de301911a2f1934a9491b03e9",
+      "sourceSha256": "118d9144c79ca1ffcadf1c7f0589e2da2b03c97de301911a2f1934a9491b03e9",
+      "lastModified": "2026-12-06T17:54:10+08:00"
+    },
+    {
+      "path": "en/adr/0268-daily-coding-drives-official-harnesses-through-one-converged-loop.md",
+      "sourcePath": "docs/content/docs/en/adr/0268-daily-coding-drives-official-harnesses-through-one-converged-loop.md",
+      "sha256": "0eced4eef8c5171c8edd5746dcc1eef453259ab3ddcd838427f51c0ba8a1efcd",
+      "sourceSha256": "0eced4eef8c5171c8edd5746dcc1eef453259ab3ddcd838427f51c0ba8a1efcd",
+      "lastModified": "2026-12-07T22:25:28+08:00"
+    },
+    {
+      "path": "en/adr/0269-macos-screen-off-virtual-display.md",
+      "sourcePath": "docs/content/docs/en/adr/0269-macos-screen-off-virtual-display.md",
+      "sha256": "a19d5991eeeefb956b3eed5d2faf2b83c642d39406328df1d97f5a59af76bd36",
+      "sourceSha256": "a19d5991eeeefb956b3eed5d2faf2b83c642d39406328df1d97f5a59af76bd36",
+      "lastModified": "2026-12-11T22:06:03+08:00"
     },
     {
       "path": "en/adr/index.mdx",
@@ -1701,16 +1855,16 @@
     {
       "path": "en/adr/meta.json",
       "sourcePath": "docs/content/docs/en/adr/meta.json",
-      "sha256": "1468b2002354f589136109a2a5af8d325c595f3a90549f26aab6cef8d734aa98",
-      "sourceSha256": "1468b2002354f589136109a2a5af8d325c595f3a90549f26aab6cef8d734aa98",
-      "lastModified": "2026-11-01T19:19:46+08:00"
+      "sha256": "bc293794c129c0a310bbca9e039837ffec01418edb9cba03047ccaad66c40f4b",
+      "sourceSha256": "bc293794c129c0a310bbca9e039837ffec01418edb9cba03047ccaad66c40f4b",
+      "lastModified": "2026-12-11T22:06:03+08:00"
     },
     {
       "path": "plugin-dev/api-reference.generated.mdx",
       "sourcePath": "docs/content/docs/plugin-dev/api-reference.generated.mdx",
-      "sha256": "be1b4343d5d6c9d2b0f0d6cf8371068cc9da0b8eef3338eccc20bdb057607440",
-      "sourceSha256": "be1b4343d5d6c9d2b0f0d6cf8371068cc9da0b8eef3338eccc20bdb057607440",
-      "lastModified": "2026-10-31T19:17:25+08:00"
+      "sha256": "e8e7e5900410523e746585027b16fdc0912a51cca1622eaec9750f16a06b39f5",
+      "sourceSha256": "e8e7e5900410523e746585027b16fdc0912a51cca1622eaec9750f16a06b39f5",
+      "lastModified": "2026-12-10T12:07:35+08:00"
     },
     {
       "path": "zh/adr/0001-backup-schema-v3.md",
@@ -1750,9 +1904,9 @@
     {
       "path": "zh/adr/0006-plugin-system.md",
       "sourcePath": "docs/content/docs/zh/adr/0006-plugin-system.md",
-      "sha256": "df0095bfaa972552b75a405f36104b712fabdf484a011c6142784607f6e84129",
-      "sourceSha256": "df0095bfaa972552b75a405f36104b712fabdf484a011c6142784607f6e84129",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "7159626fdbf92180772c5bbf595a728a164f00b9d260166757f3e376d3fb81dd",
+      "sourceSha256": "7159626fdbf92180772c5bbf595a728a164f00b9d260166757f3e376d3fb81dd",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0007-theme-and-background-fix.md",
@@ -1764,16 +1918,16 @@
     {
       "path": "zh/adr/0008-external-bridge.md",
       "sourcePath": "docs/content/docs/zh/adr/0008-external-bridge.md",
-      "sha256": "944ebdeba5e191104c8433590da0aef68241783e11ae0aa8a9d46df16b78d21a",
-      "sourceSha256": "944ebdeba5e191104c8433590da0aef68241783e11ae0aa8a9d46df16b78d21a",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "b532b3454fd4813d529842278ec9b4e6b8e07b4d529147284c2961fe3f503bbf",
+      "sourceSha256": "b532b3454fd4813d529842278ec9b4e6b8e07b4d529147284c2961fe3f503bbf",
+      "lastModified": "2026-11-24T12:04:38+08:00"
     },
     {
       "path": "zh/adr/0009-platform-connectors.md",
       "sourcePath": "docs/content/docs/zh/adr/0009-platform-connectors.md",
-      "sha256": "294a876f32a89ea594a0c2b16ec817072a261b2847a5791c81cf887f98fc2241",
-      "sourceSha256": "294a876f32a89ea594a0c2b16ec817072a261b2847a5791c81cf887f98fc2241",
-      "lastModified": "2026-10-04T16:57:13+08:00"
+      "sha256": "d7d031820754974a95c81a3116fad36895483d3ec7b70db9a8f58aed5f79776a",
+      "sourceSha256": "d7d031820754974a95c81a3116fad36895483d3ec7b70db9a8f58aed5f79776a",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0010-claude-subscription-oauth.md",
@@ -1785,9 +1939,9 @@
     {
       "path": "zh/adr/0011-workflows-subsystem.md",
       "sourcePath": "docs/content/docs/zh/adr/0011-workflows-subsystem.md",
-      "sha256": "de666aecff5ee961c91fdfd719f05d7700aee45481fe6334d1ceb2dac521864a",
-      "sourceSha256": "de666aecff5ee961c91fdfd719f05d7700aee45481fe6334d1ceb2dac521864a",
-      "lastModified": "2026-10-04T16:58:22+08:00"
+      "sha256": "9502e23fcc1bf89f1ef701321d6ee3350fa0756e05dd47896358287419abe513",
+      "sourceSha256": "9502e23fcc1bf89f1ef701321d6ee3350fa0756e05dd47896358287419abe513",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0012-transport-abstraction.md",
@@ -1813,16 +1967,16 @@
     {
       "path": "zh/adr/0014-capacitor-mobile-shell.md",
       "sourcePath": "docs/content/docs/zh/adr/0014-capacitor-mobile-shell.md",
-      "sha256": "1c6d9fb0d1edca181ba237497553cfe85f53528945254ad1033367d2ecf3780f",
-      "sourceSha256": "1c6d9fb0d1edca181ba237497553cfe85f53528945254ad1033367d2ecf3780f",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "cd48042a2ce2a55463360acb17ed00cfe15b18413c556427fe858ebe3b36da82",
+      "sourceSha256": "cd48042a2ce2a55463360acb17ed00cfe15b18413c556427fe858ebe3b36da82",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0015-mobile-v2-completion.md",
       "sourcePath": "docs/content/docs/zh/adr/0015-mobile-v2-completion.md",
-      "sha256": "7c56273ed62cffff7ad92632266dc85b827b1edc169579b9205e6b8670ef75a1",
-      "sourceSha256": "7c56273ed62cffff7ad92632266dc85b827b1edc169579b9205e6b8670ef75a1",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "6d3597e16459a2517bff51d2c8037aebf0a8b23133e05dfc9f9698f11043e224",
+      "sourceSha256": "6d3597e16459a2517bff51d2c8037aebf0a8b23133e05dfc9f9698f11043e224",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0016-plugin-system-completion.md",
@@ -1855,9 +2009,9 @@
     {
       "path": "zh/adr/0020-computer-use-completeness.md",
       "sourcePath": "docs/content/docs/zh/adr/0020-computer-use-completeness.md",
-      "sha256": "ac080c1ae611e098766390c857a954cef6b7e792da682b683b0cdfc8ff0be523",
-      "sourceSha256": "ac080c1ae611e098766390c857a954cef6b7e792da682b683b0cdfc8ff0be523",
-      "lastModified": "2026-10-09T23:37:58+08:00"
+      "sha256": "371ca8f46df2317d185d374a2402786de232026c07c241d55a8fd12358303987",
+      "sourceSha256": "371ca8f46df2317d185d374a2402786de232026c07c241d55a8fd12358303987",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0021-webrtc-datachannel-wan-transport.md",
@@ -1869,9 +2023,9 @@
     {
       "path": "zh/adr/0022-agent-team-runtime-hardening.md",
       "sourcePath": "docs/content/docs/zh/adr/0022-agent-team-runtime-hardening.md",
-      "sha256": "b10a81340bdec4e677491df3cc4e434aabb8cb6dc17800d98b6e6462663b7418",
-      "sourceSha256": "b10a81340bdec4e677491df3cc4e434aabb8cb6dc17800d98b6e6462663b7418",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "57ca339e98d98c8759921332233435b7d77dee779e380b6adf77a5cde0837870",
+      "sourceSha256": "57ca339e98d98c8759921332233435b7d77dee779e380b6adf77a5cde0837870",
+      "lastModified": "2026-11-08T10:52:40+08:00"
     },
     {
       "path": "zh/adr/0023-vector-cloud-backends-in-rust.md",
@@ -1890,9 +2044,9 @@
     {
       "path": "zh/adr/0025-a2ui-im-bridge.md",
       "sourcePath": "docs/content/docs/zh/adr/0025-a2ui-im-bridge.md",
-      "sha256": "7bac8327d4a821912555994f4cb635247099fc4ff8362f3aa719a329cda2700d",
-      "sourceSha256": "7bac8327d4a821912555994f4cb635247099fc4ff8362f3aa719a329cda2700d",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "1421b89d7fd93d31e381f1b2847eb7078fd9777e549f88376525765d802ad7a0",
+      "sourceSha256": "1421b89d7fd93d31e381f1b2847eb7078fd9777e549f88376525765d802ad7a0",
+      "lastModified": "2026-11-08T15:24:31+08:00"
     },
     {
       "path": "zh/adr/0025-unified-subscription-module.md",
@@ -1904,9 +2058,9 @@
     {
       "path": "zh/adr/0026-builtin-skills-and-lark-cli-bridge.md",
       "sourcePath": "docs/content/docs/zh/adr/0026-builtin-skills-and-lark-cli-bridge.md",
-      "sha256": "997776e53688799ea6846dcf789d5b1a6388c0af831d556312db6818f01f9837",
-      "sourceSha256": "997776e53688799ea6846dcf789d5b1a6388c0af831d556312db6818f01f9837",
-      "lastModified": "2026-10-30T20:50:56+08:00"
+      "sha256": "b1d93887ffc6c0993ccd22df62b31cbb21e002fd10b09898132d0959baacc621",
+      "sourceSha256": "b1d93887ffc6c0993ccd22df62b31cbb21e002fd10b09898132d0959baacc621",
+      "lastModified": "2026-11-17T01:37:19+08:00"
     },
     {
       "path": "zh/adr/0026-plugin-extension-point-expansion.md",
@@ -1918,9 +2072,9 @@
     {
       "path": "zh/adr/0027-mobile-offline-and-discovery.md",
       "sourcePath": "docs/content/docs/zh/adr/0027-mobile-offline-and-discovery.md",
-      "sha256": "6cab2238bfbd410490f0c4c1061504e3274dfe4a1400ef84f0371f3102b90197",
-      "sourceSha256": "6cab2238bfbd410490f0c4c1061504e3274dfe4a1400ef84f0371f3102b90197",
-      "lastModified": "2026-10-04T16:57:13+08:00"
+      "sha256": "e516b86d9bf57303fb7ace232aeba6c282bb965078be6f55fffde62ddb5ad3bd",
+      "sourceSha256": "e516b86d9bf57303fb7ace232aeba6c282bb965078be6f55fffde62ddb5ad3bd",
+      "lastModified": "2026-12-03T17:14:17+08:00"
     },
     {
       "path": "zh/adr/0028-per-session-claude-isolation.md",
@@ -1939,9 +2093,9 @@
     {
       "path": "zh/adr/0031-integrated-terminal.md",
       "sourcePath": "docs/content/docs/zh/adr/0031-integrated-terminal.md",
-      "sha256": "e7cc9305144a4251bbbb3a7c8cf6660d33f9fe261f66e5b02bf8dc5a700357ac",
-      "sourceSha256": "e7cc9305144a4251bbbb3a7c8cf6660d33f9fe261f66e5b02bf8dc5a700357ac",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "6fca720c7e6e714105e97d0f404688df9b4feded5a206ea353cb3561d4eb0c49",
+      "sourceSha256": "6fca720c7e6e714105e97d0f404688df9b4feded5a206ea353cb3561d4eb0c49",
+      "lastModified": "2026-11-08T02:29:22+08:00"
     },
     {
       "path": "zh/adr/0032-agent-team-plugin-integration.md",
@@ -1951,11 +2105,11 @@
       "lastModified": "2026-10-04T17:02:34+08:00"
     },
     {
-      "path": "zh/adr/0033-integrated-terminal-phase-3.md",
-      "sourcePath": "docs/content/docs/zh/adr/0033-integrated-terminal-phase-3.md",
+      "path": "zh/adr/0033-integrated-terminal-desktop-ux.md",
+      "sourcePath": "docs/content/docs/zh/adr/0033-integrated-terminal-desktop-ux.md",
       "sha256": "2971cf1871cad342ffa49a21450b76fc930f83c2a23d8f5fe8815561dd7aaa87",
       "sourceSha256": "2971cf1871cad342ffa49a21450b76fc930f83c2a23d8f5fe8815561dd7aaa87",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "lastModified": "2026-11-19T19:43:37+08:00"
     },
     {
       "path": "zh/adr/0034-workflow-editor-completeness-and-plugin-parity.md",
@@ -1967,9 +2121,9 @@
     {
       "path": "zh/adr/0035-rust-performance-dashboard.md",
       "sourcePath": "docs/content/docs/zh/adr/0035-rust-performance-dashboard.md",
-      "sha256": "919e28d634ebe18eb312011ead01633917a401046da4625ac3b58bc839fc21af",
-      "sourceSha256": "919e28d634ebe18eb312011ead01633917a401046da4625ac3b58bc839fc21af",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "d1e2277094d51935d08f25956b37adc529c531b2e8ccdf7712ccfd1c71d850ba",
+      "sourceSha256": "d1e2277094d51935d08f25956b37adc529c531b2e8ccdf7712ccfd1c71d850ba",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0036-wechat-wecom-connectors.md",
@@ -1981,16 +2135,16 @@
     {
       "path": "zh/adr/0037-public-share-links.md",
       "sourcePath": "docs/content/docs/zh/adr/0037-public-share-links.md",
-      "sha256": "f7032cfbfb2d5ff55ef9dc8427fbe435e16fdf8137216b7061a11f396d38a308",
-      "sourceSha256": "f7032cfbfb2d5ff55ef9dc8427fbe435e16fdf8137216b7061a11f396d38a308",
-      "lastModified": "2026-10-04T17:00:43+08:00"
+      "sha256": "f8e69912877cde68c9619956202a6ee4df9e3972641a3996d937df912f64403f",
+      "sourceSha256": "f8e69912877cde68c9619956202a6ee4df9e3972641a3996d937df912f64403f",
+      "lastModified": "2026-12-03T19:53:48+08:00"
     },
     {
       "path": "zh/adr/0038-source-control-panel.md",
       "sourcePath": "docs/content/docs/zh/adr/0038-source-control-panel.md",
-      "sha256": "0eb799ffe0df8a011457587bdf313c9698dafa6c16d54c2185b4a084f16058e3",
-      "sourceSha256": "0eb799ffe0df8a011457587bdf313c9698dafa6c16d54c2185b4a084f16058e3",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "1ddf499a8f6898e8b7374ccbc13ef075667ec7d28c756668ea6d4b4cdd1adb3c",
+      "sourceSha256": "1ddf499a8f6898e8b7374ccbc13ef075667ec7d28c756668ea6d4b4cdd1adb3c",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0039-terminal-autocomplete-and-script-types.md",
@@ -2002,9 +2156,9 @@
     {
       "path": "zh/adr/0040-hooks-mechanism-completion.md",
       "sourcePath": "docs/content/docs/zh/adr/0040-hooks-mechanism-completion.md",
-      "sha256": "6f89dffc4c27c82bdbb298b3d307dd1f62fae5306ab66595f8ea19b13743a09e",
-      "sourceSha256": "6f89dffc4c27c82bdbb298b3d307dd1f62fae5306ab66595f8ea19b13743a09e",
-      "lastModified": "2026-10-04T17:02:09+08:00"
+      "sha256": "446b26a35de59be03056f282265a11150fb269a9bd71a1727fb0063845c17e76",
+      "sourceSha256": "446b26a35de59be03056f282265a11150fb269a9bd71a1727fb0063845c17e76",
+      "lastModified": "2026-12-04T23:56:58+08:00"
     },
     {
       "path": "zh/adr/0041-agent-command-auto-mode.md",
@@ -2016,9 +2170,9 @@
     {
       "path": "zh/adr/0042-unified-notification-center.md",
       "sourcePath": "docs/content/docs/zh/adr/0042-unified-notification-center.md",
-      "sha256": "18580a14357acdac34732683aebd2f836c1e212e38bb537322d37c9c927465e8",
-      "sourceSha256": "18580a14357acdac34732683aebd2f836c1e212e38bb537322d37c9c927465e8",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "8bd9b34c19ff667a32fe5207f5959c042ba0f7db2671ce21f7a829b1b4760bae",
+      "sourceSha256": "8bd9b34c19ff667a32fe5207f5959c042ba0f7db2671ce21f7a829b1b4760bae",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0043-llm-provider-execution.md",
@@ -2037,9 +2191,9 @@
     {
       "path": "zh/adr/0045-unified-plan-execution-hub.md",
       "sourcePath": "docs/content/docs/zh/adr/0045-unified-plan-execution-hub.md",
-      "sha256": "233c640a26df99c7be24f286e4b8a10f3678e5af20150cd29fa7af7de834fce1",
-      "sourceSha256": "233c640a26df99c7be24f286e4b8a10f3678e5af20150cd29fa7af7de834fce1",
-      "lastModified": "2026-10-29T12:44:25+08:00"
+      "sha256": "e51952807e64854602a56e54faeb7a786ccb75ff1be60f64c3aa84705d1ebc47",
+      "sourceSha256": "e51952807e64854602a56e54faeb7a786ccb75ff1be60f64c3aa84705d1ebc47",
+      "lastModified": "2026-11-21T09:20:38+08:00"
     },
     {
       "path": "zh/adr/0046-lsp-maturity.md",
@@ -2051,9 +2205,9 @@
     {
       "path": "zh/adr/0047-project-instruction-files.md",
       "sourcePath": "docs/content/docs/zh/adr/0047-project-instruction-files.md",
-      "sha256": "8c41d2337ddeb88a21f2dd54413a197a479363a992da4af59ca2178c69be2bdd",
-      "sourceSha256": "8c41d2337ddeb88a21f2dd54413a197a479363a992da4af59ca2178c69be2bdd",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "136fc5b5d13d3a1a39a839135139f50955b6f0fa7b173924063688c81c51406f",
+      "sourceSha256": "136fc5b5d13d3a1a39a839135139f50955b6f0fa7b173924063688c81c51406f",
+      "lastModified": "2026-12-11T21:56:50+08:00"
     },
     {
       "path": "zh/adr/0048-codex-support-expansion.md",
@@ -2128,30 +2282,30 @@
     {
       "path": "zh/adr/0058-desktop-pet-subsystem.md",
       "sourcePath": "docs/content/docs/zh/adr/0058-desktop-pet-subsystem.md",
-      "sha256": "7affc9f445cd9f79f02e0362cfda113eb8c725e358cd44b3df387a8859a68561",
-      "sourceSha256": "7affc9f445cd9f79f02e0362cfda113eb8c725e358cd44b3df387a8859a68561",
-      "lastModified": "2026-10-27T23:15:53+08:00"
+      "sha256": "dd19160a49a2fe64d7c1347bf1cf3762d37ba551316f83e7130038fc88d36143",
+      "sourceSha256": "dd19160a49a2fe64d7c1347bf1cf3762d37ba551316f83e7130038fc88d36143",
+      "lastModified": "2026-12-04T15:03:02+08:00"
     },
     {
       "path": "zh/adr/0059-cloud-deployment-headless-brain.md",
       "sourcePath": "docs/content/docs/zh/adr/0059-cloud-deployment-headless-brain.md",
-      "sha256": "72afc94a4b430f3114280db09460f75c1973528ebed774d1544c93940fa653e8",
-      "sourceSha256": "72afc94a4b430f3114280db09460f75c1973528ebed774d1544c93940fa653e8",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "7e37cd1f05a7e3ded7076fa272def627fe0b5eb1b7cfcac17f856670621f707d",
+      "sourceSha256": "7e37cd1f05a7e3ded7076fa272def627fe0b5eb1b7cfcac17f856670621f707d",
+      "lastModified": "2026-11-15T16:32:08+08:00"
     },
     {
       "path": "zh/adr/0060-personal-knowledge-capture-and-insights.md",
       "sourcePath": "docs/content/docs/zh/adr/0060-personal-knowledge-capture-and-insights.md",
-      "sha256": "33abc0607fd9f3188cedd134da41719167af7157afc288b7e6894e09fedae99f",
-      "sourceSha256": "33abc0607fd9f3188cedd134da41719167af7157afc288b7e6894e09fedae99f",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "e68150e6e572910595b81033b2a52847d4eaad7e105475ee1b91d114325f7b78",
+      "sourceSha256": "e68150e6e572910595b81033b2a52847d4eaad7e105475ee1b91d114325f7b78",
+      "lastModified": "2026-11-24T12:04:38+08:00"
     },
     {
       "path": "zh/adr/0061-cross-device-workflow-execution.md",
       "sourcePath": "docs/content/docs/zh/adr/0061-cross-device-workflow-execution.md",
-      "sha256": "3adda4f5cd7f140afc1b360d503c4ff693fd680e6f1004cffea3a8a4f6c17759",
-      "sourceSha256": "3adda4f5cd7f140afc1b360d503c4ff693fd680e6f1004cffea3a8a4f6c17759",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "fd3a575329556b12eee6ec4cf6bbbe1ac02530e98589ce50ef416decc7d56595",
+      "sourceSha256": "fd3a575329556b12eee6ec4cf6bbbe1ac02530e98589ce50ef416decc7d56595",
+      "lastModified": "2026-11-21T09:20:07+08:00"
     },
     {
       "path": "zh/adr/0062-external-agent-session-import.md",
@@ -2163,9 +2317,9 @@
     {
       "path": "zh/adr/0063-optical-context-compaction.md",
       "sourcePath": "docs/content/docs/zh/adr/0063-optical-context-compaction.md",
-      "sha256": "662cd5cccc6367ef1d23b8ad28150cd108aba96b1b0497a5111311e50d373f83",
-      "sourceSha256": "662cd5cccc6367ef1d23b8ad28150cd108aba96b1b0497a5111311e50d373f83",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "64f5b0d9f2e82b6f536ede40322fb57d23179d6bf5a2e7aaa369cbf61720ffef",
+      "sourceSha256": "64f5b0d9f2e82b6f536ede40322fb57d23179d6bf5a2e7aaa369cbf61720ffef",
+      "lastModified": "2026-12-07T20:19:13+08:00"
     },
     {
       "path": "zh/adr/0064-external-cli-backed-subagent-dispatch-completion.md",
@@ -2184,9 +2338,9 @@
     {
       "path": "zh/adr/0066-agent-team-task-board.md",
       "sourcePath": "docs/content/docs/zh/adr/0066-agent-team-task-board.md",
-      "sha256": "4c71a641241a2afce23a2c5bcfd574e01528f264bf085e9186fdfcb202f12d43",
-      "sourceSha256": "4c71a641241a2afce23a2c5bcfd574e01528f264bf085e9186fdfcb202f12d43",
-      "lastModified": "2026-10-06T20:52:17+08:00"
+      "sha256": "4aa350720599ae783866eb016ad12c346096bd2133fb90290679d7dd6c4675a2",
+      "sourceSha256": "4aa350720599ae783866eb016ad12c346096bd2133fb90290679d7dd6c4675a2",
+      "lastModified": "2026-11-09T23:50:44+08:00"
     },
     {
       "path": "zh/adr/0067-src-tauri-crate-decomposition-and-build-speed.md",
@@ -2205,16 +2359,16 @@
     {
       "path": "zh/adr/0069-long-term-memory-external-api-surfaces.md",
       "sourcePath": "docs/content/docs/zh/adr/0069-long-term-memory-external-api-surfaces.md",
-      "sha256": "9c5e5d16cc6a1005dbe215a5e68034d1ff66f53c69ff689944007b46b3af4208",
-      "sourceSha256": "9c5e5d16cc6a1005dbe215a5e68034d1ff66f53c69ff689944007b46b3af4208",
-      "lastModified": "2026-10-11T23:57:17+08:00"
+      "sha256": "a4acb202f6349903f18e88f8e3a2369cd52e9d7ee00620e69f0c581aed4d89ba",
+      "sourceSha256": "a4acb202f6349903f18e88f8e3a2369cd52e9d7ee00620e69f0c581aed4d89ba",
+      "lastModified": "2026-11-09T16:35:03+08:00"
     },
     {
       "path": "zh/adr/0070-risk-ceremony-policy-layer.md",
       "sourcePath": "docs/content/docs/zh/adr/0070-risk-ceremony-policy-layer.md",
-      "sha256": "f0e3cbed2df0dd51715f6d49233cec84e869aa844cd459f4227968eda0ba0044",
-      "sourceSha256": "f0e3cbed2df0dd51715f6d49233cec84e869aa844cd459f4227968eda0ba0044",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "6b1cc3c45c94a62132d4f12eaf2e666d7179d5fdab3770d50622859a7cdac0be",
+      "sourceSha256": "6b1cc3c45c94a62132d4f12eaf2e666d7179d5fdab3770d50622859a7cdac0be",
+      "lastModified": "2026-11-21T09:20:07+08:00"
     },
     {
       "path": "zh/adr/0071-blocking-lead-task-review.md",
@@ -2240,16 +2394,16 @@
     {
       "path": "zh/adr/0074-otel-native-telemetry.md",
       "sourcePath": "docs/content/docs/zh/adr/0074-otel-native-telemetry.md",
-      "sha256": "6867c9bea99ebe0328d7c7344f063a5139fe948614ec783c303af97a1b7f7be7",
-      "sourceSha256": "6867c9bea99ebe0328d7c7344f063a5139fe948614ec783c303af97a1b7f7be7",
-      "lastModified": "2026-10-04T16:57:13+08:00"
+      "sha256": "54016795c79d039e8dacadfef729c7cddcdd815d3b6631bed595f1f8379bd413",
+      "sourceSha256": "54016795c79d039e8dacadfef729c7cddcdd815d3b6631bed595f1f8379bd413",
+      "lastModified": "2026-11-23T18:19:24+08:00"
     },
     {
       "path": "zh/adr/0075-voice-tts-subsystem.md",
       "sourcePath": "docs/content/docs/zh/adr/0075-voice-tts-subsystem.md",
-      "sha256": "f2aed4f2ac1421ccf0f0472e20c0b3eedcbd60077d028a475df7a58cb9cbbf7c",
-      "sourceSha256": "f2aed4f2ac1421ccf0f0472e20c0b3eedcbd60077d028a475df7a58cb9cbbf7c",
-      "lastModified": "2026-10-04T17:02:09+08:00"
+      "sha256": "ba4af9bdb819972e638038282e6d501917ac83cda1fa9c993d60c223a85474a8",
+      "sourceSha256": "ba4af9bdb819972e638038282e6d501917ac83cda1fa9c993d60c223a85474a8",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0076-local-provider-management-transport.md",
@@ -2282,16 +2436,16 @@
     {
       "path": "zh/adr/0081-workflow-callable-unit-and-chained-triggers.md",
       "sourcePath": "docs/content/docs/zh/adr/0081-workflow-callable-unit-and-chained-triggers.md",
-      "sha256": "2531006230e60ef50752bce9ec94ecc42460c2f1054390e6809cb7f1da128804",
-      "sourceSha256": "2531006230e60ef50752bce9ec94ecc42460c2f1054390e6809cb7f1da128804",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "267e625b2ac95bd755129a1ceb1eb170a953b3ab7e5a3f8bcfc3b451b09f950e",
+      "sourceSha256": "267e625b2ac95bd755129a1ceb1eb170a953b3ab7e5a3f8bcfc3b451b09f950e",
+      "lastModified": "2026-11-21T09:20:07+08:00"
     },
     {
       "path": "zh/adr/0082-remote-development-remote-host.md",
       "sourcePath": "docs/content/docs/zh/adr/0082-remote-development-remote-host.md",
-      "sha256": "68741e254268e781b1fabb202a4058862ca6c328f3966ac5c7f004d7dd2f5169",
-      "sourceSha256": "68741e254268e781b1fabb202a4058862ca6c328f3966ac5c7f004d7dd2f5169",
-      "lastModified": "2026-10-04T17:02:09+08:00"
+      "sha256": "b2645a169440cbe5a30ac90365b9730a747fd2bf33cf2d8f33b4e5cb5638bbe1",
+      "sourceSha256": "b2645a169440cbe5a30ac90365b9730a747fd2bf33cf2d8f33b4e5cb5638bbe1",
+      "lastModified": "2026-12-02T01:30:09+08:00"
     },
     {
       "path": "zh/adr/0083-context-workbench.md",
@@ -2303,16 +2457,16 @@
     {
       "path": "zh/adr/0084-cognia-sites.md",
       "sourcePath": "docs/content/docs/zh/adr/0084-cognia-sites.md",
-      "sha256": "d2564cca3f4cf839df4122f890f28c44eb3f1ff23fc3d39a0ecf017ea704b441",
-      "sourceSha256": "d2564cca3f4cf839df4122f890f28c44eb3f1ff23fc3d39a0ecf017ea704b441",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "458a4a01d4852ef002f0f7318a1f3f6aebc96bd55c0b9247a41af14abac5624c",
+      "sourceSha256": "458a4a01d4852ef002f0f7318a1f3f6aebc96bd55c0b9247a41af14abac5624c",
+      "lastModified": "2026-11-18T14:06:35+08:00"
     },
     {
       "path": "zh/adr/0085-cloud-shared-browser.md",
       "sourcePath": "docs/content/docs/zh/adr/0085-cloud-shared-browser.md",
-      "sha256": "852c77af4433f4fd4ef0ddd64f6ad364134497f86517831cdc86eabd06913e8e",
-      "sourceSha256": "852c77af4433f4fd4ef0ddd64f6ad364134497f86517831cdc86eabd06913e8e",
-      "lastModified": "2026-10-12T16:39:13+08:00"
+      "sha256": "e7cf25a2a6b9dd4c39d4e42b02e42e2c83712d3080700ba760872974da374614",
+      "sourceSha256": "e7cf25a2a6b9dd4c39d4e42b02e42e2c83712d3080700ba760872974da374614",
+      "lastModified": "2026-11-20T12:31:16+08:00"
     },
     {
       "path": "zh/adr/0086-task-scoped-resource-workspaces.md",
@@ -2345,9 +2499,9 @@
     {
       "path": "zh/adr/0090-unified-agent-execution-and-gateway-compatibility.md",
       "sourcePath": "docs/content/docs/zh/adr/0090-unified-agent-execution-and-gateway-compatibility.md",
-      "sha256": "e606ef5c1e82750d1e2dc32a28bc3db0335e4c7faccfc4cc6e27e77d19dcc481",
-      "sourceSha256": "e606ef5c1e82750d1e2dc32a28bc3db0335e4c7faccfc4cc6e27e77d19dcc481",
-      "lastModified": "2026-10-09T11:39:47+08:00"
+      "sha256": "f93be255d7cd16c346498a25a294103297a5422c8e30f522e0d569cd0d8645e2",
+      "sourceSha256": "f93be255d7cd16c346498a25a294103297a5422c8e30f522e0d569cd0d8645e2",
+      "lastModified": "2026-11-04T20:17:39+08:00"
     },
     {
       "path": "zh/adr/0091-lark-unified-identity-dual-entry.md",
@@ -2422,9 +2576,9 @@
     {
       "path": "zh/adr/0102-unified-observability-crash-diagnostics.md",
       "sourcePath": "docs/content/docs/zh/adr/0102-unified-observability-crash-diagnostics.md",
-      "sha256": "05ce430f2a401ef97650b67afa41168617348dc75e376ec03a26f98facb82097",
-      "sourceSha256": "98e1d93690a68935cc8a05f1b7800b291f48f25c2b5ada5a77930d8a26534cb7",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "41bedf831e9e25d8b1003fb68d0a92cb7127001e214edf4b654e3180cd5c9166",
+      "sourceSha256": "8b063196cdca7567d6b66da2ab1e46039b6082cee25d59f8be338997fc144c80",
+      "lastModified": "2026-11-23T21:04:12+08:00"
     },
     {
       "path": "zh/adr/0103-cross-host-session-handoff.md",
@@ -2478,9 +2632,9 @@
     {
       "path": "zh/adr/0111-managed-workspace-registry-and-bundle.md",
       "sourcePath": "docs/content/docs/zh/adr/0111-managed-workspace-registry-and-bundle.md",
-      "sha256": "4df43002953447390232180697159551c4f33c6430571cc83fd51db4d4804a93",
-      "sourceSha256": "4df43002953447390232180697159551c4f33c6430571cc83fd51db4d4804a93",
-      "lastModified": "2026-10-15T17:47:47+08:00"
+      "sha256": "64b82179f187f38b2d72f9a17a5af12ff6281e3082ad45e7fb69fdecd8fa070b",
+      "sourceSha256": "64b82179f187f38b2d72f9a17a5af12ff6281e3082ad45e7fb69fdecd8fa070b",
+      "lastModified": "2026-11-08T11:47:00+08:00"
     },
     {
       "path": "zh/adr/0112-unified-decision-provenance-conflict-ledger.md",
@@ -2499,16 +2653,16 @@
     {
       "path": "zh/adr/0114-chat-message-presentation.md",
       "sourcePath": "docs/content/docs/zh/adr/0114-chat-message-presentation.md",
-      "sha256": "08bb90e705f9709433c6d46095ca73e06c405ce8affabb95ff39de7b1046efb3",
-      "sourceSha256": "08bb90e705f9709433c6d46095ca73e06c405ce8affabb95ff39de7b1046efb3",
-      "lastModified": "2026-10-04T16:57:13+08:00"
+      "sha256": "b0f38cf18414b46ef4c28f7c01f4f0e8d1184d517cce34cd6beca3a6b9a79108",
+      "sourceSha256": "b0f38cf18414b46ef4c28f7c01f4f0e8d1184d517cce34cd6beca3a6b9a79108",
+      "lastModified": "2026-11-17T23:35:41+08:00"
     },
     {
       "path": "zh/adr/0115-unified-memory-rag-infrastructure.md",
       "sourcePath": "docs/content/docs/zh/adr/0115-unified-memory-rag-infrastructure.md",
-      "sha256": "fec6d2d59d928011a04561ca94943a227f1c6561b610b787e1baeabc5381878f",
-      "sourceSha256": "fec6d2d59d928011a04561ca94943a227f1c6561b610b787e1baeabc5381878f",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "bd7f66381e5fae9a795303caaf9dadf1539d82c3135311aaa92f111c4a2fafb7",
+      "sourceSha256": "bd7f66381e5fae9a795303caaf9dadf1539d82c3135311aaa92f111c4a2fafb7",
+      "lastModified": "2026-11-26T11:33:17+08:00"
     },
     {
       "path": "zh/adr/0116-host-authoritative-session-state.md",
@@ -2520,9 +2674,9 @@
     {
       "path": "zh/adr/0117-composed-agent-modes-and-creator.md",
       "sourcePath": "docs/content/docs/zh/adr/0117-composed-agent-modes-and-creator.md",
-      "sha256": "656073ec1e3f61253d822ee14cbe364e9693d2cf38d2db90eabda7d4da9a4eef",
-      "sourceSha256": "656073ec1e3f61253d822ee14cbe364e9693d2cf38d2db90eabda7d4da9a4eef",
-      "lastModified": "2026-10-04T16:58:22+08:00"
+      "sha256": "5e437ba2e8c00711bf01f9e5b7b2c93d99eb4e1fa38a26e8223d4283aa8339a6",
+      "sourceSha256": "5e437ba2e8c00711bf01f9e5b7b2c93d99eb4e1fa38a26e8223d4283aa8339a6",
+      "lastModified": "2026-11-20T19:30:12+08:00"
     },
     {
       "path": "zh/adr/0118-keyless-model-request-replay.md",
@@ -2534,9 +2688,9 @@
     {
       "path": "zh/adr/0119-pi-native-rpc-integration.md",
       "sourcePath": "docs/content/docs/zh/adr/0119-pi-native-rpc-integration.md",
-      "sha256": "e816aeb86130e2d8044541da81b1524c1dff8898d44df0820c9e37f5a4af59e5",
-      "sourceSha256": "e816aeb86130e2d8044541da81b1524c1dff8898d44df0820c9e37f5a4af59e5",
-      "lastModified": "2026-10-06T18:16:53+08:00"
+      "sha256": "a64527f08462d26dafd627d76b398e942ec04f061588db48284aa7fa854132eb",
+      "sourceSha256": "a64527f08462d26dafd627d76b398e942ec04f061588db48284aa7fa854132eb",
+      "lastModified": "2026-11-16T18:04:47+08:00"
     },
     {
       "path": "zh/adr/0120-deepseek-harness-managed-runtime.md",
@@ -2590,9 +2744,9 @@
     {
       "path": "zh/adr/0127-chat-render-transport-efficiency.md",
       "sourcePath": "docs/content/docs/zh/adr/0127-chat-render-transport-efficiency.md",
-      "sha256": "7e8f9290cd9d06235a91ec8caf943786f1721da0334bf35c366696cd413fc8b1",
-      "sourceSha256": "7e8f9290cd9d06235a91ec8caf943786f1721da0334bf35c366696cd413fc8b1",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "cf730a1eff818963f4c8ab032478336b32756af316953b095a099bf38100d70c",
+      "sourceSha256": "cf730a1eff818963f4c8ab032478336b32756af316953b095a099bf38100d70c",
+      "lastModified": "2026-11-23T18:11:27+08:00"
     },
     {
       "path": "zh/adr/0128-scheduler-host-neutral.md",
@@ -2611,16 +2765,16 @@
     {
       "path": "zh/adr/0131-cross-shell-inbox-relay.md",
       "sourcePath": "docs/content/docs/zh/adr/0131-cross-shell-inbox-relay.md",
-      "sha256": "6727fa09c76726804d8b5186be358df61c2ee96dfc7942c82780d66ad25a4906",
-      "sourceSha256": "6727fa09c76726804d8b5186be358df61c2ee96dfc7942c82780d66ad25a4906",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "21ed417940d7661f84898154fc82197a113578d8e9741a7c5abf9d359b5a7ab8",
+      "sourceSha256": "21ed417940d7661f84898154fc82197a113578d8e9741a7c5abf9d359b5a7ab8",
+      "lastModified": "2026-11-08T13:37:54+08:00"
     },
     {
       "path": "zh/adr/0132-issue-tracker.md",
       "sourcePath": "docs/content/docs/zh/adr/0132-issue-tracker.md",
-      "sha256": "95011a0677332bf77f5f9b4d829e268af7ca47b5b6709acab4ed8bf952d08ea5",
-      "sourceSha256": "95011a0677332bf77f5f9b4d829e268af7ca47b5b6709acab4ed8bf952d08ea5",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "a13c09e7559adea6667d140d01150d27c2e02323dca1f71d67eeb08fab972e19",
+      "sourceSha256": "a13c09e7559adea6667d140d01150d27c2e02323dca1f71d67eeb08fab972e19",
+      "lastModified": "2026-11-30T14:17:00+08:00"
     },
     {
       "path": "zh/adr/0133-terminal-session-sharing.md",
@@ -2646,16 +2800,16 @@
     {
       "path": "zh/adr/0136-cross-device-placement.md",
       "sourcePath": "docs/content/docs/zh/adr/0136-cross-device-placement.md",
-      "sha256": "f113edc72153b6f154f15eab053779f033089687085a00c9a55ac8590bf6fbf5",
-      "sourceSha256": "f113edc72153b6f154f15eab053779f033089687085a00c9a55ac8590bf6fbf5",
-      "lastModified": "2026-10-12T00:21:12+08:00"
+      "sha256": "d7a01d729dab0a981fed4c407722dae52f95f1d666c9b8bebe287f7a6fd98605",
+      "sourceSha256": "d7a01d729dab0a981fed4c407722dae52f95f1d666c9b8bebe287f7a6fd98605",
+      "lastModified": "2026-11-21T09:20:07+08:00"
     },
     {
       "path": "zh/adr/0137-delegation-runtime.md",
       "sourcePath": "docs/content/docs/zh/adr/0137-delegation-runtime.md",
-      "sha256": "8f6c7f0ea45be1a6fe8b82294e7290c7a87dc72ab09ef4a3b7d74e16d0feed1c",
-      "sourceSha256": "8f6c7f0ea45be1a6fe8b82294e7290c7a87dc72ab09ef4a3b7d74e16d0feed1c",
-      "lastModified": "2026-10-04T17:02:34+08:00"
+      "sha256": "09c67e90b19047a955bd949af0b6bac45eda9f7d45498b9ef8a87d3e8879bd71",
+      "sourceSha256": "09c67e90b19047a955bd949af0b6bac45eda9f7d45498b9ef8a87d3e8879bd71",
+      "lastModified": "2026-11-08T10:52:40+08:00"
     },
     {
       "path": "zh/adr/0138-reading-area-layout-stability.md",
@@ -2674,9 +2828,9 @@
     {
       "path": "zh/adr/0140-squad-as-an-executor.md",
       "sourcePath": "docs/content/docs/zh/adr/0140-squad-as-an-executor.md",
-      "sha256": "2317381e7e7a0a668a856e69a9cc372072a591ccb321e8c7719045e88aa0f1b0",
-      "sourceSha256": "2317381e7e7a0a668a856e69a9cc372072a591ccb321e8c7719045e88aa0f1b0",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "ec6c5d9a68b69a38f23187ad64620ae915bff9d3adda15d9d28e41ef2fa2001f",
+      "sourceSha256": "ec6c5d9a68b69a38f23187ad64620ae915bff9d3adda15d9d28e41ef2fa2001f",
+      "lastModified": "2026-11-07T09:29:58+08:00"
     },
     {
       "path": "zh/adr/0141-onboarding-two-paths.md",
@@ -2695,9 +2849,9 @@
     {
       "path": "zh/adr/0143-device-console.md",
       "sourcePath": "docs/content/docs/zh/adr/0143-device-console.md",
-      "sha256": "353919396c2a7c6de5f6328dc846d5560dea5106f858379e709d82f2328167bc",
-      "sourceSha256": "353919396c2a7c6de5f6328dc846d5560dea5106f858379e709d82f2328167bc",
-      "lastModified": "2026-10-16T19:27:39+08:00"
+      "sha256": "d4d4a528745229e53b62d8e49d9f9f788b9b38cf87f9abad7ed53e36a06b1ede",
+      "sourceSha256": "d4d4a528745229e53b62d8e49d9f9f788b9b38cf87f9abad7ed53e36a06b1ede",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0144-workspace-as-the-unit-of-work.md",
@@ -2716,16 +2870,16 @@
     {
       "path": "zh/adr/0146-repowiki-plugin.md",
       "sourcePath": "docs/content/docs/zh/adr/0146-repowiki-plugin.md",
-      "sha256": "ec77009fe437c5e2eba8282a390cfa8f3a83c5febd38787c616ca8833b917155",
-      "sourceSha256": "ec77009fe437c5e2eba8282a390cfa8f3a83c5febd38787c616ca8833b917155",
-      "lastModified": "2026-10-04T17:02:34+08:00"
+      "sha256": "15cd1954931440834289a5f75ec42ae6e5388073fe9746d15de5fa41a001b333",
+      "sourceSha256": "15cd1954931440834289a5f75ec42ae6e5388073fe9746d15de5fa41a001b333",
+      "lastModified": "2026-11-21T17:15:34+08:00"
     },
     {
       "path": "zh/adr/0147-repository-declared-workspace.md",
       "sourcePath": "docs/content/docs/zh/adr/0147-repository-declared-workspace.md",
-      "sha256": "9af39bf7d700775079c7944190db86a6e5a5a41bc4be4b687bdfa0532c84618b",
-      "sourceSha256": "9af39bf7d700775079c7944190db86a6e5a5a41bc4be4b687bdfa0532c84618b",
-      "lastModified": "2026-10-04T16:58:22+08:00"
+      "sha256": "77dbdf64b099189fe402e3f540657163c4092cc709fbb5840eaf1d8e3dc9ba01",
+      "sourceSha256": "77dbdf64b099189fe402e3f540657163c4092cc709fbb5840eaf1d8e3dc9ba01",
+      "lastModified": "2026-11-08T11:47:00+08:00"
     },
     {
       "path": "zh/adr/0148-style-packs-and-surface-tiers.md",
@@ -2737,16 +2891,16 @@
     {
       "path": "zh/adr/0149-a-person-is-not-a-device.md",
       "sourcePath": "docs/content/docs/zh/adr/0149-a-person-is-not-a-device.md",
-      "sha256": "8ab2c65662d3cd6e0d93139f9098d4dd996e74acbbbd4c657fa175046284eb9e",
-      "sourceSha256": "8ab2c65662d3cd6e0d93139f9098d4dd996e74acbbbd4c657fa175046284eb9e",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "5c065a0c3bc4f4889d5b3d7833b4b7778f3eee042ff6867c84dd7f82d25212c0",
+      "sourceSha256": "5c065a0c3bc4f4889d5b3d7833b4b7778f3eee042ff6867c84dd7f82d25212c0",
+      "lastModified": "2026-12-05T11:23:06+08:00"
     },
     {
       "path": "zh/adr/0150-repository-supply-and-object-cache.md",
       "sourcePath": "docs/content/docs/zh/adr/0150-repository-supply-and-object-cache.md",
-      "sha256": "8aea52f3ed442705e85676dbc1400783d7770f212aa32bfbb8b467fdb4600b8d",
-      "sourceSha256": "8aea52f3ed442705e85676dbc1400783d7770f212aa32bfbb8b467fdb4600b8d",
-      "lastModified": "2026-10-04T16:57:13+08:00"
+      "sha256": "e0ceb55d4456e4bf0a2e2645a1249fdc12da801d62317f4f8c787460d57ccb45",
+      "sourceSha256": "e0ceb55d4456e4bf0a2e2645a1249fdc12da801d62317f4f8c787460d57ccb45",
+      "lastModified": "2026-11-08T11:07:58+08:00"
     },
     {
       "path": "zh/adr/0151-stacks-as-first-class.md",
@@ -2835,9 +2989,9 @@
     {
       "path": "zh/adr/0163-provider-operation-contract.md",
       "sourcePath": "docs/content/docs/zh/adr/0163-provider-operation-contract.md",
-      "sha256": "553c2704c93bc74d74afaba1710e0917744d6e0323e71794712e11581f0647be",
-      "sourceSha256": "553c2704c93bc74d74afaba1710e0917744d6e0323e71794712e11581f0647be",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "55f30edfd8f4d934ab9d93b1d87569f8ed4b30c072a9186adc69550831bfad12",
+      "sourceSha256": "55f30edfd8f4d934ab9d93b1d87569f8ed4b30c072a9186adc69550831bfad12",
+      "lastModified": "2026-11-18T15:25:23+08:00"
     },
     {
       "path": "zh/adr/0164-templates-squads-and-commands-are-portable-and-iterable.md",
@@ -2863,9 +3017,9 @@
     {
       "path": "zh/adr/0167-the-schedule-belongs-to-the-account.md",
       "sourcePath": "docs/content/docs/zh/adr/0167-the-schedule-belongs-to-the-account.md",
-      "sha256": "177a9f2ff0d78178826cf5b423990171d6165100e83eec7bbecbfd40c77498fb",
-      "sourceSha256": "177a9f2ff0d78178826cf5b423990171d6165100e83eec7bbecbfd40c77498fb",
-      "lastModified": "2026-10-04T17:02:09+08:00"
+      "sha256": "3bfca39cd5bb658257831916a0b4dcdbf5015f86599c4a002b6947584620fd47",
+      "sourceSha256": "3bfca39cd5bb658257831916a0b4dcdbf5015f86599c4a002b6947584620fd47",
+      "lastModified": "2026-11-05T00:15:00+08:00"
     },
     {
       "path": "zh/adr/0168-an-edit-is-a-new-version-of-the-same-message.md",
@@ -2877,16 +3031,16 @@
     {
       "path": "zh/adr/0169-one-runtime-one-review-one-control-machine.md",
       "sourcePath": "docs/content/docs/zh/adr/0169-one-runtime-one-review-one-control-machine.md",
-      "sha256": "1718f00f19a1c40c38774959e7a0eae6153c894fd2da23d49cd43c1420a3f4f3",
-      "sourceSha256": "1718f00f19a1c40c38774959e7a0eae6153c894fd2da23d49cd43c1420a3f4f3",
-      "lastModified": "2026-10-06T20:52:17+08:00"
+      "sha256": "ac41630300320841f98bbb61ad0c58d0ec8909a4a402f21bc77e335d2f86c5b8",
+      "sourceSha256": "ac41630300320841f98bbb61ad0c58d0ec8909a4a402f21bc77e335d2f86c5b8",
+      "lastModified": "2026-11-07T09:29:58+08:00"
     },
     {
       "path": "zh/adr/0170-cognia-relay-and-connectivity-center.md",
       "sourcePath": "docs/content/docs/zh/adr/0170-cognia-relay-and-connectivity-center.md",
-      "sha256": "94230980fafa9883dd333b34a7916feaafd87b72943250668fb0c7e3f1ec2955",
-      "sourceSha256": "94230980fafa9883dd333b34a7916feaafd87b72943250668fb0c7e3f1ec2955",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "ab05740952c4ba585c61c6c61b04ffec508d0fc3f2df6c7f76d1a67aa5ea6686",
+      "sourceSha256": "ab05740952c4ba585c61c6c61b04ffec508d0fc3f2df6c7f76d1a67aa5ea6686",
+      "lastModified": "2026-12-02T01:28:10+08:00"
     },
     {
       "path": "zh/adr/0171-the-cli-speaks-the-protocol-not-a-copy-of-it.md",
@@ -2912,9 +3066,9 @@
     {
       "path": "zh/adr/0174-the-bot-control-plane.md",
       "sourcePath": "docs/content/docs/zh/adr/0174-the-bot-control-plane.md",
-      "sha256": "bbe7ac2e6af971e5cc187817878bdac6526bff0413e33cb3cabb9600869055b9",
-      "sourceSha256": "bbe7ac2e6af971e5cc187817878bdac6526bff0413e33cb3cabb9600869055b9",
-      "lastModified": "2026-10-30T14:31:02+08:00"
+      "sha256": "5199ed1747bebbfae4889607603010650434061790e14b587699ba52afaf2a37",
+      "sourceSha256": "5199ed1747bebbfae4889607603010650434061790e14b587699ba52afaf2a37",
+      "lastModified": "2026-11-20T17:03:38+08:00"
     },
     {
       "path": "zh/adr/0175-the-rpc-face-has-one-grammar-one-error-and-one-version.md",
@@ -2926,16 +3080,16 @@
     {
       "path": "zh/adr/0176-every-clone-shares-one-object-cache.md",
       "sourcePath": "docs/content/docs/zh/adr/0176-every-clone-shares-one-object-cache.md",
-      "sha256": "3cae9fafb6f3aac56221b0e21ce97f54a107defa43f0e8fcf0d274a04b6c36b8",
-      "sourceSha256": "3cae9fafb6f3aac56221b0e21ce97f54a107defa43f0e8fcf0d274a04b6c36b8",
-      "lastModified": "2026-10-04T16:57:13+08:00"
+      "sha256": "be881b418151d51f8caec2c059da783cf167f6c1ded0c50173643f4a52153694",
+      "sourceSha256": "be881b418151d51f8caec2c059da783cf167f6c1ded0c50173643f4a52153694",
+      "lastModified": "2026-11-08T11:47:00+08:00"
     },
     {
       "path": "zh/adr/0177-a-room-is-one-conversation-shape.md",
       "sourcePath": "docs/content/docs/zh/adr/0177-a-room-is-one-conversation-shape.md",
-      "sha256": "fddc507354fb62bb9602a9687050fc296123ec325c09e6e1cc1f2e3649aea028",
-      "sourceSha256": "fddc507354fb62bb9602a9687050fc296123ec325c09e6e1cc1f2e3649aea028",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "04e79415118b5ed97f59fac62edbc4311d242bd9e56fac0d5de8018c42f07533",
+      "sourceSha256": "04e79415118b5ed97f59fac62edbc4311d242bd9e56fac0d5de8018c42f07533",
+      "lastModified": "2026-11-08T15:49:01+08:00"
     },
     {
       "path": "zh/adr/0178-pointing-at-a-rendered-element.md",
@@ -2947,9 +3101,9 @@
     {
       "path": "zh/adr/0179-the-schedule-answers-one-question.md",
       "sourcePath": "docs/content/docs/zh/adr/0179-the-schedule-answers-one-question.md",
-      "sha256": "04c5405b71e0506f88bdb12bfb5dc933eb7494ca648ac3c5d06f931dba860bfe",
-      "sourceSha256": "04c5405b71e0506f88bdb12bfb5dc933eb7494ca648ac3c5d06f931dba860bfe",
-      "lastModified": "2026-10-04T17:02:09+08:00"
+      "sha256": "52ee19e0820ae78cc0e1bc514e90fd93f9a3a565b4695f1b8c5cf56ca4419b57",
+      "sourceSha256": "52ee19e0820ae78cc0e1bc514e90fd93f9a3a565b4695f1b8c5cf56ca4419b57",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0180-a-video-reaches-the-model-as-what-it-can-read.md",
@@ -2968,9 +3122,9 @@
     {
       "path": "zh/adr/0182-a-project-names-the-image-it-runs-in.md",
       "sourcePath": "docs/content/docs/zh/adr/0182-a-project-names-the-image-it-runs-in.md",
-      "sha256": "05eb7f23949e31cf24a00d983126cfca08ac831989a0361a82a3769766ad574f",
-      "sourceSha256": "05eb7f23949e31cf24a00d983126cfca08ac831989a0361a82a3769766ad574f",
-      "lastModified": "2026-10-17T14:22:23+08:00"
+      "sha256": "9b2a4d5ef0b0b40b1fc6c2c503e2ce63169c7624c10e7140b09e5311cb7770f4",
+      "sourceSha256": "9b2a4d5ef0b0b40b1fc6c2c503e2ce63169c7624c10e7140b09e5311cb7770f4",
+      "lastModified": "2026-12-05T00:29:38+08:00"
     },
     {
       "path": "zh/adr/0183-the-agent-is-brought-to-the-image.md",
@@ -2982,9 +3136,9 @@
     {
       "path": "zh/adr/0188-a-routed-turn-spends-only-what-its-ledger-reserved.md",
       "sourcePath": "docs/content/docs/zh/adr/0188-a-routed-turn-spends-only-what-its-ledger-reserved.md",
-      "sha256": "be8f560219a03dec5bb75119304ffb8ede9e295ebb550a98eab74043f7ad1822",
-      "sourceSha256": "be8f560219a03dec5bb75119304ffb8ede9e295ebb550a98eab74043f7ad1822",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "f05616ab57390aea0593e7183cbc8e5e9d8a6c99fadfbe7fd42076d6a5a792e0",
+      "sourceSha256": "f05616ab57390aea0593e7183cbc8e5e9d8a6c99fadfbe7fd42076d6a5a792e0",
+      "lastModified": "2026-12-10T12:08:12+08:00"
     },
     {
       "path": "zh/adr/0189-a-plugin-says-which-of-four-things-it-is-doing.md",
@@ -3017,9 +3171,9 @@
     {
       "path": "zh/adr/0193-one-guide-kit.md",
       "sourcePath": "docs/content/docs/zh/adr/0193-one-guide-kit.md",
-      "sha256": "c100fcdeb3ac3198be0abd706a80809dac98a8a0b5e5cd4632bdca4e705c254e",
-      "sourceSha256": "c100fcdeb3ac3198be0abd706a80809dac98a8a0b5e5cd4632bdca4e705c254e",
-      "lastModified": "2026-10-04T16:58:22+08:00"
+      "sha256": "ff6b6a65de99919773a495824159573cf665d03700899107996dcf235df01c11",
+      "sourceSha256": "ff6b6a65de99919773a495824159573cf665d03700899107996dcf235df01c11",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0194-a-judgment-is-a-provider-not-a-prompt.md",
@@ -3052,9 +3206,9 @@
     {
       "path": "zh/adr/0198-a-runs-capabilities-are-granted-not-patched.md",
       "sourcePath": "docs/content/docs/zh/adr/0198-a-runs-capabilities-are-granted-not-patched.md",
-      "sha256": "a2be6c8f711a7fcfb8c1897e1ce7ad01bbf8a91bfad742af2be071e9c81f1471",
-      "sourceSha256": "a2be6c8f711a7fcfb8c1897e1ce7ad01bbf8a91bfad742af2be071e9c81f1471",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "4c6ef3cb68420c37971f16553844424e58e6ee3df30d3052077968d2e05b5c19",
+      "sourceSha256": "4c6ef3cb68420c37971f16553844424e58e6ee3df30d3052077968d2e05b5c19",
+      "lastModified": "2026-11-07T10:13:25+08:00"
     },
     {
       "path": "zh/adr/0199-an-agent-variant-follows-its-base.md",
@@ -3080,9 +3234,9 @@
     {
       "path": "zh/adr/0202-memory-ages-and-every-change-can-be-undone.md",
       "sourcePath": "docs/content/docs/zh/adr/0202-memory-ages-and-every-change-can-be-undone.md",
-      "sha256": "f73ced3375d77ad3ca534b88359953226d04d4c01dbbbe2b1166d0ec288291be",
-      "sourceSha256": "f73ced3375d77ad3ca534b88359953226d04d4c01dbbbe2b1166d0ec288291be",
-      "lastModified": "2026-10-04T16:57:13+08:00"
+      "sha256": "98c8e01b0ce4933504c73d0b1310f94db11a6b98eefe3a1edff2b8fb2aad0e0b",
+      "sourceSha256": "98c8e01b0ce4933504c73d0b1310f94db11a6b98eefe3a1edff2b8fb2aad0e0b",
+      "lastModified": "2026-11-26T11:33:17+08:00"
     },
     {
       "path": "zh/adr/0203-external-bridge-workspace-tools.md",
@@ -3094,9 +3248,9 @@
     {
       "path": "zh/adr/0204-a-project-coordinator-runs-threads-in-the-background.md",
       "sourcePath": "docs/content/docs/zh/adr/0204-a-project-coordinator-runs-threads-in-the-background.md",
-      "sha256": "b2b7badde72a3d990bc56522e5171743bc4a00f030c5f5284349e24173bfe5c1",
-      "sourceSha256": "b2b7badde72a3d990bc56522e5171743bc4a00f030c5f5284349e24173bfe5c1",
-      "lastModified": "2026-10-04T17:00:43+08:00"
+      "sha256": "bebf2029bbb4a8228a18fbd2354413ef67483b02d05705c16c6cacdd4a7e6cac",
+      "sourceSha256": "bebf2029bbb4a8228a18fbd2354413ef67483b02d05705c16c6cacdd4a7e6cac",
+      "lastModified": "2026-12-02T01:19:52+08:00"
     },
     {
       "path": "zh/adr/0205-video-generation-runs-as-durable-jobs.md",
@@ -3115,9 +3269,9 @@
     {
       "path": "zh/adr/0207-a-collaboration-event-reaches-people-who-are-not-in-the-room.md",
       "sourcePath": "docs/content/docs/zh/adr/0207-a-collaboration-event-reaches-people-who-are-not-in-the-room.md",
-      "sha256": "13ff7879d9e21fb32ea0e8c79e89907c9a2bf070c8506f5a3c0b7b3e1a124db1",
-      "sourceSha256": "13ff7879d9e21fb32ea0e8c79e89907c9a2bf070c8506f5a3c0b7b3e1a124db1",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "9d359bd15add1f73999cbcd1020cbd04eb18e21718a80dbda708c092d300f8a9",
+      "sourceSha256": "9d359bd15add1f73999cbcd1020cbd04eb18e21718a80dbda708c092d300f8a9",
+      "lastModified": "2026-12-05T00:28:11+08:00"
     },
     {
       "path": "zh/adr/0208-edits-to-different-fields-merge.md",
@@ -3136,9 +3290,9 @@
     {
       "path": "zh/adr/0210-a-plugin-can-carry-a-pi-package.md",
       "sourcePath": "docs/content/docs/zh/adr/0210-a-plugin-can-carry-a-pi-package.md",
-      "sha256": "b7623c1c4536198c01e790a18b8f693b33f788b0380063386c09f3ecb879815a",
-      "sourceSha256": "b7623c1c4536198c01e790a18b8f693b33f788b0380063386c09f3ecb879815a",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "3487670521b424c4888244cff0985b1f2be860de4bb51d1600e5f46224f7a472",
+      "sourceSha256": "3487670521b424c4888244cff0985b1f2be860de4bb51d1600e5f46224f7a472",
+      "lastModified": "2026-11-16T18:04:47+08:00"
     },
     {
       "path": "zh/adr/0211-public-status-measures-the-relay-it-names.md",
@@ -3157,9 +3311,9 @@
     {
       "path": "zh/adr/0213-conversation-history-has-a-manager-and-the-archive-freezes-place.md",
       "sourcePath": "docs/content/docs/zh/adr/0213-conversation-history-has-a-manager-and-the-archive-freezes-place.md",
-      "sha256": "937fdb0a1232d276ec93203bb7f9756e6ceea369fd402df8421554bf65986a50",
-      "sourceSha256": "937fdb0a1232d276ec93203bb7f9756e6ceea369fd402df8421554bf65986a50",
-      "lastModified": "2026-10-15T17:47:12+08:00"
+      "sha256": "c88ba2b5e213ec34218df05e0dd0e89e7a4d3c100fca86e621baa689d861eeef",
+      "sourceSha256": "c88ba2b5e213ec34218df05e0dd0e89e7a4d3c100fca86e621baa689d861eeef",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0214-the-chat-dock-is-a-tabbed-browser-that-remembers-each-task.md",
@@ -3171,9 +3325,9 @@
     {
       "path": "zh/adr/0215-one-person-one-encrypted-sync-space-many-writable-hosts.md",
       "sourcePath": "docs/content/docs/zh/adr/0215-one-person-one-encrypted-sync-space-many-writable-hosts.md",
-      "sha256": "35075c2832cd98d335584bc407f7b2af845918560af12b3a9bc8815bdb9e9595",
-      "sourceSha256": "35075c2832cd98d335584bc407f7b2af845918560af12b3a9bc8815bdb9e9595",
-      "lastModified": "2026-10-24T14:34:49+08:00"
+      "sha256": "c0920cfaff31c00383c39cf06e5ef177ce5aa1b999edfa492d3793f63aade630",
+      "sourceSha256": "c0920cfaff31c00383c39cf06e5ef177ce5aa1b999edfa492d3793f63aade630",
+      "lastModified": "2026-11-18T12:45:22+08:00"
     },
     {
       "path": "zh/adr/0216-each-agent-configuration-keeps-its-own-state.md",
@@ -3185,30 +3339,30 @@
     {
       "path": "zh/adr/0217-agent-integrations-are-packages-behind-host-ports.md",
       "sourcePath": "docs/content/docs/zh/adr/0217-agent-integrations-are-packages-behind-host-ports.md",
-      "sha256": "c7776ad80af64c38aa0bd80608bf7312db55d193a854899819956566bb8af8ab",
-      "sourceSha256": "c7776ad80af64c38aa0bd80608bf7312db55d193a854899819956566bb8af8ab",
-      "lastModified": "2026-10-06T15:27:44+08:00"
+      "sha256": "2934d4c15b4643d354f8ea6d146108d380da224e907e3ce5b9e8e6c9e56ef19c",
+      "sourceSha256": "2934d4c15b4643d354f8ea6d146108d380da224e907e3ce5b9e8e6c9e56ef19c",
+      "lastModified": "2026-11-16T17:10:53+08:00"
     },
     {
       "path": "zh/adr/0218-chat-reading-surface-links-blocks-and-charts.md",
       "sourcePath": "docs/content/docs/zh/adr/0218-chat-reading-surface-links-blocks-and-charts.md",
-      "sha256": "b75b803f5ba8b2e86e35362015ca92780684fec0f3e23d345d7c3bbc9ca1a61a",
-      "sourceSha256": "b75b803f5ba8b2e86e35362015ca92780684fec0f3e23d345d7c3bbc9ca1a61a",
-      "lastModified": "2026-10-07T01:52:51+08:00"
+      "sha256": "54e3d40052fed729e87711a45931b35dab179187787b0804069016ec4b778aff",
+      "sourceSha256": "54e3d40052fed729e87711a45931b35dab179187787b0804069016ec4b778aff",
+      "lastModified": "2026-11-17T23:35:41+08:00"
     },
     {
       "path": "zh/adr/0219-pet-console-remote-care.md",
       "sourcePath": "docs/content/docs/zh/adr/0219-pet-console-remote-care.md",
-      "sha256": "3b64f16201d5e9a25e335dffa8d350a261ceac847729c913b51c63611f5eea82",
-      "sourceSha256": "3b64f16201d5e9a25e335dffa8d350a261ceac847729c913b51c63611f5eea82",
-      "lastModified": "2026-10-09T18:10:32+08:00"
+      "sha256": "4bcc8a5cae4dd4f732053eb519443860bd7a6bf734c080c8c60843f2e4f2c212",
+      "sourceSha256": "4bcc8a5cae4dd4f732053eb519443860bd7a6bf734c080c8c60843f2e4f2c212",
+      "lastModified": "2026-11-06T16:03:09+08:00"
     },
     {
       "path": "zh/adr/0220-agents-console-and-builder.md",
       "sourcePath": "docs/content/docs/zh/adr/0220-agents-console-and-builder.md",
-      "sha256": "4ff8d5c3e5a44f09cb224f3f9daa5c62558689b194e5678fbbf723295fe634be",
-      "sourceSha256": "4ff8d5c3e5a44f09cb224f3f9daa5c62558689b194e5678fbbf723295fe634be",
-      "lastModified": "2026-10-09T23:37:28+08:00"
+      "sha256": "994da62c550a5935cd3c160278deb0525dd1aa2a83cedfdd88218f6ec7b6d78a",
+      "sourceSha256": "994da62c550a5935cd3c160278deb0525dd1aa2a83cedfdd88218f6ec7b6d78a",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0221-a-remote-sandbox-is-a-provider-behind-the-same-seam.md",
@@ -3220,16 +3374,16 @@
     {
       "path": "zh/adr/0222-a-conversations-files-are-a-view-and-sharing-them-is-a-grant.md",
       "sourcePath": "docs/content/docs/zh/adr/0222-a-conversations-files-are-a-view-and-sharing-them-is-a-grant.md",
-      "sha256": "dbb0cdd718ec37f338aed7c132cd2d674ef1275408e3e4c1d5a37a2ccd884ba2",
-      "sourceSha256": "dbb0cdd718ec37f338aed7c132cd2d674ef1275408e3e4c1d5a37a2ccd884ba2",
-      "lastModified": "2026-10-11T01:13:01+08:00"
+      "sha256": "68a4ede167ac732ee32f59b0a3d821ead04114198783b8e32d40056ed34327f9",
+      "sourceSha256": "68a4ede167ac732ee32f59b0a3d821ead04114198783b8e32d40056ed34327f9",
+      "lastModified": "2026-12-06T17:54:10+08:00"
     },
     {
       "path": "zh/adr/0223-files-is-a-space-you-manage.md",
       "sourcePath": "docs/content/docs/zh/adr/0223-files-is-a-space-you-manage.md",
-      "sha256": "17378054ad948527cc5bc84218adb5a2c2f4729e2a83dfdef9a739943fc59382",
-      "sourceSha256": "17378054ad948527cc5bc84218adb5a2c2f4729e2a83dfdef9a739943fc59382",
-      "lastModified": "2026-10-10T23:46:25+08:00"
+      "sha256": "91d2df7089bd015c178d04cacc9193ce65e97329e2e39feaf146f7f8fa1e891b",
+      "sourceSha256": "91d2df7089bd015c178d04cacc9193ce65e97329e2e39feaf146f7f8fa1e891b",
+      "lastModified": "2026-12-06T17:54:10+08:00"
     },
     {
       "path": "zh/adr/0224-an-always-on-host-is-a-peer-the-user-brings.md",
@@ -3241,9 +3395,9 @@
     {
       "path": "zh/adr/0225-the-tray-panel-is-a-glance-surface-assembled-from-modules.md",
       "sourcePath": "docs/content/docs/zh/adr/0225-the-tray-panel-is-a-glance-surface-assembled-from-modules.md",
-      "sha256": "8a85e40815483de02be253d33431bbad97a12baf4aaedf91de6def1856de7d7b",
-      "sourceSha256": "8a85e40815483de02be253d33431bbad97a12baf4aaedf91de6def1856de7d7b",
-      "lastModified": "2026-10-11T21:13:35+08:00"
+      "sha256": "8353940164dc4b2e0632f622c9495bdd1530f5546152fa11d1cd0dd258f8f8b7",
+      "sourceSha256": "8353940164dc4b2e0632f622c9495bdd1530f5546152fa11d1cd0dd258f8f8b7",
+      "lastModified": "2026-12-03T19:54:55+08:00"
     },
     {
       "path": "zh/adr/0226-library-plugins-declare-contracts-over-ipc.md",
@@ -3255,16 +3409,16 @@
     {
       "path": "zh/adr/0227-agent-changes-integrate-through-one-host-queue.md",
       "sourcePath": "docs/content/docs/zh/adr/0227-agent-changes-integrate-through-one-host-queue.md",
-      "sha256": "730d0b91ee2411c97ae51725efd66d92f78339aeae459a89156d637ac350cbf2",
-      "sourceSha256": "730d0b91ee2411c97ae51725efd66d92f78339aeae459a89156d637ac350cbf2",
-      "lastModified": "2026-10-15T17:47:47+08:00"
+      "sha256": "99b49bd0c56c74917640cb2e81aa085302c588e59fdca6e3ef72db210bc5f73a",
+      "sourceSha256": "99b49bd0c56c74917640cb2e81aa085302c588e59fdca6e3ef72db210bc5f73a",
+      "lastModified": "2026-11-30T13:23:40+08:00"
     },
     {
       "path": "zh/adr/0228-the-browser-companion-captures-richly-and-can-be-driven.md",
       "sourcePath": "docs/content/docs/zh/adr/0228-the-browser-companion-captures-richly-and-can-be-driven.md",
-      "sha256": "4fe2f510a6a4611d3a91273cbb4407eda305dd4269c9dc88978114174b90bbfe",
-      "sourceSha256": "4fe2f510a6a4611d3a91273cbb4407eda305dd4269c9dc88978114174b90bbfe",
-      "lastModified": "2026-10-23T21:18:15+08:00"
+      "sha256": "5fd40bf37098c20738ba94eaf035f73860608991efda9d8083971c08c6cdc802",
+      "sourceSha256": "5fd40bf37098c20738ba94eaf035f73860608991efda9d8083971c08c6cdc802",
+      "lastModified": "2026-12-05T00:41:05+08:00"
     },
     {
       "path": "zh/adr/0229-per-workspace-port-leases.md",
@@ -3276,9 +3430,9 @@
     {
       "path": "zh/adr/0230-best-of-n-attempts-share-a-frozen-base.md",
       "sourcePath": "docs/content/docs/zh/adr/0230-best-of-n-attempts-share-a-frozen-base.md",
-      "sha256": "309c15c1d093fe542f837d5e40a56cf96ea0a965470a2a090c3ff1f5f2df9222",
-      "sourceSha256": "309c15c1d093fe542f837d5e40a56cf96ea0a965470a2a090c3ff1f5f2df9222",
-      "lastModified": "2026-10-17T23:34:08+08:00"
+      "sha256": "f7560558b5637b97cb867153103008cfaed9744c936aff33dbaa614cb1ffad4d",
+      "sourceSha256": "f7560558b5637b97cb867153103008cfaed9744c936aff33dbaa614cb1ffad4d",
+      "lastModified": "2026-12-07T21:34:49+08:00"
     },
     {
       "path": "zh/adr/0231-sandbox-snapshots-join-rootfs-and-workspace.md",
@@ -3297,9 +3451,9 @@
     {
       "path": "zh/adr/0233-a-managed-desktop-accepts-a-delivered-commit.md",
       "sourcePath": "docs/content/docs/zh/adr/0233-a-managed-desktop-accepts-a-delivered-commit.md",
-      "sha256": "b6d011b15522aaf49fc8c66020bfb259071c17aa70ef7666675c4da450d35dae",
-      "sourceSha256": "b6d011b15522aaf49fc8c66020bfb259071c17aa70ef7666675c4da450d35dae",
-      "lastModified": "2026-10-29T16:59:29+08:00"
+      "sha256": "327d6976cf9920877b3e30f50aabda0ae02b11e948906bbca3c4a28f83891a20",
+      "sourceSha256": "327d6976cf9920877b3e30f50aabda0ae02b11e948906bbca3c4a28f83891a20",
+      "lastModified": "2026-11-19T19:43:37+08:00"
     },
     {
       "path": "zh/adr/0234-a-remote-desktop-is-a-provider-binding-brokered-by-the-host.md",
@@ -3311,16 +3465,16 @@
     {
       "path": "zh/adr/0235-a-vscode-tunnel-installs-a-host-and-is-one-more-route-to-it.md",
       "sourcePath": "docs/content/docs/zh/adr/0235-a-vscode-tunnel-installs-a-host-and-is-one-more-route-to-it.md",
-      "sha256": "e3a4690965fb867a7dc958568e51798aaf32135cf33523a85f32d29d46a2157e",
-      "sourceSha256": "e3a4690965fb867a7dc958568e51798aaf32135cf33523a85f32d29d46a2157e",
-      "lastModified": "2026-10-19T15:47:34+08:00"
+      "sha256": "133148ede9362c1d4ef3f8a6e554cd70fce4b679bac678c702324cb56d3cd7cf",
+      "sourceSha256": "133148ede9362c1d4ef3f8a6e554cd70fce4b679bac678c702324cb56d3cd7cf",
+      "lastModified": "2026-12-04T16:22:29+08:00"
     },
     {
       "path": "zh/adr/0236-built-in-prompts-are-owned-slots-behind-one-prompt-center.md",
       "sourcePath": "docs/content/docs/zh/adr/0236-built-in-prompts-are-owned-slots-behind-one-prompt-center.md",
-      "sha256": "ca6f692f5f6227017339b9ce5eae470f0e18c7a162b25a5e685ceab6ecfc1b93",
-      "sourceSha256": "ef89f64b91c42426af9a3baf333ca7f5bb1f05b0a83087241ae35c4798061ff5",
-      "lastModified": "2026-10-21T16:59:08+08:00"
+      "sha256": "b60ca6b9019f415fccb5dadd6638c098a49f7f6d95f8cd90e211b1acd41da6f0",
+      "sourceSha256": "897ea943307ab79e56b5bb61d612bb814ef103b963d3b72a4d24c3b02a7efe52",
+      "lastModified": "2026-11-21T17:38:32+08:00"
     },
     {
       "path": "zh/adr/0237-an-agents-harness-evolves-through-probed-approved-versions.md",
@@ -3339,16 +3493,16 @@
     {
       "path": "zh/adr/0239-an-outbound-action-is-authorized-by-the-request.md",
       "sourcePath": "docs/content/docs/zh/adr/0239-an-outbound-action-is-authorized-by-the-request.md",
-      "sha256": "ede8ef9a0a79b878879f25d2766dc3baee021d45eb60f7279a33ae48d9d7bf14",
-      "sourceSha256": "792b4affb8fad645e54b4061a161db6a13e5bf650af2ea202e019e176be8ece0",
-      "lastModified": "2026-10-31T13:06:32+08:00"
+      "sha256": "6585cf58efb288762d2f29487696fcf44c457f7808850a1d5779f9e861b4dd0b",
+      "sourceSha256": "6e1e56616ab794ba5843e419eb56de90a8dc0e1eade1fc15fbadc4fee8b8acee",
+      "lastModified": "2026-11-19T19:43:37+08:00"
     },
     {
       "path": "zh/adr/0240-a-generated-surface-streams-answers-and-computes.md",
       "sourcePath": "docs/content/docs/zh/adr/0240-a-generated-surface-streams-answers-and-computes.md",
-      "sha256": "4c1bd050a88e7846b78184d6418b2ba85ff6e522ff0db5a380750303696af109",
-      "sourceSha256": "4c1bd050a88e7846b78184d6418b2ba85ff6e522ff0db5a380750303696af109",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "9c3ec8182964cbb9902e148f329c58c184414a084b0cceb086a420ca5de61a14",
+      "sourceSha256": "9c3ec8182964cbb9902e148f329c58c184414a084b0cceb086a420ca5de61a14",
+      "lastModified": "2026-11-08T14:47:37+08:00"
     },
     {
       "path": "zh/adr/0241-a-shared-run-streams-to-its-members.md",
@@ -3367,37 +3521,191 @@
     {
       "path": "zh/adr/0243-a-run-acts-for-someone-and-says-who.md",
       "sourcePath": "docs/content/docs/zh/adr/0243-a-run-acts-for-someone-and-says-who.md",
-      "sha256": "7d8be3712bd63a4bef2af6b85e2080a49a11a853bcc3f6303f35888d250d840e",
-      "sourceSha256": "7d8be3712bd63a4bef2af6b85e2080a49a11a853bcc3f6303f35888d250d840e",
-      "lastModified": "2026-10-31T19:17:25+08:00"
+      "sha256": "a8ce3db323b00cdc70812f7376b2870f0a2adeb28d7569cd67ed20d125b29e2e",
+      "sourceSha256": "a8ce3db323b00cdc70812f7376b2870f0a2adeb28d7569cd67ed20d125b29e2e",
+      "lastModified": "2026-12-07T10:43:10+08:00"
     },
     {
       "path": "zh/adr/0244-a-remote-run-has-stopped-only-when-its-worker-says-so.md",
       "sourcePath": "docs/content/docs/zh/adr/0244-a-remote-run-has-stopped-only-when-its-worker-says-so.md",
-      "sha256": "4ee4cb6de857cd12bc51d35c1c73e6a2f57242df80d2611c13641cb9a8326eed",
-      "sourceSha256": "4ee4cb6de857cd12bc51d35c1c73e6a2f57242df80d2611c13641cb9a8326eed",
-      "lastModified": "2026-10-31T17:14:43+08:00"
+      "sha256": "2ca46cda132260d5982fae686eb0bcdead305e0b829d993c5e46d1f68ab96bd2",
+      "sourceSha256": "2ca46cda132260d5982fae686eb0bcdead305e0b829d993c5e46d1f68ab96bd2",
+      "lastModified": "2026-11-20T17:13:29+08:00"
     },
     {
       "path": "zh/adr/0245-a-paired-device-is-granted-workspaces-not-a-host.md",
       "sourcePath": "docs/content/docs/zh/adr/0245-a-paired-device-is-granted-workspaces-not-a-host.md",
-      "sha256": "f19c5e62478994326e3bd1ef82e8c7691f90942c65cb5524bf9143ce347f6a58",
-      "sourceSha256": "f19c5e62478994326e3bd1ef82e8c7691f90942c65cb5524bf9143ce347f6a58",
-      "lastModified": "2026-10-31T17:14:43+08:00"
+      "sha256": "6c194a80ac3a84d3aa46f8e9d8dd1c6aa7f09f785f2b54a57f1106aadeb3e2b6",
+      "sourceSha256": "6c194a80ac3a84d3aa46f8e9d8dd1c6aa7f09f785f2b54a57f1106aadeb3e2b6",
+      "lastModified": "2026-12-05T04:37:46+08:00"
     },
     {
       "path": "zh/adr/0246-a-business-plugin-reaches-a-service-through-a-granted-connection.md",
       "sourcePath": "docs/content/docs/zh/adr/0246-a-business-plugin-reaches-a-service-through-a-granted-connection.md",
-      "sha256": "bf5884acca6dbae03992b756e77cdb2b68bde0ba8c938b765ae17c1612c2faeb",
-      "sourceSha256": "bf5884acca6dbae03992b756e77cdb2b68bde0ba8c938b765ae17c1612c2faeb",
-      "lastModified": "2026-10-31T19:11:28+08:00"
+      "sha256": "e640e0ef74b2a7985b070355f8a03635f3e459f712d8300c35e8698bb9ab9f1b",
+      "sourceSha256": "e640e0ef74b2a7985b070355f8a03635f3e459f712d8300c35e8698bb9ab9f1b",
+      "lastModified": "2026-11-19T19:43:37+08:00"
     },
     {
-      "path": "zh/adr/0251-macos-screen-off-virtual-display.md",
-      "sourcePath": "docs/content/docs/zh/adr/0251-macos-screen-off-virtual-display.md",
-      "sha256": "38887fb2672e28c62dc641cdee92f9596faceb12c4a9cf2683d30bec67b0975c",
-      "sourceSha256": "38887fb2672e28c62dc641cdee92f9596faceb12c4a9cf2683d30bec67b0975c",
-      "lastModified": "2026-11-01T19:19:46+08:00"
+      "path": "zh/adr/0247-long-lived-work-carries-a-mandate-and-follows-its-threads.md",
+      "sourcePath": "docs/content/docs/zh/adr/0247-long-lived-work-carries-a-mandate-and-follows-its-threads.md",
+      "sha256": "de9c32053ad2ff1da539dcaf4cc99165d8f6ae4f4df9077131f5dec950c8ad95",
+      "sourceSha256": "de9c32053ad2ff1da539dcaf4cc99165d8f6ae4f4df9077131f5dec950c8ad95",
+      "lastModified": "2026-11-07T09:29:58+08:00"
+    },
+    {
+      "path": "zh/adr/0248-a-person-is-never-queued-behind-automated-work.md",
+      "sourcePath": "docs/content/docs/zh/adr/0248-a-person-is-never-queued-behind-automated-work.md",
+      "sha256": "e891ab715597ff37a27ea0748530c1641c68439d2bf61a5bc86f9ce0b133b475",
+      "sourceSha256": "e891ab715597ff37a27ea0748530c1641c68439d2bf61a5bc86f9ce0b133b475",
+      "lastModified": "2026-11-01T01:44:13+08:00"
+    },
+    {
+      "path": "zh/adr/0249-a-background-jobs-completion-reaches-the-agent.md",
+      "sourcePath": "docs/content/docs/zh/adr/0249-a-background-jobs-completion-reaches-the-agent.md",
+      "sha256": "7c010517c9647d10a2055e254ac6250044178bf3ee70d61d4fcb83ad6869c4e8",
+      "sourceSha256": "7c010517c9647d10a2055e254ac6250044178bf3ee70d61d4fcb83ad6869c4e8",
+      "lastModified": "2026-11-07T09:29:58+08:00"
+    },
+    {
+      "path": "zh/adr/0250-the-runtime-is-a-headless-kernel-the-desktop-embeds.md",
+      "sourcePath": "docs/content/docs/zh/adr/0250-the-runtime-is-a-headless-kernel-the-desktop-embeds.md",
+      "sha256": "fee2a0ca2d2f1b79397615136247230f41e8bc0c1642314e7236f4f833e9acde",
+      "sourceSha256": "fee2a0ca2d2f1b79397615136247230f41e8bc0c1642314e7236f4f833e9acde",
+      "lastModified": "2026-12-03T19:54:55+08:00"
+    },
+    {
+      "path": "zh/adr/0251-sites-is-an-optional-app-published-through-the-users-cloudflare-account.md",
+      "sourcePath": "docs/content/docs/zh/adr/0251-sites-is-an-optional-app-published-through-the-users-cloudflare-account.md",
+      "sha256": "4df632da37091d7b718e7273bef999b280230707f2d082039ae11da8455cfee1",
+      "sourceSha256": "4df632da37091d7b718e7273bef999b280230707f2d082039ae11da8455cfee1",
+      "lastModified": "2026-12-03T19:54:55+08:00"
+    },
+    {
+      "path": "zh/adr/0252-a-room-talks-a-squad-works-a-delegation-promises.md",
+      "sourcePath": "docs/content/docs/zh/adr/0252-a-room-talks-a-squad-works-a-delegation-promises.md",
+      "sha256": "0b52445dec34d7b7aaab7618b5cf8de8dbc62773a7668255aff04aaa983ed80b",
+      "sourceSha256": "0b52445dec34d7b7aaab7618b5cf8de8dbc62773a7668255aff04aaa983ed80b",
+      "lastModified": "2026-11-30T12:28:20+08:00"
+    },
+    {
+      "path": "zh/adr/0253-a-members-standing-reaches-the-host-and-every-partition-effect-answers-to-it.md",
+      "sourcePath": "docs/content/docs/zh/adr/0253-a-members-standing-reaches-the-host-and-every-partition-effect-answers-to-it.md",
+      "sha256": "640c9152160c37d916459f8b8a9fdfe5309615667da91490266b5266a2cc616d",
+      "sourceSha256": "640c9152160c37d916459f8b8a9fdfe5309615667da91490266b5266a2cc616d",
+      "lastModified": "2026-11-06T10:46:01+08:00"
+    },
+    {
+      "path": "zh/adr/0254-a-playbook-is-a-skill-that-compiles-to-a-workflow.md",
+      "sourcePath": "docs/content/docs/zh/adr/0254-a-playbook-is-a-skill-that-compiles-to-a-workflow.md",
+      "sha256": "2b9ca15f294bab9eef21ccdd2accbbf1dadf2e97350b174ce25d7dc6634f1958",
+      "sourceSha256": "2b9ca15f294bab9eef21ccdd2accbbf1dadf2e97350b174ce25d7dc6634f1958",
+      "lastModified": "2026-11-16T14:00:44+08:00"
+    },
+    {
+      "path": "zh/adr/0255-runs-that-share-a-directory-keep-their-diffs-and-lose-undo.md",
+      "sourcePath": "docs/content/docs/zh/adr/0255-runs-that-share-a-directory-keep-their-diffs-and-lose-undo.md",
+      "sha256": "d1263fafdbaaaba376e7c6f00e5309a6eb52a45fc93c697d7bf7621569bdf23b",
+      "sourceSha256": "d1263fafdbaaaba376e7c6f00e5309a6eb52a45fc93c697d7bf7621569bdf23b",
+      "lastModified": "2026-11-11T15:42:59+08:00"
+    },
+    {
+      "path": "zh/adr/0256-provider-credentials-leave-the-settings-row.md",
+      "sourcePath": "docs/content/docs/zh/adr/0256-provider-credentials-leave-the-settings-row.md",
+      "sha256": "bbd1159637c63ad926132060d00c0ed8b8f10e95625ede4e8309cf0831cff82d",
+      "sourceSha256": "bbd1159637c63ad926132060d00c0ed8b8f10e95625ede4e8309cf0831cff82d",
+      "lastModified": "2026-12-11T22:06:03+08:00"
+    },
+    {
+      "path": "zh/adr/0257-a-remote-reader-folds-the-hosts-transcript-without-its-detail.md",
+      "sourcePath": "docs/content/docs/zh/adr/0257-a-remote-reader-folds-the-hosts-transcript-without-its-detail.md",
+      "sha256": "8d68c33d5c95cc3a476a3327899834fd95d1de196ee5affa9585a345d8c86757",
+      "sourceSha256": "8d68c33d5c95cc3a476a3327899834fd95d1de196ee5affa9585a345d8c86757",
+      "lastModified": "2026-11-17T23:35:41+08:00"
+    },
+    {
+      "path": "zh/adr/0258-every-environment-replaces-a-plugin-package-under-one-contract.md",
+      "sourcePath": "docs/content/docs/zh/adr/0258-every-environment-replaces-a-plugin-package-under-one-contract.md",
+      "sha256": "642576b4a60a24b35d4ac46d78b2997cd4717768f3a21764e0b50b96b12a7214",
+      "sourceSha256": "642576b4a60a24b35d4ac46d78b2997cd4717768f3a21764e0b50b96b12a7214",
+      "lastModified": "2026-11-19T15:13:14+08:00"
+    },
+    {
+      "path": "zh/adr/0259-a-journey-is-judged-by-its-field-slo-and-capacity-by-an-open-arrival-rate.md",
+      "sourcePath": "docs/content/docs/zh/adr/0259-a-journey-is-judged-by-its-field-slo-and-capacity-by-an-open-arrival-rate.md",
+      "sha256": "6cc9b5127378bb8b8fde2e2a8eefb724a6babeb12c001cc49b60dff2626ee013",
+      "sourceSha256": "6cc9b5127378bb8b8fde2e2a8eefb724a6babeb12c001cc49b60dff2626ee013",
+      "lastModified": "2026-11-27T12:08:57+08:00"
+    },
+    {
+      "path": "zh/adr/0260-a-crash-looping-host-boots-safe-and-skips-the-suspect-before-it-loads.md",
+      "sourcePath": "docs/content/docs/zh/adr/0260-a-crash-looping-host-boots-safe-and-skips-the-suspect-before-it-loads.md",
+      "sha256": "17390148d05b8fb87cbacb511af2b24e01433041a734dfdac41e96f114815969",
+      "sourceSha256": "17390148d05b8fb87cbacb511af2b24e01433041a734dfdac41e96f114815969",
+      "lastModified": "2026-11-28T21:21:28+08:00"
+    },
+    {
+      "path": "zh/adr/0261-an-artifact-app-runs-a-published-revision-in-a-window-the-cognia-host-owns.md",
+      "sourcePath": "docs/content/docs/zh/adr/0261-an-artifact-app-runs-a-published-revision-in-a-window-the-cognia-host-owns.md",
+      "sha256": "75d31ac07e05b94eedcd2b423681111ca4d80be79aa3dcd9a838da7e3f3545b3",
+      "sourceSha256": "75d31ac07e05b94eedcd2b423681111ca4d80be79aa3dcd9a838da7e3f3545b3",
+      "lastModified": "2026-11-26T11:53:01+08:00"
+    },
+    {
+      "path": "zh/adr/0262-team-files-are-a-files-location-the-collaboration-server-stores.md",
+      "sourcePath": "docs/content/docs/zh/adr/0262-team-files-are-a-files-location-the-collaboration-server-stores.md",
+      "sha256": "e3a33218ed8f8203e5e37006c87bb4594f102e5ff40397e0d9026ba54af07c60",
+      "sourceSha256": "e3a33218ed8f8203e5e37006c87bb4594f102e5ff40397e0d9026ba54af07c60",
+      "lastModified": "2026-12-02T17:17:24+08:00"
+    },
+    {
+      "path": "zh/adr/0263-third-party-vsix-extensions-converge-on-code-server.md",
+      "sourcePath": "docs/content/docs/zh/adr/0263-third-party-vsix-extensions-converge-on-code-server.md",
+      "sha256": "58dbfff38556979e8b62f95b7630aa992e1d24346d92fdc55c91d7541ee562e2",
+      "sourceSha256": "58dbfff38556979e8b62f95b7630aa992e1d24346d92fdc55c91d7541ee562e2",
+      "lastModified": "2026-12-02T01:32:31+08:00"
+    },
+    {
+      "path": "zh/adr/0264-a-delivery-plugin-drives-the-stages-and-the-host-keeps-acceptance.md",
+      "sourcePath": "docs/content/docs/zh/adr/0264-a-delivery-plugin-drives-the-stages-and-the-host-keeps-acceptance.md",
+      "sha256": "deef321695245141b4c3bd4e2cb98ddc33ad8fa4af3c362712773d5c293aac6e",
+      "sourceSha256": "deef321695245141b4c3bd4e2cb98ddc33ad8fa4af3c362712773d5c293aac6e",
+      "lastModified": "2026-12-01T23:00:08+08:00"
+    },
+    {
+      "path": "zh/adr/0265-the-update-agent-reaches-docker-through-a-scoped-proxy-and-admits-images-by-provenance.md",
+      "sourcePath": "docs/content/docs/zh/adr/0265-the-update-agent-reaches-docker-through-a-scoped-proxy-and-admits-images-by-provenance.md",
+      "sha256": "01a99ba6aac63c8360fcf36bae82b0e48f840aa48186c50c5af2131fdd8ab6c6",
+      "sourceSha256": "01a99ba6aac63c8360fcf36bae82b0e48f840aa48186c50c5af2131fdd8ab6c6",
+      "lastModified": "2026-12-04T17:42:57+08:00"
+    },
+    {
+      "path": "zh/adr/0266-a-single-host-release-is-one-signed-stack-with-its-recovery-point.md",
+      "sourcePath": "docs/content/docs/zh/adr/0266-a-single-host-release-is-one-signed-stack-with-its-recovery-point.md",
+      "sha256": "a9180e5d38410cf756837cd89d6fb8c35d7ed09feb08a31a78366b1a37b6e8e7",
+      "sourceSha256": "a9180e5d38410cf756837cd89d6fb8c35d7ed09feb08a31a78366b1a37b6e8e7",
+      "lastModified": "2026-12-04T16:35:11+08:00"
+    },
+    {
+      "path": "zh/adr/0267-file-work-happens-beside-the-conversation-and-each-capability-has-one-home.md",
+      "sourcePath": "docs/content/docs/zh/adr/0267-file-work-happens-beside-the-conversation-and-each-capability-has-one-home.md",
+      "sha256": "e6deea12b20c7bb4ad01db5a234672970ca904109ade7e1c05d2c7b22dae6673",
+      "sourceSha256": "e6deea12b20c7bb4ad01db5a234672970ca904109ade7e1c05d2c7b22dae6673",
+      "lastModified": "2026-12-06T17:54:10+08:00"
+    },
+    {
+      "path": "zh/adr/0268-daily-coding-drives-official-harnesses-through-one-converged-loop.md",
+      "sourcePath": "docs/content/docs/zh/adr/0268-daily-coding-drives-official-harnesses-through-one-converged-loop.md",
+      "sha256": "3d7e69ff8bdcf0754f22c7b981bca0c789e57d6d3d4d5582b3f1070405786378",
+      "sourceSha256": "3d7e69ff8bdcf0754f22c7b981bca0c789e57d6d3d4d5582b3f1070405786378",
+      "lastModified": "2026-12-07T22:25:28+08:00"
+    },
+    {
+      "path": "zh/adr/0269-macos-screen-off-virtual-display.md",
+      "sourcePath": "docs/content/docs/zh/adr/0269-macos-screen-off-virtual-display.md",
+      "sha256": "24b8b82a2b8edd7bb6979f484c434ea7af11c8e35505b5b5d1428116eb6923a2",
+      "sourceSha256": "24b8b82a2b8edd7bb6979f484c434ea7af11c8e35505b5b5d1428116eb6923a2",
+      "lastModified": "2026-12-11T22:06:03+08:00"
     },
     {
       "path": "zh/adr/index.mdx",
@@ -3409,9 +3717,9 @@
     {
       "path": "zh/adr/meta.json",
       "sourcePath": "docs/content/docs/zh/adr/meta.json",
-      "sha256": "891b4662e552f3623a14116848ecf15326d37bc069d830e28179f3d7d6066133",
-      "sourceSha256": "891b4662e552f3623a14116848ecf15326d37bc069d830e28179f3d7d6066133",
-      "lastModified": "2026-11-01T19:19:46+08:00"
+      "sha256": "4741b5ef1956d38eec1227d9997527ef97c3302636247edcf4cb6db0eaf25141",
+      "sourceSha256": "4741b5ef1956d38eec1227d9997527ef97c3302636247edcf4cb6db0eaf25141",
+      "lastModified": "2026-12-11T22:06:03+08:00"
     }
   ]
 }

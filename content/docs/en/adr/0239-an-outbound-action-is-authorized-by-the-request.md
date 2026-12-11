@@ -124,7 +124,7 @@ A **human deny** on an outbound review creates a fence entry. While the root ses
 
 ### Who asked
 
-An outbound job records `authorizedBy`: the receipt id, the requester actor and the grant scope. That answers "who authorized this message" from the job alone, and it is what a later recipient-visible attribution (the mail connector in the [roadmap](https://github.com/cognia-labs/cognia/blob/93ac2ee9dd6c4bb98e0b8677009a284873b15809/docs/plans/2026-10-24-grok-gap-roadmap.md)) will read.
+An outbound job records `authorizedBy`: the receipt id, the requester actor and the grant scope. That answers "who authorized this message" from the job alone, and it is what a later recipient-visible attribution (the mail connector in the [roadmap](https://github.com/cognia-labs/cognia/blob/9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f/docs/plans/2026-10-24-grok-gap-roadmap.md)) will read.
 
 ### Repairs folded in
 
@@ -148,13 +148,13 @@ Phase 2 extends the same engine to two more kinds of recipient. It only narrows:
 | Phase | Scope |
 | --- | --- |
 | 1 | The engine; the outbound list and targets; origin, grant and draft/park order; the instruction epoch; the fence with its receipt fields and index; both chokepoints; `authorizedBy`; the digest responder; hiding "always allow" for outbound tools; the doc corrections |
-| 2a | GitHub writes: the integration broker, raw authenticated requests, Squad stacked delivery and `gh` write commands (plan: `docs/plans/2026-10-25-adr-0239-phase-2.md`) |
+| 2a | GitHub writes: the integration broker, raw authenticated requests, Squad stacked delivery and `gh` write commands (plan: `docs/plans/2026-10-25-adr-0239-github-write-and-browser-submission-authorization.md`) |
 | 2b | Browser form submission, starting with a spike that establishes a submit signal per browser engine |
 | 3 | Model narrowing through `recommendation` |
 
 ## Implementation (phase 1)
 
-Phase 1 shipped in twelve work packages (plan: `docs/plans/2026-10-24-adr-0239-phase-1.md`). The engine runs in **shadow mode** by default: every outbound tool call and connector delivery is planned and the plan recorded on its receipt (`plan.enforced: false`), and no send changes. A person turns on enforcement in Settings → Security (`agentPermissions.outboundAuthorization: "enforce"`), after reviewing what it would change.
+Phase 1 shipped in twelve work packages (plan: `docs/plans/2026-10-24-adr-0239-outbound-message-authorization.md`). The engine runs in **shadow mode** by default: every outbound tool call and connector delivery is planned and the plan recorded on its receipt (`plan.enforced: false`), and no send changes. A person turns on enforcement in Settings → Security (`agentPermissions.outboundAuthorization: "enforce"`), after reviewing what it would change.
 
 ### Where it lives
 
@@ -173,6 +173,7 @@ Phase 1 shipped in twelve work packages (plan: `docs/plans/2026-10-24-adr-0239-p
 - **Unattended runs are planned where their permission requests are answered** (`answerWithOutboundPolicy` in `run-and-capture.ts`), not inside each responder. The digest turn's approval parks like a scheduled task's when it fires on a schedule, asks in its conversation when a card click started it, and is refused at once from the external bridge.
 - **Notification targets need no list.** Governed notification pushes write their jobs directly; a target set to proactive consent is already the person's grant (recorded as `policy-rule`), and an origin-reply target only carries approval requests.
 - **`authorizedBy` has no requester yet.** The requester is inferred for the epoch but not stamped on connector jobs.
+- **A queued job keeps how it was planned** (convergence 0b, 2026-11-01). Each job stores `authorizationProvenance`: mode, plan, policy version, receipt id and the original authorization, written with its receipt in the enqueue transaction. Before claiming a job, the runner plans it again under enforcement when it was planned in shadow mode with an outcome other than allow or exempt, when it was recorded as unplanned, or when it is a legacy row with neither provenance nor `authorizedBy`. A job no longer allowed becomes a draft or is dead-lettered (`authorization` / `authorization_denied`), so turning on enforcement does not send what shadow mode had only reported. A rerouted copy carries the original's provenance; under enforcement a copy of an unauthorized original is refused and the original is planned on the next pass.
 
 ### Known gaps
 
@@ -183,7 +184,7 @@ Phase 1 shipped in twelve work packages (plan: `docs/plans/2026-10-24-adr-0239-p
 
 ## Implementation (phase 2a)
 
-Phase 2a, GitHub writes, shipped in ten work packages (plan: `docs/plans/2026-10-25-adr-0239-phase-2.md`). It has its own switch and starts in **shadow mode**: every GitHub write is planned and recorded, and none changes, until a person turns it on in Settings → Security (`agentPermissions.outboundAuthorizationByCategory.github: "enforce"`). Enforcing messages does not enforce GitHub.
+Phase 2a, GitHub writes, shipped in ten work packages (plan: `docs/plans/2026-10-25-adr-0239-github-write-and-browser-submission-authorization.md`). It has its own switch and starts in **shadow mode**: every GitHub write is planned and recorded, and none changes, until a person turns it on in Settings → Security (`agentPermissions.outboundAuthorizationByCategory.github: "enforce"`). Enforcing messages does not enforce GitHub.
 
 ### Where it lives
 
@@ -213,7 +214,7 @@ Phase 2a, GitHub writes, shipped in ten work packages (plan: `docs/plans/2026-10
 
 ## Implementation (phase 2b)
 
-Phase 2b, browser submissions, shipped in four work packages after a spike (plan: `docs/plans/2026-10-25-adr-0239-phase-2.md`; spike: `docs/research/2026-10-25-browser-submit-signal.md`). It has its own switch and starts in **shadow mode**: every submission is planned and recorded, and none changes, until a person turns it on in Settings → Security (`agentPermissions.outboundAuthorizationByCategory.browser: "enforce"`).
+Phase 2b, browser submissions, shipped in four work packages after a spike (plan: `docs/plans/2026-10-25-adr-0239-github-write-and-browser-submission-authorization.md`; spike: `docs/research/2026-10-25-browser-submit-signal.md`). It has its own switch and starts in **shadow mode**: every submission is planned and recorded, and none changes, until a person turns it on in Settings → Security (`agentPermissions.outboundAuthorizationByCategory.browser: "enforce"`).
 
 ### Where it lives
 

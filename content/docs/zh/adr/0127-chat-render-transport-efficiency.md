@@ -28,7 +28,7 @@ description: "所有聊天轨使用同一合并策略，批量发送 Companion �
 批帧位于 `companion_api/ws.rs` 与 `companion_api/signaling/dispatch.rs` 的每订阅者发送环，**不**在 `EventBus`（进程内 A2A 消费者保持逐帧语义）。规则：
 
 - 窗口 **50 ms** 固定。空闲订阅者的首帧立即发出（首 token 时延不变），其后帧在窗口内累积。（评审时定为 33 ms；实现时改为 50 ms——33 ms 在 100 tok/s 下约 31 次/秒发送（−69%），无法满足 §5 的 −80% 标准；50 ms 稳态 ≤ 20 次/秒。）
-- 只合并**同一 channel 的连续帧**。channel 变化、控制帧（`stream_ready`、`resync_required`、`ping`）或窗口到期均触发 flush。
+- 连续帧**跨 channel** 合并，保持总线顺序（`seq` 严格递增）。控制帧（`stream_ready`、`resync_required`、`ping`）、帧数或字节上限、窗口到期均触发 flush。（2026-11-16 修订：原规则只合并同一 channel 的连续帧，但 sidecar 每个 token 发两份，原始帧走 `claude://message`、规范信封走 `agent://message`，分别给不同的消费者，于是每次交替都会 flush，流式回复退化成一帧一发。各客户端本来就按每个内层帧自己的 channel 分发；信封上的 `channel` / `event` 取第一帧的值。）
 - 回放突发同样批量化。
 - 封套 — WS：`{ "type": "event_batch", "channel", "seq_from", "seq_to", "frames": [EventFrame…] }`（安全，因真实 channel 名总含 `://`）；RTC：`{ "kind": "event-batch", "event", "seq_from", "seq_to", "frames": [...] }`。
 - 客户端（`lib/tauri/transport-companion.ts`、`lib/tauri/transport-rtc.ts`）把批展开进既有的每 channel 单调 seq 游标路径；单帧永远有效（兼容旧服务端）。
@@ -102,3 +102,53 @@ bodyFont?: "sans" | "serif";
 - 新呈现选项必须先加入 `resolveMessageDisplayOptions` **和**两条渲染分支才对用户可见；测试强制 Streamdown/react-markdown 一致。
 - 启用每面密度与衬线正文让此前 inert 的 UI 生效；曾设置过它们的用户升级后会看到变化。
 - 浏览器 push 通道新增的 Rust → 渲染端事件量只在嵌入浏览器打开期间、且仅本地存在。
+
+## 修订 — 2026-11-17：统一 Markdown 配置，流式时已定型的前缀保持不变
+
+由聊天界面重构记录（`docs/plans/2026-11-16-chat-surface-overhaul.md`，D7–D9）。§2 中 2026-11-16 记录的跨通道帧批处理，就是同一重构的步骤 4.5。
+
+### 两个引擎，一套配置（D7）
+
+完成态渲染器（react-markdown，`MarkdownRenderer`）和流式渲染器（Streamdown）都保留，共用一套配置：
+
+- `resolveChatMarkdownConfig`（`components/chat/markdown/chat-markdown-config.ts`）把解析后的显示设置和文本的可信度，转换成 remark 和 rehype 列表、URL 转换、LaTeX 预处理和设置对应的 class。
+- `resolveChatStreamdownConfig` 从同一个对象派生 Streamdown 的插件集，带上应用自己的围栏渲染器（见 [ADR-0218](./0218-chat-reading-surface-links-blocks-and-charts) 的修订）。
+- `MarkdownRenderer`、`StreamingTextPart`、推理、宠物聊天和技能编辑器的 AI 弹窗都读取它。
+
+因此流式文本也有了标题 id、LaTeX 预处理、单美元符号行内公式（Streamdown 自带的 math 插件关闭了它）、`diff` 围栏和项目文件链接，与完成态一致。提及在 Markdown 内部渲染（`rehypeMarkdownMentions`）。标题 id 在同一消息分开渲染的各块之间保持唯一：一个纯 rehype 步骤通过选项接收前面各块已用掉的 id。Streamdown 按插件名和 JSON 选项缓存处理器，按块创建的闭包会共用第 0 块的处理器。较长的完成态回复保留懒加载分段，但带有链接定义或脚注定义的回复渲染为一棵树，以便引用能够解析。
+
+一致性测试检查的是功能矩阵，而不只是共享语义：`tests/integration/fixtures/markdown-renderer-matrix.tsx` 用真实引擎，在完成态、分段和流式三条路径上渲染标题 id、公式、diff 和 mermaid 围栏、链接、引用、脚注和提及。
+
+### 流式时已定型的前缀保持不变（D8、D9）
+
+- **只对尾部做 remend。** Streamdown 在解析前会补全未闭合的标记。增量块解析器在只有尾部变化时复用尾部之前的所有块，所以它补上的闭合符不再迫使整体重新解析。已定型的块从不被重写。
+- **大围栏限流。** 超过 4,000 个字符的未闭合围栏最多每 200 ms 前进一次，大代码块不会在每个增量上重新高亮。
+- **墨迹动画只作用于最后一块。** 尾部之前的块只渲染一次，不带动画插件。超过 12,000 个字符或启用减少动态效果时关闭墨迹动画。
+
+在 50 KB 回复上的测量（Node 基准，步骤 4.4）：流式 DOM 从 4.38 MB 降到 1.15 MB，单次增量 p95 从 7.8–14.1 ms 降到 6.0–8.8 ms；20 KB 围栏的 p95 从 5.8–9.5 ms 降到 1.9–2.0 ms。
+
+"后果"中"测试强制 Streamdown/react-markdown 一致"一条，现在指上面的功能矩阵。新的 Markdown 功能应加到 `resolveChatMarkdownConfig` 和矩阵里，而不是只加到某一个引擎。
+
+## 修订 — 2026-11-23：聊天轮次的阶段边界，以及验收标准对应的工作量
+
+由性能证据修正计划记录（`docs/plans/2026-11-23-performance-evidence-correction.md`，决策 P13、P14；审计项 F01、F16、A13）。
+
+### 阶段边界（P13、P14）
+
+聊天轮次从用户提交时开始计时，等待准入的时间计入其中。首次响应是第一个能显示回复正文的帧：先到达的工具调用、推理或空内容都不算。`lib/perf/chat-turn-performance.ts` 中的 `CHAT_TURN_PHASES` 是唯一的阶段表，记录器、Renderer collector 和指标目录都读取它：
+
+| 阶段 | 起点 → 终点 |
+| --- | --- |
+| admission | 提交 → 准入 |
+| dispatch | 准入 → 交给模型服务或智能体 |
+| first chunk | 提交 → 收到首段正文 |
+| first visible text | 提交 → 首段正文之后的下一个动画帧；期间文档被隐藏则不记录 |
+| response stream | 首段正文 → 流结束；不再包含最终落盘 |
+| persistence | 最终落盘开始 → 结束 |
+| turn | 提交 → 终态，同时记为 `chat:turn:<outcome>`，每个轮次只有一个终态 |
+
+每个阶段都是一条 `workflow-ai:chat:*` User Timing measure。Renderer collector 把它们读入每帧的分布（`renderer.chat.<phase>.ms`），Capture 因此可以按阶段比较 p95 并设置预算（见 ADR-0035 的 2026-11-23 修订）。
+
+### 验收标准对应的工作量（§5）
+
+`@perf` 套件的结果会写明数据集（fixture 版本、tier、各项规模）、触发方式（本地、CI 事件、是否开启门禁），以及种子会话实际承载的工作量：正文、代码和图片字节数，代码块、图表、表格行和工具调用的数量（`measurePerfWorkload`，`lib/dev/chat-perf-fixtures.ts`）。具名 tier 的运行一旦工作量低于该 tier 自身，用例即失败，因此无法再通过覆盖参数缩小 200 KB 的代码块却沿用原标准；`CHAT_PERF_TIER=custom` 可运行任意规模，但不对应任何标准。引擎不支持 Long Tasks 和布局偏移时记为不支持；开启门禁时，依赖它们的标准会失败，而不是按 0 放行。

@@ -5,7 +5,7 @@ description: "Router + Fusion 以可选子系统接入 cognia-next 的 router_fu
 
 # ADR 0188 — 路由后的轮次只花账本预留过的钱
 
-**Status:** Accepted — B1（聊天作为 direct 运行）、B2（工具类生成、网关、任务驾驶舱、companion RPC）、B3（cascade、panel、`cognia/*` 模型、动作目录）、B4（delegate）、B5（LLM 分类器、动作选择、真实冒烟测试）与 B6（路由实验、影子路由器）已实现；B7 规划中 **Date:** 2026-09-16 **Related:** [ADR-0043](./0043-llm-provider-execution)（本文所依托的 provider 路由引擎）、[ADR-0125](./0125-durable-work-submission)（持久化发送与重放）、[ADR-0169](./0169-one-runtime-one-review-one-control-machine)（运行控制与 `executionRuns` 投影）、[ADR-0059](./0059-cloud-deployment-headless-brain)（headless brain）
+**Status:** Accepted — B1（聊天作为 direct 运行）、B2（工具类生成、网关、任务驾驶舱、companion RPC）、B3（cascade、panel、`cognia/*` 模型、动作目录）、B4（delegate）、B5（LLM 分类器、动作选择、真实冒烟测试）与 B6（路由实验、影子路由器）已实现；B7 规划中。2026-12-07 由 [ADR-0268](./0268-daily-coding-drives-official-harnesses-through-one-converged-loop) §11 修订：保留并投入日常编码循环（见「修订」） **Date:** 2026-09-16 **Related:** [ADR-0043](./0043-llm-provider-execution)（本文所依托的 provider 路由引擎）、[ADR-0125](./0125-durable-work-submission)（持久化发送与重放）、[ADR-0169](./0169-one-runtime-one-review-one-control-machine)（运行控制与 `executionRuns` 投影）、[ADR-0059](./0059-cloud-deployment-headless-brain)（headless brain）
 
 ## 背景
 
@@ -30,11 +30,14 @@ description: "Router + Fusion 以可选子系统接入 cognia-next 的 router_fu
 
 ### 可选开启，关闭即不受影响（D36–D37）
 
-`AppSettings.routerFusion` 有一个总开关，每个入口再各有一个开关：`chat`、`gatewayRuns`、`gatewayPassthroughLedger`、`agentsWorkflows`、`utilityLedger`、`companion`。所有开关默认都是 `false`。
+`AppSettings.routerFusion` 有一个总开关，每个入口再各有一个开关：`chat`、`gatewayRuns`、`gatewayPassthroughLedger`、`agentsWorkflows`、`utilityLedger`、`companion`。最初交付时所有开关默认都是 `false`。自 2026-12-07 修订起，总开关默认打开，`agentsWorkflows` 与 `utilityLedger` 也默认打开，为使用者本来就会发起的 Agent、工作流和工具类调用入账。`chat`、`gatewayRuns`、`gatewayPassthroughLedger` 和 `companion` 负责路由普通流量，仍需手动打开。
+
+- 未设置或不是布尔值的开关按默认值读取（`@cognia/router-fusion/settings/switches`）。设置尚未加载时一律视为关闭。
+- 使用者点名要求的显式工作（输入框里选的级联或评审团、工作流节点或 Squad 成员的融合动作）只需要总开关和该入口的熔断器（`routerFusionExplicitGate`）。已经开始的运行，其停止、审批和预留都按放行它的那道门判断（`routerFusionRunGate`）。
 
 - 共享模块只能通过 `lib/router-fusion/gate/*` 和零依赖叶子模块 `@cognia/router-fusion/settings/switches` 触及 Router + Fusion。其余模块都在 gate 返回 `on` 之后用动态 `import()` 加载。`scripts/gates/check-router-fusion-gate.mjs`（`pnpm audit:router-fusion-gate`）会让任何从共享文件静态导入引擎或宿主模块的代码失败。
 - 开关关闭时，发送参数不带 `ledger` 标记。sidecar 的账本路径都以这个标记为准，所以 `fallbackModel`、默认重试、步数分块和旧的成本闸门都与原来完全一致。
-- 旧版 Auto 的迁移（D31）只在第一次开启时执行。它把 Auto 阶梯变成一条已启用的 `economy_simple` 规则行（来源标记为 `migrated_legacy_auto`），把 `maxCostPerRequestCents` 变成 direct 运行上限，并保存原来的 `autoRouting`，设置页可以一键恢复。
+- 旧版 Auto 的迁移（D31）只在第一次打开聊天路由时执行（`enableChatRouting`）。它把 Auto 阶梯变成一条已启用的 `economy_simple` 规则行（来源标记为 `migrated_legacy_auto`），把 `maxCostPerRequestCents` 变成 direct 运行上限，并保存原来的 `autoRouting`，设置页可以一键恢复。
 
 ### 故障隔离（D38）
 
@@ -74,25 +77,19 @@ description: "Router + Fusion 以可选子系统接入 cognia-next 的 router_fu
   - 控制器在构建发送参数之前就判断是否走 host-state（`hostStateSendEligible`，`hooks/chat/host-state-send-eligibility.ts`），并传入 `routerFusionHostState`，因此 `resolveSendOptions` 对这类轮次既不选择 fusion，也不封装。
   - 已经封装的轮次一律在本机派发，绝不交给 host，这样它的运行才会被创建。
 - **创建运行**：`prepareRouterFusionSend` 在派发前一刻创建运行，同时取得 fusion 会话锁和租户预留。租户预留从现有 `costBudget` 的剩余额度中扣（D22）。持久化重放或复用的发送，会在同一部署上重新封装为新的运行。
-  - 重新封装（重试、改路由、持久化重放）使用原始轮次的路由输入和标记中的通道。路由输入放在只存在于渲染进程的 `SendOptions.routerFusionRouting` 中（IPC 之前剥离），通道从不根据 provider 猜测。
+  - 重新封装（重试、改路由、持久化重放）使用原始轮次的路由输入，且只针对在 Cognia 自身循环上运行的轮次（以派发时的运行时为准）。路由输入放在只存在于渲染进程的 `SendOptions.routerFusionRouting` 中（IPC 之前剥离），通道从不根据 provider 猜测。
   - 旧版本冻结的发送参数不带路由输入，会以不入账方式发出，并附带提示 `routing_inputs_missing`；这不算熔断故障。
-- **AI SDK 通道**：
+- **Cognia 自身循环（AI SDK 通道），chat 账本唯一封装的通道**：
   - `perLegCap = 1`，`maxRetries: 0`；
   - 每一段之前，sidecar 发出 `call_reserve_request`，等待渲染进程的 `claude_call_reserve_decision`（30 秒后视为绕过）；
   - 每一段之后，上报 `call_attempt_result`，带上 provider 原样上报的用量和该用量的口径。
-- **Claude Agent SDK 通道（envelope 模式，D34）**：
-  - `CLAUDE_CODE_MAX_RETRIES=0`，不设 SDK 回退模型；
-  - 预先预留阶段信封额度；
-  - 按每个 assistant `message.id` 结算；
-  - `api_retry` 记为失败的调用尝试；
-  - 每次工具调用都通过 PreToolUse hook 重新检查运行状态；
-  - 卡片标注为"预估上限"（`estimatedCapEnvelope`），与"价格未经核实"的提示分开显示。
+- **Claude Code 与套餐额度不封装**：Claude Code 回合保留自己的重试和备用模型；用订阅登录（`CLAUDE_CODE_OAUTH_TOKEN`、`CODEX_ACCESS_TOKEN`）的回合由套餐限额约束，所以 `sealChatRoute` 对它返回 `unledgered`。原先为 Claude Agent SDK 回合入账的 envelope 模式（D34：不重试、不设备用模型、按消息估算、PreToolUse 预算检查）已在 2026-12-07 修订中删除。级联与评审团仍通过引擎角色后端在 Claude Code 上运行。
 - **结束运行**：运行在轮次的 `result` 时结束，而不是 `session_ended`，因为 goal、loop、steer 的续接会先开始下一个运行。没有产出 result 的轮次由 `session_ended` 结束，`sidecar_exited` 则结束所有已登记的轮次。AI SDK 通道即使最后一段失败也会发出成功的 `result`，所以最后一段失败时，运行会降为失败（`CALL_FAILED`）。
 - **改路由（D5）**：跨 provider 的重试是一个新的、入账的运行，每个轮次最多 2 次（`MAX_LEDGERED_REROUTES`），而且只能在任何可见内容提交之前。入账轮次关闭内容策略回退链。
 - **预算闸门（D35）**：带标记的发送跳过旧的 `enforceCostBudget`；如果发送最终走了绕过路径，会再检查一次。回退为不入账的持久化重放同样会重新检查，超限时以 `cost_budget_exceeded` 失败（`lib/work-submission/stored-chat-dispatch.ts`）。
 - **金额只显示一次**：聊天的用量行以 assistant 消息为键，`costSource: "ledger"`，成本取运行结算后的 `spentMicrousd`。非聊天入口改由 outbox 投影用量行。
 - **界面**：
-  - `RouterFusionRunCard` 在 assistant 消息下渲染 `MessageRunMetadata.routerFusion`：动作、模式、规则、模型、通道、预算、上限、成本及其状态、调用次数、超支、冻结，以及 `schema_only` 验收标记。
+  - `RouterFusionRunCard` 在 assistant 消息下渲染 `MessageRunMetadata.routerFusion`：动作、模式、规则、模型、预算、上限、成本及其状态、调用次数、超支、冻结，以及 `schema_only` 验收标记。
   - 路由设置页新增可折叠的"Router + Fusion"卡片：
     - 总开关与各入口开关（B1 交付时，未接入的入口显示"后续版本"；B2 的 companion RPC 落地后已没有未接入的入口）；
     - 熔断状态与重新启用；
@@ -344,36 +341,27 @@ schema 版本 5 共 21 张表（`lib/router-fusion/db/fusion-db.ts`）。
 
 ### 规则 7：未接入部分的标注
 
-已接入的入口是 `chat`、`gatewayRuns`、`gatewayPassthroughLedger`、`utilityLedger`、`agentsWorkflows` 和 `companion`（`WIRED_ROUTER_FUSION_SURFACES`）。B1–B3 交付时，`companion` 在它的 companion RPC 落地前保持未接入；现在已经接入。未接入机制本身保留，供将来的入口使用。
+所有入口（`ROUTER_FUSION_SURFACES`）、规则行和执行模式都已接入，因此 2026-12-07 的修订删除了按入口、规则行和模式划分的未接入清单及其"后续版本"标注。`delegate_multifile` 仍然只在 delegate 真能运行的地方匹配：它的规则还要求有沙箱层级和已批准的验收档位。聊天轮次不带 JSON 结构，因此在自动模式下 `cascade_verifiable` 永远不会匹配；它通过 Run API 和 `cognia/auto` 生效，规则说明中也写明了这一点。
 
-已接入的规则行是 `economy_simple`、`cascade_verifiable`、`panel_research` 和 `delegate_multifile`（`WIRED_RULE_ROWS`）。`delegate_multifile` 仍然只在 delegate 真能运行的地方匹配：它的规则还要求有沙箱层级和已批准的验收档位。聊天轮次不带 JSON 结构，因此在自动模式下 `cascade_verifiable` 永远不会匹配；它通过 Run API 和 `cognia/auto` 生效，规则说明中也写明了这一点。
+同一修订删除了 `cascade_code`：它需要答案验证器中的运行时验证器，而没有任何主机提供过，所以路由器从不选择它。`code_fixture` 现在只是 delegate 动作的档位，由它自己的验收执行器检查；答案验证器把它视为 `inconclusive`。
 
-delegate 动作和 delegate 模式的自定义动作都可以编辑（`EDITABLE_ACTION_MODES`）。委派动作的"后续版本"文案已经移除。
+仍有一部分未接入：学习型路由器。晋升后的预测器会被记录并以影子方式运行，但不改变任何路由决策。
 
-仍有两部分未接入：
-
-- 答案验证器中的 `cascade_code` 及其 `code_fixture` 档位。没有任何主机提供运行时验证器（`AnswerVerifierPorts.runtimeVerifier`），因此 `runVerifierProfiles` 从不提供 `code_fixture`，路由器也从不选择 `cascade_code`。delegate 动作的 `code_fixture` 则由它自己的验收执行器负责。
-- 学习型路由器。晋升后的预测器会被记录并以影子方式运行，但不改变任何路由决策。
-
-- **类型**：在 `HostCapabilities.verifierProfiles`（`routing/action-router.ts`）、`EDITABLE_PROFILES_BY_MODE`（`settings/action-catalog.ts`）、`runVerifierProfiles`（`routing/run-route.ts`）和 `eval/promotion.ts` 处注明。每份清单都在类型处注明（`WIRED_RULE_ROWS`、`EDITABLE_ACTION_MODES`、`EDITABLE_PROFILES_BY_MODE`）。
-- **界面**：
-  - `cascade_code` 显示"暂不会被选中"。
-  - 路由实验面板把晋升标注为"后续版本"：晋升后的预测器会被记录并以影子方式运行，但不改变任何路由决策（`routerFusionEval.promotion.dormant`）。
-  - 聊天入口关闭时，输入框的模式芯片不渲染。
-- **测试**：`run-route.test.ts` 和 `action-router.test.ts` 固定 `cascade_code` 永不被选中；`shadow-router.test.ts` 固定路由路径不导入评估代码；`switches.test.ts`、`settings.test.ts`、`action-catalog.test.ts` 和编辑器的测试固定这些清单；`switches.test.ts` 还会在任何源码为未接入入口调用 gate 时失败。
+- **类型**：在 `eval/promotion.ts` 处注明。
+- **界面**：路由实验面板把晋升标注为"后续版本"（`routerFusionEval.promotion.dormant`）。
+- **测试**：`shadow-router.test.ts` 固定路由路径不导入评估代码。
 
 ## 影响
 
 - **关闭路径由测试保护，而不是靠小心**：
-  - OFF-01 到 OFF-04 固定所有开关默认关闭。
+  - OFF-01 固定每个开关的默认值（自 2026-12-07 修订起：Router + Fusion 与两个账本打开，普通路由关闭）；OFF-02 到 OFF-04 固定关闭的入口不受影响。
   - 开关关闭时，`resolveSendOptions` 与 sidecar 派发和基线一致。
   - 不加载任何 Router + Fusion 模块，也从不打开 fusion 数据库。
   - ISO-01 到 ISO-05 固定故障隔离与 outbox 的幂等重放。
 - **两个 Dexie 数据库之间可能只提交了一半**：outbox 让跨库效果幂等、可重放，两者之间的崩溃会在下次启动时修复。
-- **入账入口的聊天轮次启动更慢**：AI SDK 每一段都要和渲染进程往返一次预留；Claude Agent SDK 通道每个轮次预留一次信封额度。
+- **入账入口的聊天轮次启动更慢**：AI SDK 每一段都要和渲染进程往返一次预留。
 - **验收登记表就是完成的定义**：`packages/router-fusion/src/acceptance/registry.ts` 把 79 条规格用例和 Cognia 的 OFF/ISO 用例分配到各批次。某个已交付批次如果有用例在扫描范围内找不到 `[ACC:<ID>]` 测试，`registry.test.ts` 就会失败。`DELIVERED_BATCHES` 为 B1–B6。
 - **有些东西离线无法验证**：
-  - `CLAUDE_CODE_MAX_RETRIES=0` 是否彻底关闭了 CLI 重试；
   - 真实 provider 的用量口径和请求 ID；
   - Tauri 桥接的时序。
   - 这些由经授权的真实冒烟测试覆盖（总额 5 美元，由账本强制），已在 B5 交付。
@@ -383,7 +371,7 @@ delegate 动作和 delegate 模式的自定义动作都可以编辑（`EDITABLE_
 - **按规格假设做一个独立的 Python 服务**：否决。它给桌面应用加了第二套运行时和数据存储，而且每次发送都要跨一个今天并不存在的进程边界。
 - **把表放进主 Dexie 数据库**：否决。每次主 schema 升级都会重写 `messages` 和 `workflowRuns`，功能关闭时也会把 Router + Fusion 放到每个用户的升级路径上。
 - **保留软上限和隐藏重试，只加上报**：否决。有了它们，规格的预算不变量（不能有未预留的调用、不能静默换模型）无法成立。
-- **对所有人默认开启，另设紧急关闭开关**：否决。用户要求可选开启，并且故障绝不能影响正常工作。
+- **对所有人默认开启，另设紧急关闭开关**：否决。用户要求可选开启，并且故障绝不能影响正常工作。2026-12-07 修订只默认打开了使用者本来就会发起的调用的账本：故障隔离（D38）保证故障不影响正常工作，普通路由仍需手动开启。
 
 ## 实现
 
@@ -396,3 +384,19 @@ delegate 动作和 delegate 模式的自定义动作都可以编辑（`EDITABLE_
 | B5 | LLM 分类器、Agent/Squad/工作流的 fusion 动作选择、真实冒烟测试 | 已实现 |
 | B6 | 路由实验、影子路由器、晋升与回滚 | 已实现；学习型路由器仍只做影子运行 |
 | B7 | 故障注入矩阵；cascade 与 panel 运行的 `/agent-runs` 详情面板（目前只有 delegate 运行有详情面板，`components/agent-runs/run-detail-pane.tsx`） | 规划中 |
+
+## 修订：日常编码循环（2026-12-07）
+
+[ADR-0268](./0268-daily-coding-drives-official-harnesses-through-one-converged-loop) 最初把融合模式与 Council、Ensemble 一起删除。盘点边界时，使用者决定保留 Router + Fusion，并让它在实际编码的地方，即 Claude Code 和 Codex 线程上可用。计划：`docs/plans/2026-12-07-router-fusion-in-the-daily-loop.md`。每个部分遵循同一条规则：永远不会运行的删除；保留的要有真实入口，默认值不需配置就能用。本节随每项改动落地更新。
+
+| 改动 | 状态 |
+|---|---|
+| 验收配置在工作区的「环境」页审批，不再藏在总开关后面；变更检查、Agent Team 检查和委派读取同一份审批 | 已实现 |
+| 删除死代码：未接入清单与标注、`cascade_code` 及其运行时验证器端口、无人调用的 Agent 融合采集（`cap.fusion`）、路由时的撤销清单（健康状态和数据策略已会排除这类部署）、按请求覆盖规则行动作、按会话覆盖数据类别 | 已实现 |
+| 工作区的数据类别（D30）此前每条路由都会遵守，却无处设置；现在在工作区的「环境」页选择 | 已实现 |
+| 会话亲和（ROUTE-07）：会话的下一次运行沿用上次成功运行为每个别名使用的部署，除非另一个部署便宜超过切换阈值 | 已实现 |
+| 引擎角色后端：`claude-code::<model>` 与 `cognia:external-agent:<agentId>::<model>` 部署把每次角色调用作为一个只读回合，在运行目录里、经引擎自己的登录运行（Claude Code：计划模式下只给 Read、Grep、Glob、WebSearch、WebFetch；Codex：计划模式，读取单次允许，其余一律拒绝）。数据策略、授权和健康状态按通道背后的提供商判断；套餐额度按零价记账并标为估算。引擎上的评审团用 `text_review` 判定，因为成员无法引用运行产物 | 已实现 |
+| Claude Code 与 Codex 线程上的聊天选择器：显式的级联或评审团在线程的引擎上运行各角色，自动模式在这些线程上是引擎自己的回合，Codex 线程的普通回合由其配置自己完成。每个别名优先提供引擎能运行的同名模型（Claude Code 上为 Anthropic 模型，Codex 上为 OpenAI 模型；Claude Code 线程若启用了 Codex 配置，OpenAI 模型在其上运行，评审团因此可以让 Claude 与 GPT 同组），否则使用 Claude Code 的 Haiku、Sonnet、Opus 档位或 Codex 配置的模型，提供商部署作为后备。融合答案不属于任何通道的记忆，下一个引擎回合会收到交接。设置页列出每个角色别名在密钥、Claude Code 和 Codex 上对应的模型，评审团无法安排两个模型时给出警告，并可一步补全缺少的别名 | 已实现 |
+| Council 与 Ensemble 并入 Panel；删除 `lib/ai/council/` 和 `lib/ai/ensemble/` | 已实现 |
+| Panel 或 Cascade 作为可选的变更审查 | 规划中 |
+| Router + Fusion 默认打开，同时为 Agent、工作流和工具类调用入账；普通的聊天、网关和 companion 路由仍需手动开启。显式的级联、评审团或融合动作只需要总开关，其运行也按同一道门停止和审批。chat 账本只封装按量计费密钥上的 Cognia 自身循环：Claude Code 保留自己的重试和备用模型，套餐额度不入账，envelope 模式及其 sidecar hook、观测调用入账和卡片上的那一行都已删除 | 已实现 |

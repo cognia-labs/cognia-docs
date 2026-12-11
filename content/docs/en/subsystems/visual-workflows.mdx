@@ -45,7 +45,7 @@ cognia-next uses this layer to compose its mature runtime entities — [characte
 | ---------------------------------- | ------------------------------------------------------------------------------------- |
 | Scheduled data sync                | `trigger.cron` → `io.http` → `data.transform` → `flow.set`                            |
 | Inbound auto-reply                 | `trigger.connector.inbound` → `ai.classify` → `flow.branch` → `action.connector.send` |
-| RAG-backed FAQ reply               | `trigger.chat.message` → `action.twin.rag` → `ai.prompt` → chat reply                 |
+| RAG-backed FAQ reply               | `trigger.chat.message` → `retrieval.search` (twin) → `ai.prompt` → chat reply        |
 | Webhook bridge                     | `trigger.webhook` → `ai.extract` → `io.webhook.respond`                               |
 | Complex aggregation                | `flow.loop` + `flow.subworkflow` + `data.template` + `flow.join`                      |
 | Multi-character task orchestration | `action.team.run` drives the agent-team lifecycle                                     |
@@ -77,7 +77,6 @@ flowchart TB
     Workflows[(workflows)]
     Runs[(workflowRuns<br/>includes frozen snapshot)]
     Events[(workflowRunEvents<br/>persistent event log)]
-    Triggers[(workflowTriggers)]
     Versions[(workflowVersions<br/>workflowDeployments<br/>workflowInvocations)]
     Waitpoints[(workflowWaitpoints<br/>workflowWaitEvents)]
   end
@@ -116,7 +115,7 @@ flowchart TB
   classDef ui fill:#312e81,stroke:#818cf8,color:#e0e7ff
   class Cron,Webhook,Mirror,Commands rust
   class Editor,Authority,Orchestrator,Registry,BuiltIns,Bridge,WebhookBridge ts
-  class Workflows,Runs,Events,Triggers,Versions,Waitpoints storage
+  class Workflows,Runs,Events,Versions,Waitpoints storage
   class Canvas,Library,Runs2,Settings ui
 ```
 
@@ -192,10 +191,10 @@ Cross-boundary communication occurs only through Tauri events (`workflow:trigger
 
 | File                                                  | Purpose                                                             |
 | ----------------------------------------------------- | ------------------------------------------------------------------- |
-| `app/workflows/page.tsx`                              | Library list                                                        |
-| `app/workflows/[id]/page.tsx`                         | Full-screen canvas editor                                           |
-| `app/workflows/[id]/runs/page.tsx`                    | Run history list                                                    |
-| `app/workflows/[id]/runs/[runId]/page.tsx`            | Gantt timeline + step inspector                                     |
+| `app/(app)/workflows/page.tsx`                        | Library list                                                        |
+| `app/(app)/workflows/[id]/page.tsx`                   | Full-screen canvas editor                                           |
+| `app/(app)/workflows/[id]/runs/page.tsx`              | Run history list                                                    |
+| `app/(app)/workflows/[id]/runs/[runId]/page.tsx`      | Gantt timeline + step inspector                                     |
 | `components/workflow/runs/run-timeline.tsx`           | Horizontal Gantt rendered from event log via `buildSpans`           |
 | `components/workflow/runs/run-detail.tsx`             | Single-run view + "re-run from this step"                           |
 | `components/settings/workflows/workflows-section.tsx` | 5-tab settings shell: Library / Runs / Templates / Defaults / Audit |
@@ -206,7 +205,7 @@ Cross-boundary communication occurs only through Tauri events (`workflow:trigger
 trigger.*    manual · cron · connector/chat/integration/team/goal/desktop/terminal/pet/workflow events
 action.*     character · agent · goal · team · plan · scheduler · skill · twin · memory
              connector · approval · mobile · MCP · plugin · git · desktop · terminal · pet
-ai.*         prompt · classify · extract · embed · browserModel · council · ensemble
+ai.*         prompt · classify · extract · embed · browserModel
 flow.*       branch · switch · split · join · loop · wait · set · subworkflow · catch/break/continue
 data.*       transform · aggregate · code · template · OCR · eval
 io.*         HTTP · webhook response · typed output · web clone
@@ -255,7 +254,6 @@ Every state transition appends a row to `workflowRunEvents` via `event-log.ts:Ru
 | `workflows`         | `id`        | —                        | Workflow definition (graph + settings + viewport)                                                                     |
 | `workflowRuns`      | `id`        | `[workflowId+startedAt]` | One row per execution; frozen snapshot supports inspection/debug, while formal retries use the immutable execution binding |
 | `workflowRunEvents` | `id`        | `[runId+ts]`             | Per-step event log; replayed in chronological order                                                                   |
-| `workflowTriggers`  | `id`        | `[workflowId+enabled]`   | Registered triggers (cron / webhook / inbound / chat-msg)                                                             |
 | `workflowVersions` | `id` | `[workflowId+sequence]` | Immutable published artifact |
 | `workflowDeployments` | `id` | `[workflowId+environment]` | Production pointer, revision, and active/disabled state |
 | `workflowInvocations` | `id` | deployment / version / status | Formal admission, caller, idempotency, dependency lock, and retry provenance |
@@ -335,7 +333,7 @@ Permission gate: `extension:workflow`. Auditing via `auditPluginPointContracts`.
   <Card
     title="Employee Twin"
     href="./employee-twin"
-    description="Entry point for action.twin.rag / action.twin.ingest"
+    description="Entry point for action.twin.ingest; retrieval.search reads a twin redacted"
   />
   <Card
     title="Plugin System"

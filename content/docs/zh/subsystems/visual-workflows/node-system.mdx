@@ -13,7 +13,7 @@ description: 节点执行器注册表、调色板目录、各 kind 的 Zod 参�
 
 <StatGrid>
 - **153 个节点 kind**，分布于 7 个分类（标准口径）
-- **`kind@typeVersion`** 注册表键；每个内置项的 typeVersion 均为 1
+- **`kind@typeVersion`** 注册表键；每个内置项只有一个 typeVersion（`flow.branch` / `flow.switch` / `flow.loop` / `ai.prompt` / `annotation.group` 为 2，其余为 1）
 - **`"first-wins-cross-plugin"`** 冲突策略，内置项胜出（`registry.ts:77`）
 - **`LOOP_HARD_CAP=100_000`** + **`MAX_SUBWORKFLOW_DEPTH=10`** 安全上限
 </StatGrid>
@@ -99,16 +99,20 @@ flowchart LR
 GitHub Delivery 与 Desktop Automation 现在也在该 registry 中拥有具体 schema，尽管它们的执行器不在 `built-ins.ts`。当前仍保持宽松的只剩 6 个仅由合成器生成的 `pattern.*` 节点；它们的 params 由编排合成器产出，而不是直接在 inspector 中编辑。
 
 ```ts
-// lib/workflow/nodes/params-schemas.ts:283
+// lib/workflow/nodes/params-schemas.ts — flow.loop is a container sub-canvas
 const LoopParams = z.object({
-  mode: z.enum(["forEach", "times", "while"]).optional(),
-  times: numberRange(0).optional(),
-  inputExpression: optionalString,
-  bodyExpression: requiredString("required"),
-  whileCondition: optionalString,
-  maxIterations: numberRange(1, 1_000_000).optional(),
-}).refine(/* while -> whileCondition, forEach -> inputExpression, else times > 0 */, {
-  message: "loopBodyRequired",
+  mode: z.enum(["forEach", "times", "while"]),
+  source: optionalString,
+  times: z.union([numberRange(0), z.string()]).optional(),
+  whileExpression: optionalString,
+  conditionTiming: z.enum(["pre", "post"]).optional(),
+  output: optionalString,
+  iterationConcurrency: numberRange(1, 64).optional(),
+  batchSize: numberRange(1, 100_000).optional(),
+  maxIterations: numberRange(1, 100_000).optional(),
+  onItemError: z.enum(["fail", "continue-with-null", "remove-failed", "break"]).optional(),
+}).refine(/* forEach -> source, while -> whileExpression, else times */, {
+  message: "loopSourceRequired",
   path: ["mode"],
 })
 ```
@@ -150,25 +154,25 @@ const LoopParams = z.object({
 | `trigger.manual` | L85 | 手动入口。 |
 | `trigger.team` | L101 | 透传——**不**启动团队。 |
 | `flow.set` | L113 | 设置静态 / 表达式值。 |
-| `flow.branch` | L139 | 双向真值判定。 |
-| `flow.switch` | L359 | 多分支路由。 |
+| `flow.branch` | `data/flow.ts` | 结构化条件组，路由到固定的 `true` / `false` 句柄。 |
+| `flow.switch` | `data/flow.ts` | 有序的 case，每个是一个条件组；首个命中胜出，否则走 `default`。 |
 | `flow.split` | L383 | 透传；由编排器扇出。 |
 | `flow.join` | L394 | 按 `joinPolicy` 冻结 `ctx.upstream`。 |
-| `flow.loop` | L416 | `forEach` / `times` / `while`；感知 abort（`LOOP_HARD_CAP=100_000` L415）。 |
+| `flow.loop` | `runtime/loop-container.ts` | 容器子画布：对其内部节点执行 `forEach` / `times` / `while`（`LOOP_HARD_CAP=100_000`）。 |
 | `flow.wait` | L534 | 仅 duration；event 模式为 no-op。 |
 | `flow.subworkflow` | L1213 | 递归 `runWorkflow`（`MAX_SUBWORKFLOW_DEPTH=10` L1212）。 |
 
 ```ts
-// lib/workflow/nodes/built-ins.ts:139
+// lib/workflow/nodes/data/flow.ts — flow.branch
 execute: async (ctx) => {
-  const params = ctx.params as { condition?: unknown; truthyLabel?: string; falsyLabel?: string }
-  const truthyLabel = /* ... */ "true"
-  const falsyLabel = /* ... */ "false"
-  if (params.condition === undefined || params.condition === "") {
-    return { output: { decision: falsyLabel }, decision: falsyLabel }
-  }
-  const decision = isTruthy(params.condition) ? truthyLabel : falsyLabel
-  return { output: { decision, evaluated: params.condition }, decision }
+  const params = ctx.params as { conditions?: ResolvedConditionGroup }
+  const group = params.conditions
+  const passed =
+    !!group && Array.isArray(group.conditions) && group.conditions.length > 0
+      ? evaluateConditionGroup(group)
+      : false
+  const decision = passed ? "true" : "false"
+  return { output: { decision, conditionCount: group?.conditions?.length ?? 0 }, decision }
 }
 ```
 
@@ -178,7 +182,7 @@ execute: async (ctx) => {
 | --- | --- | --- |
 | `data.transform` | L170 | `map` / `filter` / `sort` / `flatten` / `reduce`。 |
 | `data.template` | L566 | 字符串模板。 |
-| `data.code` | L582 | `new Function`，`timeoutMs 5000`，失败时不可重试。 |
+| `data.code` | `@2` | 通过 `lib/workflow/nodes/data/code-sandbox/` 在 QuickJS（WebAssembly）中运行代码体：没有 `process`、`require`、定时器、网络和应用存储；绑定和返回值都是 JSON 数据；5 秒后停止；`console` 写入运行日志；失败时不可重试。页面上引擎在 Web Worker 中运行，超时即终止该 Worker，同时最多 2 个 Worker，其余代码体按顺序排队，60 秒内未分到 Worker 即失败；headless Brain 中在调用线程运行，单次长的原生调用可能超出 5 秒。`@1`（在 Host 中 `new Function`）在校验时被拒绝。`data.aggregate` 的自定义归约（以及 `flow.join` 的汇集后归约）在同一引擎的一次运行中折叠全部条目。 |
 | `io.http` | L612 | `fetch(url, { signal: ctx.signal })`；5xx 可重试，4xx 不可。 |
 | `io.webhook.respond` | L1281 | 透传，`deliveryDeferred: true`。 |
 
@@ -201,8 +205,8 @@ execute: async (ctx) => {
 | `action.team.update` | L820 | 变更团队。 |
 | `action.team.run` | L1379 | `runTeamLifecycle`，配实时 Zustand 读写器 + IM 来源传播。 |
 | `action.team.task.dispatch` | L1472 | `retryable: true`（每次重试重新认领一名 teammate）。 |
-| `action.twin.rag` | L1534 | `tryBuildTwinDeps` → embed → `store.searchByEmbedding` → 富化；优雅降级（`degraded: true`，从不抛错）。 |
-| `action.twin.ingest` | L1630 | 摄入 twin 存储。 |
+| `retrieval.search` | `retrieval/index.ts` | `searchSelectedRetrieval`，即检索模块自己的排序检索（[ADR-0115 §12](../../adr/0115-unified-memory-rag-infrastructure)），在节点指定的检索域上进行：运行所属工作区的知识与代码、指定的知识库（每个来源按运行入口和触发者检查权限，读取固定或依赖锁冻结的版本；固定版本的检索失败会让步骤失败）指定的孪生（脱敏），以及长期记忆：个人记忆加上工作区的项目记录，以运行身份按触发绑定授权读取，可再限定到一个角色和若干记忆类型，由记忆自己排序，并把读到的个人内容记在运行上。返回完整命中和一段可直接放进提示词的 `context`；无法作答的检索域列在 `degraded` 里。取代 `knowledge.retrieve`、`action.twin.rag` 和 `action.memory.recall`。 |
+| `action.twin.ingest` | `integrations/index.ts` L232 | 把素材排入 twin ingest 流水线。 |
 | `action.connector.send` | L896 | `enqueueOutbound` source `"workflow"`，幂等键 `${runId}:${stepId}`。 |
 | `action.connector.draft` | L950 | 暂存一条出站草稿。 |
 | `action.mcp.invokeTool` | L1700 | 调用 MCP 工具。 |
@@ -236,13 +240,13 @@ execute: async (ctx) => {
 
 `trigger.desktop.event` 在 runtime 中透传；真正的 UIA 触发由 Rust trigger 桥完成。它的 params schema 仍会把 `kinds` 限定为受支持的 UIA 事件类型。`invokePattern` 的值与 automation `PatternKind` wire value 对齐，例如 `invoke`、`toggle`、`expandCollapse`。
 
-## Terminal 节点（`lib/workflow/nodes/terminal.ts`)
+## Terminal 节点（`lib/terminal/workflow-nodes/dock.ts`)
 
 单一执行器 `action.system.terminal`（L48，`retryable: false`），懒导入 `@/lib/terminal/dock-tool-handler` 的 `runTerminalDockAction`（仅渲染端）。它复用同意门 `requestAgentTrust`（作用域为 `ctx.runId`），等待 OSC 633 `command_end`，无 `tabId` 时 spawn 否则写入，将超时夹在 5-600s，并按 `onFailure`（默认 `"throw"`）判定 `exit 0 -> "success"` 否则 `"failure"` 或抛错。输出：`{ exitCode, output, sessionId, command }`。
 
 ## Twin-injector 辅助（`lib/workflow/nodes/shared/twin-injector.ts`)
 
-`injectTwinContext(input)`（L40）由 `ai.prompt` 风格路径与 connector 出站共享。对于一个角色：若没有 `twinId` 则返回 base；否则 `tryBuildTwinDeps` → 嵌入 prompt + RAG + `applyTwinContext`（4 段式 system prompt）+ 记录到 M6 inject-log 环形缓冲。它**从不抛错**（静默降级），返回 `{ systemPrompt, applied, degradedReason? }`。
+`injectTwinContext(input)`（L41）由 `ai.prompt` 风格路径与 connector 出站共享。对于一个角色：若没有 `twinId` 则返回 base；否则 `tryBuildRetrievalVectorDeps()`（`lib/retrieval/runtime.ts`；未配置嵌入模型 / 向量库时返回 base）→ 嵌入 prompt + RAG + `applyTwinContext`（4 段式 system prompt）+ 记录到 M6 inject-log 环形缓冲。它**从不抛错**（静默降级），返回 `{ systemPrompt, applied, degradedReason? }`。
 
 ## 插件执行器注册路径
 
@@ -264,9 +268,9 @@ flowchart TD
 
 - **`typeVersion` 为精确匹配**——版本号上调却没有对应注册，会变成可恢复的「No executor registered」运行失败。
 - **幂等**：`ctx` / `runStep` 维护逐 run 的输出缓存；存在 pin 时 `honorPinData` 短路（跳过执行器）。
-- **Fail-open**：`ai.prompt` 桩、`ai.embed` hash 回退、`twin.rag` 降级、twin-injector base、`io.webhook.respond` 延迟。
+- **Fail-open**：`ai.prompt` 桩、`ai.embed` hash 回退、`retrieval.search` 的降级检索域、twin-injector base、`io.webhook.respond` 延迟。
 - **Fail-closed / 不可重试**：缺失必填项时 `nonRetryable()`、`data.code`、terminal、subworkflow 深度上限（10）。`io.http` 有显式重试分支；`action.team.task.dispatch` 可重试，故每次重试会重新认领一名 teammate。
-- **已解析参数**：`params` 在 `execute` 之前已经过 `resolveDeep` 展开。`flow.loop` 的 `while` / `forEach` 使用原始表达式字符串，每次迭代以 `$item` / `$loop` 在作用域内重新求值。长执行器尊重 abort。
+- **已解析参数**：`params` 在 `execute` 之前已经过 `resolveDeep` 展开。`flow.loop` 的内部节点在每次迭代中都能访问 `$item` / `$loop`；容器的 `output` 表达式把每次迭代映射为 `items[]` 中的一项。长执行器尊重 abort。
 
 ## 相关页面
 

@@ -36,7 +36,7 @@ git clone https://github.com/cognia-labs/cognia.git && cd cognia/deploy/compose
 cp .env.example .env
 # edit .env: set SHARE_UPLOAD_SECRET (openssl rand -hex 32) and COGNIA_AGENT_BUNDLE_IMAGE
 # to the agent bundle pinned by digest, which this prints:
-#   docker buildx imagetools inspect ghcr.io/maxqian888/cognia-agent-bundle:latest \
+#   docker buildx imagetools inspect ghcr.io/cognia-labs/cognia-agent-bundle:latest \
 #     --format '{{.Name}}@{{.Manifest.Digest}}'
 
 export COMPOSE_FILE=docker-compose.yml:docker-compose.t2.yml:compose.host-updates.yaml
@@ -60,8 +60,9 @@ on that exact build until an update replaces it.
 [Where the host runs work](#where-the-host-runs-work)). The server reaches Docker only
 through Cognia's own proxy, which lets it create and run nothing but its own hardened
 containers. Until `COGNIA_AGENT_BUNDLE_IMAGE` names a digest-pinned bundle, no
-container can start, and work that does not require isolation runs in the server
-process instead.
+runtime environment container can start. Until then an external agent whose project
+does not require isolation runs in a `cognia-runner` container instead, never in the
+server process, and a conversation's Bash, Edit and Write are refused.
 
 ## Mac with the host archive
 
@@ -275,13 +276,19 @@ desktop sends its Update Center channel when it pairs and whenever it changes), 
 the signed release catalog, and when a release is out for it:
 
 1. **Waits until nothing would be cut off**: no run in progress, no background job, no
-   remote worker turn, no change being saved, and nobody administering it.
+   remote worker turn, no change being saved, and nobody administering it. An automatic
+   update also waits while the host's brain is not connected, since nothing could prove
+   the new version; **Update now** still installs, judging the new version on its own.
+   Turning automatic updates off withdraws an automatic update that was waiting.
 2. **Swaps its server and brain together.** The new version is downloaded, checked
    against the signed catalog, unpacked beside the running one, and switched in; the
    service starts it.
 3. **Proves the new version or goes back.** The new version must come up and accept its
-   own brain within ten minutes. If it does not, or it keeps exiting, the host switches
-   back to the version it came from and reports why.
+   own brain within ten minutes; a version that is first ready after that goes back too.
+   If it does not, or it keeps exiting, the host switches back to the version it came
+   from and reports why. Going back counts only once the old version runs and is ready
+   again; until then **Host updates** says the update could not be rolled back, and the
+   host keeps retrying.
 
 Open the host in **Devices** and use **Host updates** to see where it is, what it is
 waiting for and how the last update ended; to change its channel or turn automatic
@@ -292,14 +299,18 @@ the mismatch.
 
 A container cannot replace its own image, so on a Compose host the swap happens beside
 it. The `host-updates` service in `compose.host-updates.yaml` is Cognia's deploy agent in
-standalone host mode: it holds the Docker socket the server never sees and listens on a
-socket only the server shares. When the server finds an update and is idle, it stops
-taking writes and asks. The agent checks the signed catalog and the rollout itself (the
-server only says which version it expects), pulls the new image by digest, pins it as
-`COGNIA_SERVER_IMAGE` in `.env`, and recreates only `cognia-server`. If the new server
-does not become ready within ten minutes, or refuses its brain, the agent pins the old
-digest again and recreates it. See `deploy/compose/README.md` for what the agent may
-touch.
+standalone host mode. It listens on a socket only the server shares, and it never holds
+the Docker socket either: it reaches Docker through a second `cognia-docker-proxy` that
+lets it recreate `cognia-server` and nothing else, from a digest-pinned image, with no
+more privilege, mounts or published ports than the container it replaces. When the server finds an update and is idle, it asks the
+agent to prepare it while it keeps taking writes: the agent checks the signed catalog and
+the rollout itself (the server only says which version it expects), refuses a recreate
+that would change the service's ports, mounts or environment, and pulls the new image by
+digest. Only then does the server stop taking writes, check it is still idle, and ask the
+agent to switch; the agent pins the image as `COGNIA_SERVER_IMAGE` in `.env` and recreates
+only `cognia-server`. If the new server does not become ready within ten minutes, or
+refuses its brain, the agent pins the old digest again and recreates it. See
+`deploy/compose/README.md` for what the agent may touch.
 
 A host installed before self-update has to be updated by hand once. A host started
 outside its OS service, or run from the unpacked archive, says so in **Host updates**;
@@ -308,7 +319,8 @@ running `cognia-server service install` again fixes both. A Compose host started
 
 The host trusts only releases signed by the keys its build ships with
 (`COGNIA_UPDATE_TRUST_ROOT`), and asks the update service at `COGNIA_UPDATE_URL`
-(default `https://update.cognia.cn`).
+(default `https://update.cognia.cn`). On a Compose host, `compose.host-updates.yaml`
+passes both from `.env` to the server and to the agent alike.
 
 ## What unattended runs may do
 
@@ -364,10 +376,12 @@ in the agent sandbox on the host. A project can also opt out: on the project's w
 open the **Environments** tab, then the environment's runtime settings, and turn on
 **Run as host processes on an always-on host**. Other devices ignore that switch.
 
-A host without the sandbox pool (started without `docker-compose.t2.yml`, or with
-`COGNIA_SANDBOX_POOL_ENABLED=false`) has no containers to offer. There a conversation's
-Bash, Edit and Write are refused, and external agents run in the agent sandbox on the
-host. Opt a project out to run its tools as host processes on such a host.
+A host without the sandbox pool has no runtime environment containers to offer, and a
+conversation's Bash, Edit and Write are refused there. Where its external agents run
+depends on how it was started. Without `docker-compose.t2.yml` they run in the agent
+sandbox on the host. With `docker-compose.t2.yml` and `COGNIA_SANDBOX_POOL_ENABLED=false`
+they run in `cognia-runner` containers. Opt a project out to run its tools as host
+processes on such a host.
 
 Containers a conversation no longer uses are removed. Ones a previous run of the server
 left behind are removed when it starts.
@@ -459,3 +473,115 @@ The brain stores its data in SQLite (`<data dir>/serve/durability/<account>/`), 
 crash or power cut loses nothing that was already committed. A host that ran an older
 build is imported from its previous snapshot store on first start; the old store is
 left untouched as a fallback.
+
+## Recover from a crash loop
+
+A plugin that crashes the host, or work that crashes it each time it resumes, must not
+keep the host down (ADR-0260). Every host keeps a **startup policy**: which plugins the
+next start skips, whether it starts in safe boot, and whether interrupted work waits. The
+policy never touches your data. A start that skips plugins still serves every conversation
+and file that was already saved.
+
+### What the host does on its own
+
+On a host run from the archive or with Compose, the server counts a brain start as
+unhealthy when the brain exits with an error, does not connect within 90 seconds, misses
+three heartbeats in a row, or its required runtimes are not up 120 seconds after it
+connected. Then:
+
+1. **Two unhealthy starts within ten minutes** make the next start skip the plugin that was
+   starting when the brain failed. It is skipped once, and on the start after that it is
+   started on its own, so it cannot take other plugins down with it.
+2. **With no plugin to blame**, the next start is **safe boot**: no plugin that is not built
+   in runs, and interrupted work waits (workflow runs that would resume, connector messages
+   that arrived while it was down, bot deliveries, missed scheduled tasks). New work runs.
+3. **A plugin blamed twice within seven days** waits for a decision: it is skipped on every
+   start until someone quarantines or releases it.
+4. **A brain that keeps failing in safe boot too** is parked: the server stops restarting it
+   and keeps answering, so you can still reach it and fix the policy.
+
+The OS service also limits restarts of the server itself: a systemd unit allows five
+restarts in ten minutes (`StartLimitIntervalSec=600`, `StartLimitBurst=5`), and a
+LaunchDaemon or LaunchAgent waits at least ten seconds between them (`ThrottleInterval`).
+
+A [desktop you leave running](#a-desktop-you-leave-running) follows the same plugin rules.
+After two unhealthy starts of one build within ten minutes it opens a **diagnostics screen**
+instead of the app. The screen names the plugins that were starting when Cognia failed and
+offers **Skip user plugins and start**, **Quarantine** and **Start normally**.
+
+### See what the host holds
+
+`/readyz` stays `200` in safe boot, so the host remains reachable while it holds plugins.
+Its `mode` is `normal`, `safe` or `minimal`, and its `recovery` block lists what this start
+holds: `skippedPlugins`, `userPluginsSkipped`, `replaysHeld` and `heldReplays`. A parked
+brain answers `503` with `reason: "brainParked"` and a `parkedReason`. The metric
+`cognia_host_safe_boot{mode,reason_class}` is `1` while a start holds plugins or work.
+
+Paired phones and browsers show the same thing, read-only. The plugin page marks each plugin
+the host holds and says whether the host is in safe boot or its brain is stopped. When the
+host cannot apply a plugin you switch on or off from a paired device (the plugin is held for
+this start, the host does not know it, or no plugin manager runs there yet), the device does
+not show it as done: it reads the host's plugins again and shows them as the host has them.
+Changes to holds are made on the host.
+
+### Fix it on a server
+
+`cognia-server recovery` works whether the server runs or not. With the server stopped it
+writes the policy for the next start. With the server running it also tells the server
+through a socket in the data dir that only the service's account can open. Run it as that
+account, with the same data dir as the service (as for `pair`). On Compose, run it inside
+the container:
+
+```bash
+docker compose exec cognia-server cognia-server recovery status
+```
+
+| Command                          | What it does                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| `status`                         | What the next start holds, every plugin hold, recent changes and the brain now |
+| `quarantine <plugin>`            | Skip a plugin on every start until it is released; confirms a pending one      |
+| `release <plugin>`               | Release a plugin from any hold                                                 |
+| `safe-boot on` / `safe-boot off` | Skip every plugin that is not built in, and hold interrupted work, until off   |
+| `resume-tasks`                   | Let held interrupted work run; a running brain resumes it at once              |
+| `restart-brain`                  | Start the brain again now, also after it was parked                            |
+| `reset`                          | Move a startup policy that cannot be trusted aside                             |
+
+`--expected-revision <n>` refuses a change when the policy moved on since `status` showed
+revision `n`, and `--json` prints JSON. Apart from `resume-tasks`, a change applies at the
+next brain start: run `restart-brain` to apply it now. A typical repair:
+
+```bash
+cognia-server recovery status
+cognia-server recovery quarantine my-plugin
+cognia-server recovery restart-brain
+```
+
+Resuming work that crashed the host runs it again. If it crashes the host again, the host
+returns to safe boot; resume only once the cause is fixed.
+
+### Fix it on a desktop
+
+- The tray's **Restart in Safe Mode** restarts the app with every plugin that is not built in
+  skipped for that one start. It works while the window is stuck.
+- The launch options `--disable-plugins` (every plugin that is not built in) and
+  `--disable-plugin <id>` (one plugin; repeat it for more) skip plugins for that launch only.
+  They are recorded in the policy's history but never saved. On macOS:
+  `open -a Cognia --args --disable-plugin my-plugin`.
+- `cognia recovery` changes the desktop's policy while the app is closed or crash-looping:
+  `status`, `skip <plugin>` or `skip --all` (the next start only), `quarantine`, `release`,
+  `safe-boot on|off`, `resume-tasks` and `reset`. A change made while the app runs applies
+  at its next start.
+- In the app, the plugin page marks each held plugin and offers **Quarantine**, **Release**,
+  or **Release and try the new version** when a newer version than the quarantined one is
+  installed. The banner at the top of the app offers **Leave safe boot** and **Resume
+  automatic tasks**.
+
+### A policy file that cannot be trusted
+
+The policy lives in `startup-policy.json`: on a server in `<data dir>/diagnostics/recovery/`,
+on a desktop in the `Cognia/diagnostics/recovery/` folder of the system's local app data
+(`~/Library/Application Support` on macOS). If it is damaged, owned by another account or
+writable by others, every start skips every plugin that is not built in and holds
+interrupted work, and nothing overwrites the file. `status` says why. `reset` (or **Move the
+policy file aside** in the app) moves it aside, keeping it next to the new one, and the next
+start begins with an empty policy.

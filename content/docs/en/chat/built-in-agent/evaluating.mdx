@@ -41,7 +41,7 @@ Each kind runs on a different base path, so each uses a different **target**.
 | **Mode** | Chat context injector (system prompt + tool whitelist + output format + permission mode) | `lib/agent/modes/built-ins.ts` (`BUILT_IN_AGENT_MODES`) | 11 | `createChatTarget` |
 | **Subagent** | The four `workflow-*` experts the dispatcher self-selects by `description` | `lib/claude/agents/subagents/` | 4 | `createChatTarget` (direct) or inside team/workflow |
 | **External preset** | ACP configs for Codex / Claude Code / Gemini CLI / Cursor CLI | `lib/ai/agent/external/config/presets.ts` | 4 (+custom) | two chat targets, then compare |
-| **Agent team** | Lead + teammates orchestration (task DAG, delegation, budget, HITL) | `lib/ai/agent/team/agent-team-runtime.ts` | templates | `createTeamTarget` |
+| **Agent team** | Lead + teammates orchestration (task DAG, delegation, budget, HITL) | `lib/squads/agent-team-runtime.ts` | templates | `createTeamTarget` |
 
 ### Modes — assert what tools were and weren't used
 
@@ -95,15 +95,15 @@ Teams run through `runTeamLifecycle` (lead plans → workflow synthesis → conc
 
 ## Where it lives
 
-| Concern | File |
-| --- | --- |
-| Engine entry (`runDatasetEval`) | `lib/ai/eval/index.ts` |
-| Targets | `lib/ai/eval/targets/{chat,team,workflow}.ts` |
-| Scorers | `lib/ai/eval/scorers/index.ts` |
-| Compare / gate | `lib/ai/eval/compare.ts`, `gate.ts` |
-| Calibration (TPR/TNR/κ) | `lib/ai/eval/calibration/metrics.ts` |
-| Trace → cases | `lib/ai/eval/import/from-traces.ts` |
-| In-app dashboard | `app/eval/page.tsx`, `components/eval/*` |
-| CI gate | `pnpm test:evals` → `jest lib/ai/eval/ci` |
+| Concern                         | File                                           |
+| ------------------------------- | ---------------------------------------------- |
+| Engine entry (`runDatasetEval`) | `lib/ai/eval/index.ts`                         |
+| Targets                         | `lib/ai/eval/targets/{chat,team,workflow}.ts`  |
+| Scorers                         | `lib/ai/eval/scorers/index.ts`                 |
+| Compare / gate                  | `lib/ai/eval/compare.ts`, `gate.ts`            |
+| Calibration (TPR/TNR/κ)         | `lib/ai/eval/calibration/metrics.ts`           |
+| Trace → cases                   | `lib/ai/eval/import/from-traces.ts`            |
+| In-app dashboard                | `app/(app)/eval/page.tsx`, `components/eval/*` |
+| CI gate                         | `pnpm test:evals` → `jest lib/ai/eval/ci`      |
 
 For the engineer-facing playbook with per-mode and per-subagent checklists, see `docs/superpowers/built-in-agent-eval-runbook.md`.

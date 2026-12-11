@@ -43,10 +43,34 @@ test("packages oversized indexes without losing either locale or any data", (t) 
   assert.deepEqual(readFileSync(join(dir, "api/search-index.json.gz")), compressed)
 })
 
-test("rejects indexes that still exceed the asset limit without removing the original", (t) => {
-  const index = randomBytes(25 * 1024 * 1024 + 1)
+test("splits compressed indexes that exceed the single-asset limit into bounded chunks", (t) => {
+  const index = randomBytes(120 * 1024)
   const dir = fixture(t, index)
-  assert.throws(() => prepareDocsPages(dir), /25 MiB limit/)
+  prepareDocsPages(dir, { maxAssetBytes: 64 * 1024, chunkBytes: 40 * 1024 })
+  assert.equal(existsSync(join(dir, "api/search")), false)
+  assert.equal(existsSync(join(dir, "api/search-index.json.gz")), false)
+  const manifest = JSON.parse(readFileSync(join(dir, "api/search-index.manifest.json"), "utf8"))
+  assert.ok(manifest.parts.length >= 3)
+  const chunks = manifest.parts.map((part) => {
+    const bytes = readFileSync(join(dir, part.slice(1)))
+    assert.ok(bytes.byteLength <= 40 * 1024)
+    return bytes
+  })
+  assert.deepEqual(gunzipSync(Buffer.concat(chunks)), index)
+  prepareDocsPages(dir, { maxAssetBytes: 64 * 1024, chunkBytes: 40 * 1024 })
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(dir, "api/search-index.manifest.json"), "utf8")),
+    manifest
+  )
+})
+
+test("rejects invalid chunk configurations without removing the original", (t) => {
+  const index = Buffer.from("x".repeat(2048))
+  const dir = fixture(t, index)
+  assert.throws(
+    () => prepareDocsPages(dir, { maxAssetBytes: 1024, chunkBytes: 2048 }),
+    /asset limit/
+  )
   assert.deepEqual(readFileSync(join(dir, "api/search")), index)
   assert.equal(existsSync(join(dir, "_worker.js")), false)
 })

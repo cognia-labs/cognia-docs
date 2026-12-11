@@ -53,7 +53,10 @@ memory deletes its history. Clearing forgotten memories also clears their histor
 The live row keeps its id and version counter, so MCP/plugin/device callers and
 compare-and-swap checks are unaffected. `restore-revision` puts an earlier text
 back and keeps the replaced text as the newest revision, so a restore is itself
-undoable.
+undoable. Restoring an archived (forgotten) memory keeps its history the same
+way: the pre-archive life becomes a revision snapshot ending at the archive
+instant, and the restored row is live from the restore on. Historical recall
+therefore returns nothing for an instant inside the archived interval.
 
 ### 2. Historical (`asOf`) recall
 
@@ -62,9 +65,12 @@ undoable.
 searches `loadHistoricalCandidates` filtered by `wasLiveAt` plus the governance
 exclusions the row had then — lexical only (a vector describes today's text),
 no access bump, no rerank. Exposed on `searchMemoriesExternal`, MCP
-`memory_search(asOf)` and plugin `ctx.memory.search({ asOf })`; hits whose text
-was an earlier wording carry `revisionId` / `validFrom` / `validTo` while `id`
-stays the memory's id.
+`memory_search(asOf)`, plugin `ctx.memory.search({ asOf })` and the paired-device
+(Companion) `memory_search` RPC. MCP and Companion accept epoch milliseconds or
+an ISO 8601 timestamp (`lib/memory/api/as-of.ts`). The Companion request schema
+carries the field, and the dispatcher applies the same device memory grants as
+live search. Hits whose text was an earlier wording carry `revisionId` /
+`validFrom` / `validTo` while `id` stays the memory's id.
 
 ### 3. Retention drives forgetting, not ranking
 
@@ -104,7 +110,9 @@ retention below `coldRetentionThreshold` — coldest first, at most 500:
   durable tokens (URLs, paths, filenames, error codes, HTTP codes, inline code,
   constants, identifiers).
 
-Both write through the revision path; nothing is hard-deleted.
+Both write through the revision path; nothing is hard-deleted. The sweep
+re-reads `enabled` and temporary mode when it runs, so a pass queued before
+temporary mode was entered does not rewrite memory (2026-11-09, ADR-0115 §11).
 
 ### 6. Memory lint
 
@@ -121,6 +129,10 @@ review, and suspected contradiction (durable memories with cosine similarity in
 - **Bounded LLM rerank** (`llmRerank`, opt-in): one call per recall over at most
   30 candidates, 4 in flight process-wide, all-or-nothing validation, redacted
   query, candidates framed as untrusted data; any failure keeps the local order.
+  *Replaced 2026-11-26 (ADR-0115 §12):* the memory prompt and the `llmRerank`
+  switch are gone. Recall reranks the same bounded window with the shared
+  retrieval reranker when the retrieval settings turn reranking on; any failure
+  still keeps the local order.
 - The dep builder carries these preferences as `defaults`, so every recall
   surface honours one setting; consolidation's similarity lookup opts out.
 
@@ -152,9 +164,6 @@ routing never costs a non-episode question. `pnpm memory:eval` prints the table.
   (ADR-0103); ai-memory's version solves multi-CLI continuity via a shared server.
 - **Rule-based session summaries, path/kind authority multipliers** — Cognia's
   memories have no page kinds, and its LLM episode distillation is PII-gated.
-- **Companion RPC `asOf`** — the paired-device `memory_search` contract is
-  generated across protocol, OpenAPI, CLI and Rust catalogs; left for a
-  follow-up so that change lands with its own contract review.
 
 ## Consequences
 

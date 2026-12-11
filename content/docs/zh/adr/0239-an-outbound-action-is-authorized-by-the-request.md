@@ -124,7 +124,7 @@ ADR-0070 否决了把 IM 绑定的运行当作 `external-send`：从某个线程
 
 ### 谁要求的
 
-外发 job 记录 `authorizedBy`：receipt id、请求人身份和授予范围。仅凭 job 就能回答“谁授权了这条消息”；之后面向收件人的归属展示（[roadmap](https://github.com/cognia-labs/cognia/blob/93ac2ee9dd6c4bb98e0b8677009a284873b15809/docs/plans/2026-10-24-grok-gap-roadmap.md) 中的邮件 connector）也将读取它。
+外发 job 记录 `authorizedBy`：receipt id、请求人身份和授予范围。仅凭 job 就能回答“谁授权了这条消息”；之后面向收件人的归属展示（[roadmap](https://github.com/cognia-labs/cognia/blob/9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f/docs/plans/2026-10-24-grok-gap-roadmap.md) 中的邮件 connector）也将读取它。
 
 ### 顺带修复
 
@@ -148,13 +148,13 @@ ADR-0070 否决了把 IM 绑定的运行当作 `external-send`：从某个线程
 | 期 | 范围 |
 | --- | --- |
 | 1 | 引擎；外发列表与目标；发起线程、授予、草稿/停泊的判定顺序；指令纪元；屏障及其 receipt 字段与索引；两个咽喉点；`authorizedBy`；digest 响应器；对外发工具隐藏“始终允许”；文档更正 |
-| 2a | GitHub 写入：集成 broker、带凭据的原始请求、Squad 堆叠交付、`gh` 写命令（计划：`docs/plans/2026-10-25-adr-0239-phase-2.md`） |
+| 2a | GitHub 写入：集成 broker、带凭据的原始请求、Squad 堆叠交付、`gh` 写命令（计划：`docs/plans/2026-10-25-adr-0239-github-write-and-browser-submission-authorization.md`） |
 | 2b | 浏览器表单提交，先用 spike 逐个浏览器引擎确定提交信号 |
 | 3 | 经由 `recommendation` 的模型收紧 |
 
 ## 实现（第一期）
 
-第一期分十二个工作包落地（计划：`docs/plans/2026-10-24-adr-0239-phase-1.md`）。引擎默认运行在**影子模式**：每次外发工具调用和 connector 投递都会规划，计划记在 receipt 上（`plan.enforced: false`），但不改变任何发送。用户在“设置 → 安全”中查看执行后会改变什么，再开启执行（`agentPermissions.outboundAuthorization: "enforce"`）。
+第一期分十二个工作包落地（计划：`docs/plans/2026-10-24-adr-0239-outbound-message-authorization.md`）。引擎默认运行在**影子模式**：每次外发工具调用和 connector 投递都会规划，计划记在 receipt 上（`plan.enforced: false`），但不改变任何发送。用户在“设置 → 安全”中查看执行后会改变什么，再开启执行（`agentPermissions.outboundAuthorization: "enforce"`）。
 
 ### 代码位置
 
@@ -173,6 +173,7 @@ ADR-0070 否决了把 IM 绑定的运行当作 `external-send`：从某个线程
 - **无人值守运行在应答权限请求的地方规划**（`run-and-capture.ts` 的 `answerWithOutboundPolicy`），而不是在每个 responder 里。digest turn 的审批：定时触发时像定时任务一样停泊；由卡片点击触发时在该会话里询问；来自外部桥接时当场拒绝。
 - **通知目标不需要名单。** 受治理的通知推送直接写 job；设为主动推送的目标本身就是人的授予（记为 `policy-rule`），仅回复发起方的目标只发审批请求。
 - **`authorizedBy` 尚未包含请求人。** 请求人已用于纪元推断，但还没写到 connector job 上。
+- **排队中的 job 保留它当时的规划方式**（收敛 0b，2026-11-01）。每个 job 存有 `authorizationProvenance`：模式、规划结果、策略版本、receipt id 和原始授权，与它的 receipt 在同一个入队事务中写入。runner 在领取 job 前，对以下几类 job 在强制模式下重新规划：在影子模式下规划且结果不是 allow 或 exempt 的、记录为 unplanned 的、以及既没有 provenance 也没有 `authorizedBy` 的旧 job。不再被允许的 job 转为草稿或进入死信（`authorization` / `authorization_denied`），因此打开强制模式不会把影子模式下只做了报告的投递发出去。改投的副本带着原 job 的 provenance；在强制模式下，未经授权的原 job 的副本会被拒绝，原 job 在下一轮重新规划。
 
 ### 已知缺口
 
@@ -183,7 +184,7 @@ ADR-0070 否决了把 IM 绑定的运行当作 `external-send`：从某个线程
 
 ## 实现（第二期 2a）
 
-第二期 2a（GitHub 写入）分十个工作包落地（计划：`docs/plans/2026-10-25-adr-0239-phase-2.md`）。它有自己的开关，从**影子模式**开始：每次 GitHub 写入都会规划并记录，但不改变任何结果，直到用户在“设置 → 安全”中开启（`agentPermissions.outboundAuthorizationByCategory.github: "enforce"`）。对消息开启执行不会对 GitHub 开启执行。
+第二期 2a（GitHub 写入）分十个工作包落地（计划：`docs/plans/2026-10-25-adr-0239-github-write-and-browser-submission-authorization.md`）。它有自己的开关，从**影子模式**开始：每次 GitHub 写入都会规划并记录，但不改变任何结果，直到用户在“设置 → 安全”中开启（`agentPermissions.outboundAuthorizationByCategory.github: "enforce"`）。对消息开启执行不会对 GitHub 开启执行。
 
 ### 代码位置
 
@@ -213,7 +214,7 @@ ADR-0070 否决了把 IM 绑定的运行当作 `external-send`：从某个线程
 
 ## 实现（第二期 2b）
 
-第二期 2b（浏览器提交）先做一次 spike，再分四个工作包实现（计划：`docs/plans/2026-10-25-adr-0239-phase-2.md`；spike：`docs/research/2026-10-25-browser-submit-signal.md`）。它有自己的开关，从**影子模式**起步：每次提交都会规划并记录，结果不变，直到有人在“设置 → 安全”里开启（`agentPermissions.outboundAuthorizationByCategory.browser: "enforce"`）。
+第二期 2b（浏览器提交）先做一次 spike，再分四个工作包实现（计划：`docs/plans/2026-10-25-adr-0239-github-write-and-browser-submission-authorization.md`；spike：`docs/research/2026-10-25-browser-submit-signal.md`）。它有自己的开关，从**影子模式**起步：每次提交都会规划并记录，结果不变，直到有人在“设置 → 安全”里开启（`agentPermissions.outboundAuthorizationByCategory.browser: "enforce"`）。
 
 ### 代码位置
 

@@ -8,6 +8,8 @@ description: "Gives a delegated task its own run and card. Users can steer or st
 **Status:** Accepted
 **Date:** 2026-08-21
 
+> **Amended by ADR-0252 (2026-11-05).** Every asynchronous child is an `executionRuns` row started by `launchChildRun` and linked by `parentRunId`. A room hand-off, `delegation_accept` and ADR-0247's automatic acceptance mint delegations, not only `/delegate`. Steering goes through one run-control entry with a people-first queue rule. T2 promotion is ADR-0247's.
+
 ## Context
 
 "Delegate this" had no carrier. Every kind in the execution journal names the
@@ -220,7 +222,7 @@ therefore joins the same chain as one driven through the control gate.
 No second execution journal, control gate, approval registry, permission model,
 or outbound queue. This decision extends `executionRuns` / `executionRunEvents` /
 `executionRunBindings` / `executionRunInterrupts`, `executeRunControlCommand`,
-`lib/connectors/hitl/approval-registry.ts`, the governed outbound gateway, and
+`lib/claude/hitl/approval-registry.ts`, the governed outbound gateway, and
 the run-presentation runner. Exactly one Dexie version (**v176**) and it is an
 index-only change with no backfill: rows without a `parentRunId` are absent from
 the index, which is correct — they are roots.

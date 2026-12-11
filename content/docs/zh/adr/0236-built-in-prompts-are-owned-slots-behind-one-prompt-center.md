@@ -8,7 +8,7 @@ description: "新增提示词中心：Cognia 内置的每段面向模型的文�
 **状态：** 已接受
 **日期：** 2026-10-20
 **关联：** ADR-0030、ADR-0090、ADR-0155、ADR-0194、ADR-0198、ADR-0199、ADR-0217、ADR-0237
-**设计：** [内置提示词管理](https://github.com/cognia-labs/cognia/blob/93ac2ee9dd6c4bb98e0b8677009a284873b15809/docs/plans/2026-10-20-built-in-prompt-management.md)（以其第 0 节为准）
+**设计：** [内置提示词管理](https://github.com/cognia-labs/cognia/blob/9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f/docs/plans/2026-10-20-built-in-prompt-management.md)（以其第 0 节为准）
 
 ## 背景
 
@@ -83,6 +83,7 @@ Cognia 发送数以百计面向模型的文本，散落为调用方旁边的常�
 - **`register`：** 把声明变为 `plugin:<pluginId>/<id>` 槽位。
   - 插件只提供措辞与契约：标题、默认值、变量、片段、契约版本、预算。
   - 作用域、生效时机与风险由宿主赋予。宿主拒绝不满足自身契约的默认值。
+  - 声明可以收窄作用域（`scopes: ["account"]`），不能扩大。插件不带会话解析的提示词只声明账户作用域，因为工作区覆盖永远不会生效（2026-11-21 补充）。
 - **`resolve`：** 返回会话所在工作区或账户的用户覆盖，否则返回默认值。插件只能访问自己的命名空间。
 
 其他插件贡献：

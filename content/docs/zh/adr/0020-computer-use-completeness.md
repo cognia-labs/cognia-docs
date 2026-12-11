@@ -186,7 +186,7 @@ lib/db/schema.ts — v32 marker (no migration)
 5. TypeScript SDK在能力合同宣传的路径上搭建的支架：`packages/plugin-sdk/src/api/native-anthropic-tool.ts`和`packages/plugin-sdk/src/context/index.ts`。
 6. `runtime-proof-audit.test.ts`锁`native-anthropic-tool`证明状态=`verified`。
 7. 设置→自动化同意覆盖层+全部五个标签页（总览、权限、白名单、审计、检查器）以及“角色电脑使用”开关和外部桥接`mcp:computer-use`范围描述，均通过新`automation.*`和现有`settings.*`命名空间下的`useTranslations()`完全连接i18n。插件`/cu`斜语命令通过`lib/i18n/plugin-i18n-registry`注册i18n捆绑。
-8. `i18n/messages/en.json` + `zh-CN.json` 对等性恢复。`scripts/i18n-baseline.json` 重新基底——JSX硬编码字符串数量从811降至698（~113字符串闭合）。
+8. `i18n/messages/en.json` + `zh-CN.json` 对等性恢复。`scripts/gates/i18n-baseline.json` 重新基底——JSX硬编码字符串数量从811降至698（~113字符串闭合）。
 9. 能力合同`hostBindings`更新以进行运行时无效审计。
 
 **仍然推迟（Non-Goals，单独记录）**
@@ -324,7 +324,7 @@ Docker/computer-server 连接现在只被视为**远程 GUI** 提供方。它不
 
 **一个跨语言的线格式缺陷。** `ElementRef` 与 `KeyChord` 在 Rust 侧是 newtype struct，serde 会透明渲染成裸 JSON 字符串，TypeScript 却把它们建模成一元组。`desktop.keys()`、`holdKey()`、`Locator.from` 以及事件触发器的 scope 过滤一直在发送后端会拒绝的形状，而 `elementRefValue()` 读一个真实引用只会拿到**第一个字符**。`lib/automation/types.test.ts` 里有两条断言钉的正是错误格式。Rust 侧现在有一个测试断言元组形状**不能**反序列化。
 
-**六处休眠接线接回。** `startAutomationAuditMirror` 零调用点，于是保留策略任务在勤奋清理一张自动化从不写入的表。`classify-risk.ts` 仍以已删除的工具名为键，ADR-0070 的 risk-to-ceremony 升级对 Computer Use 从未触发过。它的回归测试现在直接遍历共享常量，改名不会再让某个工具静默掉出等级。画中画视图在现行工具路径上没有生产者。`ComputerUseCard` 映射到已删除的工具名，解析的还是旧的 `{action, coordinate}` 形状，因此每次调用在聊天里都渲染成一坨原始 JSON。`find_text` / `click_text` 基于既有的 `ocr-click.ts` 重新注册为工具，覆盖元素句柄的盲区（Canvas、游戏、远程桌面、自绘控件），并在表面指引里注明它们捕获的是主显示器而非应用窗口。以及新建了 `app/recorder-controller/page.tsx`，因为 `recorder_window` 打开的是一条不存在的路由，每次录制期间都是一条空白置顶条。
+**六处休眠接线接回。** `startAutomationAuditMirror` 零调用点，于是保留策略任务在勤奋清理一张自动化从不写入的表。`classify-risk.ts` 仍以已删除的工具名为键，ADR-0070 的 risk-to-ceremony 升级对 Computer Use 从未触发过。它的回归测试现在直接遍历共享常量，改名不会再让某个工具静默掉出等级。画中画视图在现行工具路径上没有生产者。`ComputerUseCard` 映射到已删除的工具名，解析的还是旧的 `{action, coordinate}` 形状，因此每次调用在聊天里都渲染成一坨原始 JSON。`find_text` / `click_text` 基于既有的 `ocr-click.ts` 重新注册为工具，覆盖元素句柄的盲区（Canvas、游戏、远程桌面、自绘控件），并在表面指引里注明它们捕获的是主显示器而非应用窗口。以及新建了 `app/(app)/recorder-controller/page.tsx`，因为 `recorder_window` 打开的是一条不存在的路由，每次录制期间都是一条空白置顶条。
 
 本轮不做、仍然开放的部分：Windows 的 app-session 后端（那四个 `AutomationBackend` 方法没有 UIA 覆写，所以 app session 目前只有 macOS）、权限授予入口、macOS 的 `window_op`，以及 macOS/Linux 上的 `DragOpts` 与 `ScrollTarget::Element`。
 

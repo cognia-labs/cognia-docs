@@ -37,7 +37,7 @@ Dedupe is a `Set` keyed by a case-normalized absolute path (Windows-aware), the 
 
 ### Render + load (`render.ts`, `load.ts`)
 
-Files render as labelled `## <relpath>` blocks joined by `\n\n---\n\n`, with `maxFiles` / `maxFileBytes` caps that **warn** rather than silently truncate. `load.ts` orchestrates discover → read → expand → render → agent-discovery behind a per-`(cwd+config)` memo cache (3 s TTL, `clearInstructionCache()`), because `resolveSendOptions` runs every turn and must not re-walk the tree per send. Off-Tauri or disabled → empty.
+Files render as labelled `## <relpath>` blocks joined by `\n\n---\n\n`, with `maxFiles` / `maxFileBytes` caps that **warn** rather than silently truncate. `load.ts` orchestrates discover → read → expand → render → agent-discovery behind a per-`(cwd+config)` memo cache (3 s TTL, `clearInstructionCache()`), because `resolveSendOptions` runs every turn and must not re-walk the tree per send. Disabled → empty. The files are read on the machine the turns run on (`access.ts`, keyed into the memo by origin): this desktop's disk for a local conversation, the bound Host for a remote one (through its workspace roots, and the Host's `fs_global_instruction_*` commands for `~/.cognia`), the Host itself for an always-on Host's own turns; where no machine is reachable (a plain browser), empty.
 
 ### Project subagents (`discover-agents.ts`)
 

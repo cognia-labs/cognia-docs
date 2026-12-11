@@ -31,7 +31,7 @@ description: "提供类似 Task Manager 的性能面板，由 Rust 性能子系�
 
 - 数据层：`lib/perf/backend/{types,commands,format}.ts`;实时hook `hooks/perf/use-perf-stream.ts`（开始→回填→订阅→滚动窗口;暂停时UI冻结而不停止后端）。
 - UI：`components/performance/` — `performance-dashboard.tsx`（四个标签页：概览图表·工艺 ·热点 ·异步运行时）、`perf-graph-card`、`perf-metric-tile`、`perf-overview-tab`、`perf-process-table`、`perf-hotspots-table`、`perf-runtime-tab`、`perf-toolbar`。重新绘制+`useThemeColors`，匹配`components/logging/log-stats-dashboard.tsx`。
-- `app/performance/page.tsx`号线;行会铁路辅助参赛;i18N `performance.*` （EN + zh-CN）。仅桌面：web/mobile渲染一个无效的解释器。
+- `app/(app)/performance/page.tsx`号线;行会铁路辅助参赛;i18N `performance.*` （EN + zh-CN）。仅桌面：web/mobile渲染一个无效的解释器。
 
 ### 明确已拒绝
 
@@ -73,3 +73,28 @@ Capture 是 target database 中的证据，并由账户级配额协调。目标 
 - 诊断页优先展示当前运行时能测量的内容：span 热点，以及 Renderer 耗时（聊天轮次与 React 提交的 User Timing）。
 - 工具栏原来的"重置热点"实际只清空图表历史，现更名为"清空图表"；累计 span 统计的重置改为热点表上需要确认的操作。
 - 删除 Capture 需要确认。状态、停止原因、信任状态与错误码均已翻译。
+
+## 2026-11-23 录制语义与可比较的证据
+
+一次性能与可观测性审计（`docs/evidence/2026-11-23-performance-observability-load-audit.md`，计划见 `docs/plans/2026-11-23-performance-evidence-correction.md`）发现，Capture 会丢失它本该记录的证据。以下规则取代此前的做法。
+
+- **所有延迟共用一份分桶表。** `protocol/perf-histogram-buckets.json` 定义固定的指数边界（相对误差约 5%，范围 1 µs 到 4 小时，最后是一个溢出桶）。热点（`crates/cognia-instrument`）与 Renderer（`lib/perf/histogram.ts`）都读取这份契约。帧中存放桶计数（`distributions`），不再存每秒一个的 p95。分位数从所有区间合并后的直方图读取，不再对 p95 再求 p95；落在溢出桶的分位数显示为"至少"其下界。原来的 2 的幂次分桶在 33.55 秒处截断，20、60、120 秒的样本都显示为 33.55 秒。
+- **录制合并源帧，而不是抽样。** 间隔为 2 秒的 Capture 会把每个间隔内的 1 秒源帧合并：计数求和、峰值保留、直方图合并，帧上记录 `sourceFrameCount`。原来每 n 帧保留一帧，恰好丢掉了包含峰值的帧。数据源把每一帧送达每个租约。序号出现缺口时，先写出已有的部分窗口。
+- **停止时保留已接收的内容。** 停止时先不再接收新帧，写出部分窗口，排空写队列，最后才关闭会话。最后一次写入遇到配额错误时，Capture 记为 `failed`，停止原因为 `quota-exceeded`，不再记为 0 帧的 `ready`。
+- **导出的 Capture 保留分母。** 导出包写入录制窗口和期望的区间数，导入时直接沿用。原来按首尾帧重建窗口，100 个区间收到 10 个会变成 10 个收到 10 个。
+- **环境身份不含构建。** 当运行壳、操作系统及其版本、架构、CPU 型号、核心数和总内存都相同时，两个 Capture 才可比较。应用构建只是标签，不属于身份。已用内存、导航耗时和错误不再改变身份。Renderer 的运行时类型写明所在的壳（`browser`、`tauri-webview`、`capacitor-webview`）。
+- **统一的 CPU 口径。** Node 主机沿用 Rust 采样器的口径：raw CPU 是占单核的比例（8 核机器上两核满载为 200），normalized CPU 是占整机的比例（25）。进程实例由 PID 和启动时间确定，时钟漂移不再产生新的实例。Node 主机不再声明它从未测量过的 system-memory utilization。
+- **聊天轮次按阶段记录。** Renderer collector 会清理已读取的 `workflow-ai:chat:*` measure，并把聊天轮次的每个阶段记成每帧的分布（见 ADR-0127 的 2026-11-23 修订）。重新订阅时只读取游标之后结束的 measure。
+- **Schema 2。** `metricSchemaVersion` 为 2。旧 Capture 的覆盖率显示为未知，不与新 Capture 比较；不做数据迁移。
+
+桌面端 Rust 采样器中"每一帧送达每个租约"的那一半在 `src-tauri` 恢复编译后另行提交，见 4640585481。
+
+## 2026-11-27 测量了但没有事件
+
+用真实浏览器检验上述规则时（台账 V9、X12）发现：一份 13 个区间、其中 6 个有长任务的 Capture，在"最长任务"上只有 6/13 个有效区间。另外 7 个区间其实测量过，只是没有长任务。凡是只在发生事件时才有值的指标都是如此：最长任务，以及资源、交互、操作和聊天阶段的延迟。两份安静、健康的 Capture 在这些指标上永远达不到 90% 覆盖率。
+
+- **"未测量"与"没有事件"分开。** 这类指标在目录中用 `measuredBy` 指明一个观测值：区间只要监听过这类事件就带有它。长任务用长任务计数，资源、交互、操作用各自的计数，聊天阶段用 user-timing 计数。带有该观测值但没有事件的区间是有效区间：计入覆盖率，但不产生样本。没有该观测值的区间才是未测量。
+- **统计只基于样本。** 对分布类指标，样本是一个事件；对按区间取值的指标，样本是一个有值的区间。统计只读样本，没有事件的区间从不当作 0。最长任务是有长任务的区间里最长的那个；长任务出现得多频繁，看长任务计数。
+- **第二道门槛：10 个样本。** 覆盖率本身已不能说明数据足够，所以比较和预算还要求每份 Capture 至少有 10 个样本（`minimum-samples`，与 `minimum-valid-intervals`、`minimum-coverage` 并列）。比较表在事件类指标的有效区间旁边显示样本数。
+
+指标的定义版本不变：`extract` 读取的内容没有变化，变化的只是哪些区间算作已测量。

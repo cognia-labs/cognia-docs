@@ -8,7 +8,7 @@ description: "Adds the Prompt Center: every model-facing text Cognia ships, and 
 **Status:** Accepted
 **Date:** 2026-10-20
 **Related:** ADR-0030, ADR-0090, ADR-0155, ADR-0194, ADR-0198, ADR-0199, ADR-0217, ADR-0237
-**Design:** [Built-in prompt management](https://github.com/cognia-labs/cognia/blob/93ac2ee9dd6c4bb98e0b8677009a284873b15809/docs/plans/2026-10-20-built-in-prompt-management.md) (read through its section 0)
+**Design:** [Built-in prompt management](https://github.com/cognia-labs/cognia/blob/9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f/docs/plans/2026-10-20-built-in-prompt-management.md) (read through its section 0)
 
 ## Context
 
@@ -99,6 +99,9 @@ Python):
     fragments, contract version and budget.
   - The host assigns scope, activation and risk, and refuses a default that
     fails its own contract.
+  - A declaration may narrow the scopes (`scopes: ["account"]`), never widen
+    them. A prompt the plugin resolves without a session declares the account
+    only, since a workspace override would never apply (amended 2026-11-21).
 - `resolve` returns the user's override for the session's workspace or the
   account, else the default. A plugin can only reach its own namespace.
 

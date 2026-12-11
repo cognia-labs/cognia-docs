@@ -38,7 +38,8 @@ description: ADR-0026 的类型化工具层级——经过代码审查、由助�
 | `lib/skills/built-in/registry.ts` | 基于 Map 的注册表 + 共享单例 + 不变量强制 |
 | `lib/skills/built-in/manifest.ts` | 注册表 → MCP 工具定义；按渠道的过滤流水线；能力摘要 |
 | `lib/skills/built-in/dispatcher.ts` | `runBuiltInSkill`——6 道闸门的信任流水线；永不抛出 |
-| `lib/skills/built-in/index.ts` | 公共桶文件；`import "./lark"` 触发所有注册 |
+| `lib/skills/built-in/index.ts` | 公共桶文件；注册内核技能族，并启动加载模块贡献的技能族（`whenBuiltInSkillsRegistered()`） |
+| `lib/skills/built-in/module-skills.ts` | 加载各模块的 `builtinSkills` 贡献及其可用性闸门 |
 | `lib/skills/built-in/lark/` | 跨 6 个家族（family）的 43 个 Lark 技能 + lark-cli 执行/鉴权桥 |
 | `lib/skills/built-in/plugin-conversion/` | 仅桌面可用的整插件确定性转换 inspect/apply 工具 |
 | `lib/plugin/convert/agent-service.ts` | 源快照、过期计划、空目标校验和文件系统写入适配器 |
@@ -62,7 +63,7 @@ export interface BuiltInSkill<Args extends ZodTypeAny = ZodTypeAny> {
   platforms: readonly PlatformKind[] | "any"
   requires?: readonly Capability[]   // channel must declare these (e.g. "rich-card.lark")
   mutation: BuiltInSkillMutation     // "read" | "write" | "destructive"
-  imAccess: BuiltInSkillImAccess     // "always" | "readonly" | "opt-in" | "blocked"
+  imAccess: BuiltInSkillImAccess     // "always" | "opt-in" | "blocked"
   mcpToolName: string                // "lark_calendar_list_events" — verbatim tool name
   inputSchema: Args                  // Zod — runtime validation + JSON-Schema source
   execute: (args: z.infer<Args>, ctx: BuiltInSkillContext) => Promise<unknown>
@@ -79,7 +80,7 @@ export interface BuiltInSkill<Args extends ZodTypeAny = ZodTypeAny> {
 | `mutation`（`types.ts`） | IM 中的 HITL | `imAccess`（`types.ts:54`） | IM 中可见 |
 | --- | --- | --- | --- |
 | `read` | 从不 | `always` | 始终（在白名单许可时） |
-| `write` | 除非 `requireHitlForWrites === false` | `readonly` | 仅当渠道设置了任意白名单时 |
+| `write` | 除非 `requireHitlForWrites === false` | `always` | 始终（在白名单许可时） |
 | `destructive` | 始终 | `opt-in` | 仅当渠道显式列出该 id 时 |
 | — | — | `blocked` | 从不（仅桌面应用内聊天） |
 
@@ -96,15 +97,15 @@ if (skill.mutation !== "read" && !skill.hitlSurface) {
 }
 ```
 
-共享单例在模块作用域创建（`registry.ts:112`）；`registerBuiltInSkill`（`registry.ts:115`）是加载时入口点，`getSharedBuiltInSkillRegistry`（`registry.ts:119`）是读取入口点，而 `__resetSharedBuiltInSkillRegistry`（`registry.ts:124`）是测试辅助函数。导入 `lib/skills/built-in`（`index.ts:45`）会运行 `import "./lark"`，进而扇出到全部六个家族模块并在 `build-options.ts` 遍历注册表之前将其填充完毕。
+共享单例在模块作用域创建（`registry.ts:112`）；`registerBuiltInSkill`（`registry.ts:115`）是加载时入口点，`getSharedBuiltInSkillRegistry`（`registry.ts:119`）是读取入口点，而 `__resetSharedBuiltInSkillRegistry`（`registry.ts:124`）是测试辅助函数。导入 `lib/skills/built-in` 会注册内核技能族并启动加载各模块的 `builtinSkills` 贡献；Lark 技能族属于 connectors（经厂商接缝，`lib/connectors/adapters/lark/builtin-skills.ts`），`build-options.ts` 遍历注册表之前先等待 `whenBuiltInSkillsRegistered()`。
 
 ## 清单构建器
 
 `buildBuiltInSkillManifest`（`manifest.ts:63`）遍历注册表，为每个存活的技能发出一条 `BuiltInSkillManifestEntry`（`manifest.ts:42`），全部命名空间归于合成的插件 id `cognia-builtin-skills`（`manifest.ts:40`）。它应用一条三阶段过滤（`manifest.ts:71-73`）：
 
 1. **平台**（`passPlatformFilter`，`manifest.ts:122`）——非 IM（桌面）会话看到每个技能；IM 会话只看到其 `platforms` 覆盖所绑定平台的技能。
-2. **IM 访问**（`passImAccessFilter`，`manifest.ts:137`）——在 IM 中丢弃 `blocked`，并在 IM 中丢弃 `readonly` /`opt-in`，除非该渠道已策展了一份白名单。
-3. **白名单**（`passAllowedListFilter`，`manifest.ts:159`）——对照 `ConversationOverrideRow.allowedBuiltInSkillIds` 做精确 id 匹配或 `family.*` 通配。
+2. **白名单与 IM 访问**（`channelSkillRefusal`，`channel-allowance.ts`）——在 IM 中，`[]` 屏蔽所有技能，列表放行其列出的 id（精确或 `family.*`），`blocked` 从不出现，`opt-in` 仅在列表点名时出现（继承与 `"all"` 放行所有 `always` 技能，不放行 `opt-in`）。分发器使用同一函数，因此回合看到的就是调用可执行的。
+3. **适配器上限与渠道能力**——适配器的 `builtInSkillCeiling` 与技能的 `requires`。
 
 ```ts
 // lib/skills/built-in/manifest.ts:75 — surviving skills become MCP tool defs
@@ -155,8 +156,8 @@ flowchart TD
 | 1 | 注册表查找 | `dispatcher.ts:64` | `unknown_skill` |
 | 2 | Zod 参数校验 | `dispatcher.ts:83` | `invalid_args` |
 | 3 | PII 闸门（`hasNoLeakingPii`） | `dispatcher.ts:102` | `pii_blocked` |
-| 4 | 渠道白名单（`checkAllowedList`） | `dispatcher.ts:124`，辅助函数 `:263` | `not_allowed_for_channel` / `channel_blocks_all_builtin_skills` |
-| 5 | IM 访问（`checkImAccess`） | `dispatcher.ts:142`，辅助函数 `:295` | `skill_blocked_in_im` / `destructive_opt_in_required` / `readonly_requires_channel_curation` |
+| 4 | 渠道白名单（`channelSkillRefusal`） | `dispatcher.ts`、`channel-allowance.ts` | `not_allowed_for_channel` / `channel_blocks_all_builtin_skills` |
+| 5 | IM 访问（同一判定） | `channel-allowance.ts` | `skill_blocked_in_im` / `destructive_opt_in_required` |
 | 6 | 变更路由（`computeHitlRequired`） | `dispatcher.ts:162`，辅助函数 `:338` | → 执行或 `pending_hitl` |
 
 对于桌面应用内（非 IM）会话，闸门 4 和 5 是空操作（`dispatcher.ts:123`）——内置技能在桌面聊天中始终暴露，因为用户已经在盯着它。PII 闸门复用了 `packages/redact/src/index.ts` 中的 `hasNoLeakingPii`（`dispatcher.ts:36`），即保护 Twin、Goal 和连接器自动模式的同一条红线。
@@ -245,7 +246,7 @@ sequenceDiagram
 `execLarkCli`（`exec-lark-cli.ts:101`）通过 `execFile` 派生用户已安装的 `lark-cli`——**没有 shell 插值**。`argsToFlags`（`_helpers.ts:17`）把 camelCase 的 Zod 参数形态映射为 kebab-case 的 `--flag value` argv（对数组重复该标志）。身份标志被前置（`exec-lark-cli.ts:132`），而 `--yes` 仅在调用方标记该调用已确认时才追加（`exec-lark-cli.ts:135`）。
 
 ```ts
-// lib/skills/built-in/lark/exec-lark-cli.ts:142 — direct execFile, env-injected auth
+// lib/auth-providers/feishu/cli/exec-lark-cli.ts:142 — direct execFile, env-injected auth
 const result = await execFileAsync(binary, argv, {
   env: { ...process.env, ...auth.env },     // OAuth creds, ephemeral
   timeout: timeoutMs,                        // clamped to 5-min max
@@ -261,7 +262,7 @@ const result = await execFileAsync(binary, argv, {
 `resolveLarkAuth`（`auth-bridge.ts:86`）从已有的 Lark 连接器适配器中取出凭据，而不是强制进行第二次 `lark-cli auth login`。它挑选一个适配器（显式 id → 首个已启用 → 任意一个以便给出精确错误，`auth-bridge.ts:177`），从密钥环经 `connectorsKeyringGet`（`auth-bridge.ts:188`）读取应用密钥和用户令牌，优先采用窄作用域的用户令牌（`auth-bridge.ts:128`），并回退到经 `getTenantAccessToken`（`auth-bridge.ts:148`）获取的租户（机器人）令牌。它**永不抛出**——六个精确的错误原因（`auth-bridge.ts:58-64`）让技能能渲染一条精准的引导横幅。
 
 ```ts
-// lib/skills/built-in/lark/auth-bridge.ts:135 — env overlay passed to execFile
+// lib/auth-providers/feishu/cli/auth-bridge.ts:135 — env overlay passed to execFile
 env: {
   LARK_APP_ID: appId,
   LARK_APP_SECRET: appSecret,                 // ephemeral env, never written to disk

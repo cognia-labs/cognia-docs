@@ -25,6 +25,8 @@ Phase 1 在 `master` 上以未提交形式落地了约 80 个文件，覆盖完�
 
 之后：渲染端通过已有的 `pluginTools` 通道向 sidecar 上报 4 个合成的 `terminal_dock_*` 工具（`lib/plugin/bridge/sidecar-tools-bridge.ts:buildTerminalDockManifestEntries`）。sidecar 现有的 `plugin-tools.mjs` 代理用与第三方插件工具完全一致的 `plugin_tool_exec` → `plugin_tool_response` 来回桥接。渲染端 `lib/claude/plugin-tool-ipc.ts:handlePluginToolExec` 识别 `terminal_dock_` 前缀并派发到 `lib/terminal/dock-tool-handler.ts:runTerminalDockAction`，该 helper 经过 `requestAgentTrust` 和 `runInDockTab`，与聊天侧的 "Run in dock" 保持一致的同意 + tab 闸。
 
+修订（2026-11-08，ADR-0250 §14）：这四个工具现在是 terminal 模块的工具贡献。`lib/terminal/module.ts` 声明它们，`lib/terminal/agent-tools.ts` 提供它们（同一开关，另外关闭插件工具的代理和无头宿主的 scratch 工作区会话不提供），并经 `runTerminalDockAction` 执行。schema 移到 `lib/terminal/dock-tool-schemas.ts`；`buildTerminalDockManifestEntries` 和 `plugin-tool-ipc.ts` 里的 `terminal_dock_` 分支已删除，条目以 `cognia-terminal-builtin` 传递。
+
 通过复用 `pluginTools` 协议，方案净减 2 个新文件（`terminal-dock-bridge.mjs`、`terminal-dock-ipc.ts`）。每次调用都过三道闸：
 
 1. **Manifest** — `buildPluginToolsManifest({ exposeDockToAgents })` 在开关关闭时根本不上报合成条目，sidecar 也就不会注册。
@@ -82,7 +84,7 @@ ADR-0021 的 signaling 栈（`src-tauri/src/companion_api/signaling/{mod,client,
 
 ### D7 — 工作流节点 `action.system.terminal`
 
-新增 node kind（`types/workflow/visual.ts` union + `WORKFLOW_NODE_KINDS` 数组），executor 在 `lib/workflow/nodes/terminal.ts`。输入：`command`、可选 `args` / `cwd` / `shell` / `projectId` / `tabId` / `timeoutSec` / `onFailure`（`"throw" | "branch"`）。输出：`{ exitCode, output, sessionId }`，并附带 `decision`（exit 0 ⇒ `"success"`，否则 `"failure"`），供 `flow.branch` 路由。
+新增 node kind（`types/workflow/visual.ts` union + `WORKFLOW_NODE_KINDS` 数组），executor 在 `lib/workflow/nodes/terminal.ts`（现为 `lib/terminal/workflow-nodes/dock.ts`，terminal 模块的 `workflowNodes` 贡献）。输入：`command`、可选 `args` / `cwd` / `shell` / `projectId` / `tabId` / `timeoutSec` / `onFailure`（`"throw" | "branch"`）。输出：`{ exitCode, output, sessionId }`，并附带 `decision`（exit 0 ⇒ `"success"`，否则 `"failure"`），供 `flow.branch` 路由。
 
 executor 委托给 `runTerminalDockAction`，使同意 + tab + 超时解析与聊天 affordance、agent MCP 路径完全一致。仅渲染端执行——工作流在 Next.js 进程中跑；若 V2 server 侧工作流执行将来落地，需为同意 broker 做 Tauri command 桥（本波不在范围内）。
 
@@ -132,7 +134,7 @@ github-delivery 的 manifest 加上 `terminal:spawn` + `terminal:write`，整条
 
 每文件配套测试（CLAUDE.md 第 #3 条规则，新代码 ≥90% 行/分支/函数）：
 
-- `lib/plugin/bridge/terminal-dock-schemas.test.ts`（10 用例）
+- `lib/terminal/dock-tool-schemas.test.ts`（由 `lib/plugin/bridge/terminal-dock-schemas.test.ts` 移来）
 - `lib/plugin/bridge/sidecar-tools-bridge.test.ts`（13 用例 —— 扩展）
 - `lib/terminal/dock-tool-handler.test.ts`（17 用例，覆盖 4 个 action + 闸门 + 同意 + 超时）
 - `lib/claude/plugin-tool-ipc.test.ts`（扩展，新增 terminal-dock fallback 用例）
@@ -141,7 +143,7 @@ github-delivery 的 manifest 加上 `terminal:spawn` + `terminal:write`，整条
 - `lib/terminal/transport-ws.test.ts`（重写 —— 20 用例，含 7 个 Wave 2 重连场景）
 - `lib/terminal/pick-transport.test.ts`（扩展 chain）
 - `components/mobile/mobile-terminal-screen.test.tsx`（11 用例，含 3 个 overlay 对齐）
-- `lib/workflow/nodes/terminal.test.ts`（10 用例）
+- `lib/terminal/workflow-nodes/dock.test.ts`（由 `lib/workflow/nodes/terminal.test.ts` 移来）
 - `sidecar/builtin-tools/__tests__/terminal-repl-tool.test.mjs`（15 个 Node-test 用例 —— node-pty stub）
 - `lib/plugin/security/permission-guard.test.ts`（扩展 `terminal:write` dangerous 分级）
 - `plugins/first-party-manifests.test.ts`（覆盖 github-delivery manifest 扩展）
@@ -155,8 +157,8 @@ github-delivery 的 manifest 加上 `terminal:spawn` + `terminal:write`，整条
 
 - `lib/terminal/base-session.ts`
 - `lib/terminal/dock-tool-handler.ts`
-- `lib/plugin/bridge/terminal-dock-schemas.ts`
-- `lib/workflow/nodes/terminal.ts`
+- `lib/terminal/dock-tool-schemas.ts`（由 `lib/plugin/bridge/terminal-dock-schemas.ts` 移来）
+- `lib/terminal/workflow-nodes/dock.ts`（由 `lib/workflow/nodes/terminal.ts` 移来）
 - `sidecar/builtin-tools/terminal-repl-tool.mjs`（替换被删的 `terminal-dock-tool.mjs`）
 - `src-tauri/src/terminal/replay.rs`
 - `src-tauri/resources/terminal/shell-integration.fish`

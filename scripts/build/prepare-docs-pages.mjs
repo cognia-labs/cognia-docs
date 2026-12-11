@@ -1,24 +1,63 @@
-import { existsSync, readFileSync, writeFileSync, unlinkSync } from "node:fs"
+import { existsSync, readFileSync, writeFileSync, unlinkSync, readdirSync } from "node:fs"
 import { resolve, join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { gzipSync } from "node:zlib"
 
-const MAX_ASSET_BYTES = 25 * 1024 * 1024
+export const MAX_ASSET_BYTES = 25 * 1024 * 1024
+export const DEFAULT_CHUNK_BYTES = 20 * 1024 * 1024
 
-export function prepareDocsPages(outputDir) {
-  const indexPath = join(outputDir, "api/search")
-  const compressedPath = join(outputDir, "api/search-index.json.gz")
-  if (!existsSync(indexPath) && existsSync(compressedPath)) return
+function removeExistingCompressedAssets(apiDir) {
+  for (const name of readdirSync(apiDir)) {
+    if (
+      name === "search-index.json.gz" ||
+      name === "search-index.manifest.json" ||
+      name.startsWith("search-index.json.gz.")
+    ) {
+      unlinkSync(join(apiDir, name))
+    }
+  }
+}
 
-  const index = readFileSync(indexPath)
-  if (index.byteLength <= MAX_ASSET_BYTES) return
+export function prepareDocsPages(
+  outputDir,
+  { maxAssetBytes = MAX_ASSET_BYTES, chunkBytes = DEFAULT_CHUNK_BYTES } = {}
+) {
+  const apiDir = join(outputDir, "api")
+  const indexPath = join(apiDir, "search")
+  const compressedPath = join(apiDir, "search-index.json.gz")
+  const manifestPath = join(apiDir, "search-index.manifest.json")
+  if (!existsSync(indexPath) && (existsSync(compressedPath) || existsSync(manifestPath))) return
 
-  const compressed = gzipSync(index, { level: 9 })
-  if (compressed.byteLength > MAX_ASSET_BYTES) {
-    throw new Error("The compressed docs search index exceeds the Cloudflare Pages 25 MiB limit")
+  if (chunkBytes <= 0 || chunkBytes > maxAssetBytes) {
+    throw new Error("Chunk size must be positive and within the Cloudflare Pages asset limit")
   }
 
-  writeFileSync(compressedPath, compressed)
+  const index = readFileSync(indexPath)
+  if (index.byteLength <= maxAssetBytes) return
+
+  const compressed = gzipSync(index, { level: 9 })
+  removeExistingCompressedAssets(apiDir)
+
+  if (compressed.byteLength <= maxAssetBytes) {
+    writeFileSync(compressedPath, compressed)
+  } else {
+    const parts = []
+    for (
+      let offset = 0, partIndex = 0;
+      offset < compressed.byteLength;
+      offset += chunkBytes, partIndex++
+    ) {
+      const slice = compressed.subarray(
+        offset,
+        Math.min(offset + chunkBytes, compressed.byteLength)
+      )
+      const name = `search-index.json.gz.${partIndex}`
+      writeFileSync(join(apiDir, name), slice)
+      parts.push(`/api/${name}`)
+    }
+    writeFileSync(manifestPath, JSON.stringify({ version: 1, parts }) + "\n")
+  }
+
   writeFileSync(
     join(outputDir, "_worker.js"),
     readFileSync(new URL("./docs-search-worker.mjs", import.meta.url))
@@ -29,7 +68,10 @@ export function prepareDocsPages(outputDir) {
   )
   unlinkSync(indexPath)
   console.log(
-    `Prepared complete docs search index: ${index.byteLength} → ${compressed.byteLength} bytes`
+    `Prepared complete docs search index: ${index.byteLength} → ${compressed.byteLength} bytes` +
+      (compressed.byteLength > maxAssetBytes
+        ? ` (${Math.ceil(compressed.byteLength / chunkBytes)} parts)`
+        : "")
   )
 }
 

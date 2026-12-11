@@ -31,7 +31,7 @@ what is not per-agent (character packs, knowledge bases) and an entry card that 
 Every entry point that opened agent management is retargeted and its old code removed: File → New
 agent (`new-agent` menu id, Rust menu and command parity included) opens `/agents?new=1`, ⌘K
 `manage-agents` opens `/agents`, the goal tracker opens its agent in edit mode, the Me row on a
-phone opens `/agents`, and `app/me/characters` is deleted. Every "watch this agent task" link (the
+phone opens `/agents`, and `app/(app)/me/characters` is deleted. Every "watch this agent task" link (the
 issue tracker's federated agent-task rows, the workspace's "Agents working" list) opens the task's
 own agent on its board (`agentTaskBoardHref`) instead of the Settings section that no longer has one. The `"character"` kind leaves
 `pendingCreateRequest`. The rail gains an `agents` entry with its surface contract, go-menu section
@@ -65,6 +65,14 @@ product and spread little information over mostly empty pages. The console uses 
   whole body under the masthead. Issues cannot replace it: the tracker only federates tasks that
   belong to a workspace, and read-only, while the board is where a task is run, paused, reviewed
   and commented on.
+  **2026-11-05:** the board renders on the shared `components/board/kanban-board.tsx`, with the
+  drag overlay, keyboard moves and the insertion indicator. Its rules are `AGENT_TASK_MOVE_RULES`
+  (`lib/agent-tasks/state-machine.ts`) on the shared engine `lib/board/move-guard.ts`. Every move
+  a person makes, whether a drag, a verdict button or a paired phone's `agent_task_move`, goes through
+  `applyAgentTaskMove` (`lib/agent-tasks/runtime.ts`). That keeps the Scheduler in step: `paused`
+  pauses the scheduled task, `cancelled` deletes it, and `paused → pending` resumes it. Before
+  this, a drag wrote the status alone. Dropping a card on a sibling reorders the column
+  (`reorderAgentTasks`).
 
 Activity is derived, never stored: sessions by `characterId`, agent tasks by `agentId`, issues by
 assignee, spend from `sessionUsage`, live state from the chat store's run status.

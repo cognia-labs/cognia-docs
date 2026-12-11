@@ -9,6 +9,8 @@ description: "Unifies character-team rooms, shared sessions and IM groups as one
 **Date:** 2026-09-10
 **Related:** ADR-0140 (AgentTeam to Squad), ADR-0149 (identity plane and collaboration), ADR-0131 (cross-shell inbox relay), ADR-0136 (cross-device placement), ADR-0059 (headless brain), ADR-0169 (run control), ADR-0175 (the RPC face)
 
+> **Amended by ADR-0252 (2026-11-05).** Batches 4 and 5 are completed as ADR-0252 §6 states: IM groups bind `characterTeamId` and `squadId`, plain IM group replies run through `RoomRunner`, and shared rooms are detected rather than flagged. Room members lose the `team_*` tools and hand work to a Squad through a proposal a person confirms. The runner checks `isLocallyOrchestratedRoom`.
+
 ## Context
 
 The repository has four things called "group chat", and they do not know about
@@ -68,7 +70,7 @@ where its membership is kept:
 | -------- | --------------------------------------- | ---------------------------- | --------------------------------------- |
 | `team`   | `kind === "team"` and `teamId`          | `Team.members`               | the host that holds the run             |
 | `shared` | `collaboration` present                 | `collabChatMemberships`      | the collab server (a lease, batch 5)    |
-| `im`     | `platformBinding` present               | none until `chat.members.read` | the connector runtime on the host     |
+| `im`     | `platformBinding`, not a direct chat     | `chat.members.read` roster   | the connector runtime on the host       |
 
 `roomKindOf(session)` is the single classifier (`lib/chat/room/kind.ts`). A
 direct chat is `null`. Squad runs are not rooms.
@@ -360,3 +362,114 @@ before a member started and could never reach one that was already replying.
 The `shared` kind now streams: members watch a shared run's reply as it is
 written, through never-stored live frames over `cognia.chat.v2`, instead of
 waiting for the 1 s stored corrections. Nothing in "Later" changes.
+
+## Implementation update (2026-11-08, batch 4, ADR-0252 P7)
+
+- **A direct chat is not a room.** The platform binding records its scope
+  (`PlatformBinding.scopeKind`, stamped from the inbound channel), and
+  `roomKindOf` answers `null` for a `private` one. A binding written before
+  the field falls back to its delivery target's scope, then to the reference;
+  an unknown scope stays a room. The Inbox groups by chat kind (groups,
+  direct). IM and shared rooms start with memory off.
+- **The member list comes from the platform.** `readRoomMembers` is an
+  optional adapter method paired with the existing `chat.members.read`
+  capability, answering `full` or `partial` (a count and the admins, or a
+  list cut at the caller's limit). `lib/connectors/room-roster.ts` reads it
+  when an inbound group message finds the roster older than 6 h, never on
+  the reply path, at most once per 30 min after an attempt, 500 members at
+  most, and keeps it on the conversation's override row, which already
+  syncs to paired devices. The projection matches a listed member to a
+  speaker by the platform's user id (a speaker's own id is the local
+  identity row), the chip counts the whole room for a `partial` roster and
+  says the list is incomplete, and fixed role tokens are shown in the
+  reader's language.
+- **One reply-mode knob for an IM room.** Batch 3 had two: the session's
+  `roomSettings.replyMode` and the conversation's `inboundActivationPolicy`,
+  and admission applied the stricter, so the Inbox could say "every message"
+  while the room said "asleep". An IM room's reply mode is now its
+  conversation's policy and nothing else. The policy gains `off` (offered
+  per conversation only; across a bot it would repeat `direct_only`), which
+  answers nobody, a mention included. `lib/connectors/room-reply-mode.ts` is
+  the one translation: `asleep` writes `off`, `mention_only` writes
+  `mention_each`, and `auto` keeps a finer policy that is already auto for
+  the conversation's scope, follows the adapter when the adapter's is, and
+  otherwise writes `always`. `mention_activates` only opens follow-ups in a
+  thread, so in a plain group it reads as mention-only. Admission no longer
+  reads the session, and the help card reads the conversation's policy, so
+  an asleep room does not promise a reply to an `@`. Team rooms keep
+  `roomSettings.replyMode` for their router, and shared rooms keep it for
+  their own batch. Nothing had to move: the team panel was the only writer
+  of `roomSettings.replyMode`, and a team room's value still routes its
+  members.
+- **Room settings for every room.** The section moved to
+  `room-settings-section.tsx` and shows a control only where something reads
+  it: a team room keeps all five, an IM room shows its reply mode and the
+  memory switch, a shared room its reply mode, instructions and the
+  memory switch. The dock's room slot and
+  the phone's sheet open it for IM and shared rooms.
+- **A group bound to a character team answers as a room.** A conversation
+  override names the team (`characterTeamId`); in a group, channel or thread
+  it outranks a bound Squad and workflow, and a one-to-one chat keeps its
+  single character. `lib/connectors/room/im-room-turn.ts` decides who speaks
+  with the functions `RoomRunner` uses (`routeTurn`, the sticky and smart
+  primary, `planAutoRound` with its message guard, supervisor dispatch then
+  synthesis) as a pure cursor. Each step runs through the connector's own
+  reply path (run card, approvals in the group, drafts, streaming,
+  delivery) under a fresh `imRoomMemberSessionId` sub-session; its prompt
+  carries the room instructions and the team transcript, each line gated for
+  injection and PII. The reply is stored as the member's own row
+  (`senderId` and `senderKind` as columns, stamped after the room's newest
+  row). One `room.turn` audit row records the steps and how the turn ended.
+- **A member can have a bot of its own.** `memberBotAdapterIds` maps a member
+  to a sibling bot of the same platform in the same chat. Its reply leaves
+  through that bot by the respond-via reroute, with the same fallback to the
+  room's bot, and goes unsigned when the bot voices that member alone
+  (`lib/connectors/room/persona-voices.ts`). A voice bot runs no turns of its
+  own in that chat (`inbound.persona_voice_held`), and under the `respond`
+  sibling policy its post of our own reply, coming back, is matched to the
+  outbound job that carried it and is not answered
+  (`inbound.respond_via_echo`); under `ignore` it is history only anyway. The
+  Inbox conversation settings edit the mapping.
+
+## Implementation update (2026-11-08, batch 5, ADR-0252 P7)
+
+- **An IM member hands work to a Squad, confirmed in the group.** While its
+  step is open a member is offered `room_handoff_to_squad`; the
+  conversation's Squad stands in when it names none. The proposal is a tool
+  part on its reply row and the group gets a Confirm/Decline card (one
+  button per Squad when none is named); a press decides through the
+  `room-squad-handoff` port as the person who pressed. Where replies wait
+  for sign-off, `auto` waits too. The Squad's result comes back through an
+  IM delivery lane (`lib/connectors/room/im-room-delivery-lane.ts`) as an
+  automated room turn on the conversation's own queue, addressed to the
+  proposer; the bus refuses one a transport delivers and resumes one only
+  from its own durable job.
+- **Shared rooms are detected, not flagged.** `NEXT_PUBLIC_SHARED_CHAT_ENABLED`
+  is gone. `lib/collab/shared-chat-availability.ts` probes the collab
+  server's `/health` per account (5 min, 30 s for a transient reason) and
+  every entry point stays visible and inert with the reason when it is
+  unavailable.
+- **A shared room's reply mode and instructions are the server's.** The
+  collab server holds `reply_mode` (default `mention_only`),
+  `room_instructions` and their own revision; owners and maintainers change
+  them. Being addressed is Request AI; `auto` is requested by the author's
+  client after a send that steered nothing; `asleep` refuses a request at
+  enqueue and writes a `room.silence` audit verdict for every silenced human
+  turn and request. The room's instructions reach every shared run.
+- **Catching up.** A reader coming back to several unread messages is offered
+  one summary whose points cite the messages they come from
+  (`lib/collab/shared-room-catch-up.ts`): local, per reader, one model call
+  through the redaction and PII gate, citations checked against the ids in
+  the prompt.
+
+### Where this differs from ADR-0252 §6
+
+An IM room is not run by `RoomRunner`: the connector runtime runs it, because
+delivery, acceptance drafts, recovery anchors and the run card live on the
+connector's reply path. A plain group therefore keeps its single voice (with
+the room's instructions), members answer one after another with live steer
+off, a member's row keeps its text and hand-off parts only, and
+`isLocallyOrchestratedRoom` is unchanged. The evidence and the residual
+risks are in `docs/evidence/2026-11-05-multi-agent-convergence.md` (D45–D54,
+X31–X37).
+

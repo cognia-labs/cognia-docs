@@ -225,3 +225,53 @@ The feature is behind a local flag, off by default, until Phase 5 passes its smo
 - **The Host holding a sealed tunnel credential** to repair its own forward. Rejected for now: it puts a long-lived account token on the remote machine for a convenience the desktop already provides.
 - **Remote download of the archive.** Rejected: a second trust anchor, and it requires the remote to reach the update service.
 - **Embedding `vscode.dev`.** Useful for manual editing, but it gives Cognia no Host, so it is independent of this record.
+
+## 2026-11-29 amendment — Host Installer un-gated, non-Relay pairing fallback, and `services/devtunnel-helper`
+
+- **Host Installer enabled by default (`D1.5`)**: `lib/host-installer/feature-flag.ts`
+  defaults to enabled (opt-out via `NEXT_PUBLIC_COGNIA_HOST_INSTALLER=0|false|off`).
+- **Non-Relay pairing fallback (`D1.5`)**: When a Host reports
+  `relay_unavailable`, desktop pairing supports direct LAN URL redemption and an
+  ephemeral `ssh -L` loopback forward (`HostedSshExec::start_ephemeral_loopback_forward`,
+  `PairFallback` in `crates/cognia-host-installer/src/desktop.rs`, and fallback
+  controls in `HostInstallFlow`).
+- **Dev Tunnels helper & route publishing (`D1.5`)**: Implemented the closed
+  stdio NDJSON helper `services/devtunnel-helper` (with stdin-only token passing
+  and Rust client `crates/cognia-host-installer/src/devtunnel.rs`) plus
+  `host.admin` RPCs `companion_tunnel_route_{get,set,clear}` persisting
+  validated `published_url` (`*.devtunnels.ms` / `*.trycloudflare.com`) in
+  `tunnel-ingress.json` and reporting it via `companion_endpoints.tunnelBaseUrl`.
+
+## 2026-12-04 amendment — durable pairing routes, exact-version repair, and bound readiness
+
+- **No pairing through the installer's own connection (`D1.5`)**: the
+  ephemeral `ssh -L` loopback fallback is removed. A device paired through it
+  registered `127.0.0.1:<port>` on the desktop, which stops answering once
+  the installer closes, and nothing could rebuild the route. When the Host
+  has no relay, pairing finishes only over a route that outlives the
+  installer: a user-confirmed LAN or Dev Tunnels HTTPS URL. `PairFallback` in
+  `crates/cognia-host-installer/src/desktop.rs` has `relay` and `direct_url`
+  only, and `HostedSshExec` opens no ad-hoc forward.
+- **A repair keeps the installed version (§3)**: `Repair` reinstalls the
+  version `<data dir>/install/current` names, looked up in the client's
+  channel and then the others, and refuses (`version_unpublished`) when no
+  catalog lists it. Only when nothing on the machine names a version does it
+  take the newest on the channel, and the consent copy says so. Moving a Host
+  to another version is its own update, with the trial and rollback that come
+  with it.
+- **Inspection reads the installed service (§3)**: the user service
+  definition (`~/.config/systemd/user/cognia-server.service`,
+  `~/Library/LaunchAgents/com.cognia.server.plist`) is read back with
+  `cognia_host_service::parse_definition`. Its `COGNIA_DATA_DIR` is the data
+  dir the inspection plans for, and a repair passes its port, public URL,
+  mDNS choice and account to `service install`. A definition or a `current`
+  link is an install even when the binary is gone, so such a machine is
+  offered `Repair` only, never `Fresh`. An unreadable definition, or one that
+  names the root, the home or a relative path as its data dir, stops the
+  inspection.
+- **Readiness is the data dir's own server (§3)**: `serve` writes
+  `<data dir>/run/serve.json` (boot id, pid, port, version) once it listens,
+  and `/readyz` reports the same boot id. `service status` probes the
+  recorded port and counts an answer only when its boot id matches; the
+  installer waits for that server at the installed version. `pair` and the
+  admin commands also default to the recorded port.

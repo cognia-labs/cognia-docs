@@ -1,11 +1,11 @@
 ---
 title: ADR-0058 — Desktop Pet Subsystem
-description: "Backfills the architecture record for the pet subsystem (components/pet/, lib/pet/, hooks/pet/, stores/pet/, types/pet/, src-tauri/src/pet_window/) against its actual, current shape — a three-window-role model (main/overlay/popup), a Dexie-vs-Zustand state split, a subsystem-agnostic event bus, and a three-skin (SVG/Live2D/sprite-v2) renderer — none of which is recorded anywhere else. Also records this wave's additions: unified drag/throw physics between the browser widget and the Tauri overlay, an opt-in ambient Twin-awareness signal, a global hotkey + persisted custom-shortcut fix, macOS window-climbing, tray quick actions/mood display, and Codex-compatible sprite-pet imports. Amended 2026-09-25 (D9–D11): the pet is desktop-shell only end to end, a summon switches it on through one owner, radar reports reach it with an Open Insights action, and ⌘K and bindable shortcuts reach it. Amended 2026-10-04 (D12–D13): the overlay and popup are correct across DPI, monitors, focus and the window lifecycle, pet settings writes are serialized across windows, only one pet shows at a time, and the plugin pet API is complete, permission-gated and honest about what it granted."
+description: "Backfills the architecture record for the pet subsystem (components/pet/, lib/pet/, hooks/pet/, stores/pet/, types/pet/, src-tauri/src/pet_window/) against its actual, current shape — a three-window-role model (main/overlay/popup), a Dexie-vs-Zustand state split, a subsystem-agnostic event bus, and a three-skin (SVG/Live2D/sprite-v2) renderer — none of which is recorded anywhere else. Also records this wave's additions: unified drag/throw physics between the browser widget and the Tauri overlay, an opt-in ambient Twin-awareness signal, a global hotkey + persisted custom-shortcut fix, macOS window-climbing, tray quick actions/mood display, and Codex-compatible sprite-pet imports. Amended 2026-09-25 (D9–D11): the pet is desktop-shell only end to end, a summon switches it on through one owner, radar reports reach it with an Open Insights action, and ⌘K and bindable shortcuts reach it. Amended 2026-10-04 (D12–D13): the overlay and popup are correct across DPI, monitors, focus and the window lifecycle, pet settings writes are serialized across windows, only one pet shows at a time, and the plugin pet API is complete, permission-gated and honest about what it granted. Amended 2026-11-06 (D16): there is no /pet page; the console is the Settings → Pet section, a list-and-detail pane with Appearance & settings as a rail item."
 ---
 
 # ADR-0058 — Desktop Pet Subsystem
 
-**Status**: Accepted (2026-07-01); amended 2026-09-25 (D9–D11), 2026-10-04 (D12–D13)
+**Status**: Accepted (2026-07-01); amended 2026-09-25 (D9–D11), 2026-10-04 (D12–D13), 2026-11-06 (D16)
 **Authors**: Max Qian + Claude
 **Supersedes**: `docs/superpowers/specs/2026-06-02-pet-system-design.md`, `docs/superpowers/specs/2026-06-05-pet-llm-deepening-design.md`
 
@@ -93,6 +93,12 @@ Wiring this up surfaced a pre-existing gap: custom (non-built-in) shortcut bindi
 The external `$hatch-pet` workflow produces a fixed v2 contract (`pet.json` plus a PNG/WebP `1536×2288` atlas). Cognia does not execute that filesystem-oriented skill inside the browser. On Tauri, the appearance settings instead seed a main-chat Codex task draft containing the user's concept and the `$hatch-pet` instruction; the user reviews and sends it, then imports the completed files through the same settings panel. Web and mobile do not host the pet at all (D9), so neither the import panel nor the agent-task launcher appears there.
 
 The import boundary treats generated files as untrusted: it requires contract version 2, a filesystem-safe stable id, matching path/MIME, the exact atlas dimensions, unique ids, bounded metadata, and a 25 MiB image cap before decoding. Validated blobs and manifest metadata live in the additive Dexie v119 `petSpritePacks` table; `PetSettings.activeSpritePackId` stores only the selected id. A reactive lookup is contained within `sprite-v2-skin.tsx`, so every existing renderer surface gains the skin without duplicating persistence logic. Cognia maps its richer state vocabulary onto the contract's idle/run/wave/jump/failed/waiting/running/review rows and honors pause/reduced-motion preferences. Missing or deleted packs degrade to the built-in SVG skin.
+
+*Amended 2026-12-04 (pet audit F36):* the boundary also accepts Codex v1 pets: nine state rows, a
+`1536×1872` atlas, `spriteVersionNumber` 1 or absent (as `hatch-pet` writes it). The version decides the
+row count and must match the atlas size. A bare `1536×1872` sheet without `pet.json`, the form ChatGPT
+exports, imports as a v1 pet named after its file. A v1 pack has no look rows, so it does not follow the
+pointer.
 
 ### D7 — One governed rendering boundary per WebView
 
@@ -243,6 +249,237 @@ remained, and "hide the desktop pet" had three different effects.
   deleted.
 
 No `PetSettings`, `PetProfile`, Dexie or wire-shape change.
+
+### D16 — The console is Settings → Pet (2026-11-06)
+
+D15 gave the console its own route, `/pet`, and left Settings → Pet as a
+pointer to the page's Appearance & settings sub-page. That meant two homes for
+one thing: a rail entry, a Go-menu row, a native menu item, a ⌘K page and a
+settings section, with a link from one to the other. ADR-0250 M2 then moved
+the pet's navigation and settings section into its module manifest, which made
+the duplication explicit.
+
+**Decision**:
+
+- There is no `/pet` page and no redirect. The whole console is the Settings →
+  Pet section (`components/settings/pet/pet-section.tsx`, `layout: "fill"`),
+  and on a phone the `/me/pet` sub-page, which embeds the same section. The
+  pet manifest declares no `nav` entry; the rail, Go menu, native menu
+  (`go-pet`), ⌘K navigation and full-viewport route list carry no pet row.
+- The section has the shape of every list-and-detail settings section (AI
+  Connections, Terminal, Memory): `SettingsMasterDetail` with the console's
+  rail (`PetConsoleNav`) on the left and a detail card on the right, headed by
+  the pet's identity (avatar, editable name, level · stage · coins, the
+  desktop toggle or, remotely, its status chip). The rail's "Your pet" group
+  lists Home, Chat, Shop, Collection, Activity and, while something fills
+  `pet.console.tab`, Extensions; its "Setup" group holds Appearance & settings,
+  now a rail item rather than a sub-page with a back button. Below 440px the
+  rail becomes the frame's sheet.
+- Links name the place in the section's own params: `petTab` (any console
+  destination, legacy ids included) and `petView=appearance`.
+  `petConsoleHref(tab, { phone })` builds `/settings?section=pet…` or
+  `/me/pet…` and is still the one way to write such a link (popup, bubbles,
+  `pet_show`, title bar, ⌘K action, glance, the "pet is off" notification).
+- Off the desktop the section is reachable while the paired host advertises
+  `pet_get`: `ModuleSettingsSection.hostOperation` (validated by the module
+  gate) makes `settingsSectionBlockReason` answer `capability` otherwise, and
+  the Me row uses the same `hostAdvertisesOperation` check. The desktop-only
+  places keep their "Desktop" badge on the rail (ADR-0219).
+- The radar stays in the console's Extensions place through the
+  `pet.console.tab` module slot (ADR-0250 §14).
+
+No `PetSettings`, `PetProfile`, Dexie or wire-shape change.
+
+### D17 — A care pause holds needs, the unwell timer and the streak (2026-12-04)
+
+Needs decayed over all wall-clock time, including days the app was closed: a
+full pet emptied its energy in about 25 hours, turned unwell after six hours
+low, and lost its daily streak on the first missed day. A person who goes away
+came back to a sick pet and a reset streak (pet audit F10/F39).
+
+**Decision**:
+
+- A person can pause care until a chosen time, at most 90 days ahead, from the
+  care block of Appearance & settings (presets 1 day, 3 days, 1 week, 2 weeks,
+  or through a picked date), and end it early there or from the console Home's
+  notice. Care resumes on its own when the pause ends.
+- While a pause covers time, needs do not decay, that time does not count
+  toward the unwell sustain, the pet never turns unwell, and every local
+  calendar day the pause touches is excused from the daily streak (the streak
+  survives the break and grows by the day care resumes alone). Care actions
+  during a pause still work normally.
+- The pause is recorded as windows on the profile row (`carePauses`), a
+  host-side field outside the plugin contract (`types/pet/host-profile.ts`), so
+  every reader computes the same values without a timer: `applyDecay`,
+  `deriveCareState` and `advanceStreak` subtract the covered span
+  (`lib/pet/care/pause.ts`), and `computePetView` / `applyPetEvent` pass the
+  profile's windows. Writes (`lib/pet/care/set-care-pause.ts`) are one
+  serialized, scope-fenced transaction that first settles needs and care to
+  now under the existing windows, then records the new set pruned to the
+  windows a reader can still need (needs, the unwell timer, the streak's last
+  day).
+- A paired device receives the windows with the mirrored profile and shows the
+  pause read-only: no `pet_*` RPC carries pause writes, so `care.pause` is
+  desktop-only in the console capability table and the notice shows a
+  "Desktop" badge instead of its Resume button (CLAUDE.md rule 7).
+
+No Dexie table or version, no plugin contract or wire command change.
+
+### D18 — Focus quiets the pet for a timed stretch (2026-12-04)
+
+Bubbles, voice, sound effects, notifications, motion and click-through each had
+their own switch, so quieting the pet for an hour of work meant flipping several
+settings and remembering to flip them back (pet audit F9/F38).
+
+**Decision**:
+
+- One timed switch, focus, lasting 30 minutes to 4 hours from the presets in a
+  Focus block of Appearance & settings (at most 12 hours), or one hour from the
+  quick menu or the `pet.toggle-focus` command (bindable in Settings →
+  Shortcuts, listed in the tray and ⌘K). It ends on its own; the same places end
+  it early.
+- While focusing:
+  - no ambient bubble shows: template reactions, proactive speech, Attention
+    Radar teasers and the agent's `pet_say` (which refuses with
+    `pet_focusing`) all stay silent;
+  - starting focus takes down whatever ambient bubble is up;
+  - a bubble for a run waiting on the person (an approval or an input,
+    `source: "attention"`, `kind: "waiting"`) still shows, because it blocks
+    work;
+  - a reply to something the person says still shows, without a voice, and a
+    reply already in flight when focus starts stays silent too;
+  - no sound effect plays;
+  - the desktop pet does not wander, follow the cursor or run idle motion;
+  - the controller enqueues no flourish for events from elsewhere, so only
+    what the person does to the pet (a drag, a tap's reaction, a care action)
+    animates;
+  - the "became unwell" notification waits for focus to end, and is dropped
+    then if the pet has already recovered;
+  - scheduled-task reminders stay real and still fire.
+- Focus is one field on the profile row, `focusUntil`, a host-side field beside
+  `carePauses` (`types/pet/host-profile.ts`). Every window reads it from its own
+  profile copy (the bridged projection in the overlay and popup) through
+  `usePetFocus`, which re-renders once at the end time, so nothing writes the
+  profile for focus to lift. Writes (`lib/pet/focus/set-focus.ts`) are one
+  serialized, scope-fenced transaction with a monotonic stamp. The popup asks
+  the main window over the bridge (`focus` message), the only window that
+  writes the profile.
+- Focus is a desktop setting, like the rest of Appearance & settings; the
+  console offers no focus action, so the console capability table needs no
+  entry.
+
+No Dexie table or version, no plugin contract or wire command change.
+
+### D19 — The quick menu lists what is going on, each row one click from its place (2026-12-04)
+
+Work events reached the pet one bubble at a time, and a bubble lasts seconds:
+there was no place that kept showing what was running, waiting on the person,
+finished unread or failed, nor a way to jump to each (pet audit F6/F35).
+
+**Decision**:
+
+- The quick menu shows a compact task list between the care panel and the
+  window actions: up to six rows, then "N more". Order: waiting (a run blocked
+  on the person: a chat approval, a team gate, a fleet wait, a durable run
+  interrupt), failed (a conversation whose last turn failed), done (a
+  conversation with unread replies the badges count), running (a turn in
+  flight); newest first within a state. A conversation appears once, in its
+  most pressing state.
+- Finished and failed rows stay until handled. A finished one leaves when it is
+  read (opening it clears its unread pointer, which survives a restart). A
+  failed one leaves when it is retried, or when the person opens it while it
+  shows the failure; that turn is remembered by its run counter, so the next
+  failure in the same conversation lists again. A failure is in-memory chat
+  state, so it does not survive a restart; its unread reply, if any, does.
+- Each row opens its own place in the main window: the conversation (in its
+  workspace), `/agent-runs?run=`, `/squads?id=` or `/agent-runs?fleet=`. A row
+  is routed exactly, never resolved against the live attention set the way a
+  bubble is (F34), so a click never lands on some other pending item.
+- The main window builds the list (`lib/pet/tasks/`), because the live
+  conversation states and the attention projection exist only in its memory:
+  a publisher reads the chat store's per-session slices, the attention store
+  and the unread read, keeps one Dexie live read of the titles they name, and
+  writes `taskList` to the pet store only when it changed. The bridge mirrors
+  it (`tasks`) and carries a row's place back (`open-task`); both are
+  schema-checked, bounded, and carry ids, never URLs.
+
+No Dexie table or version, no plugin contract or wire command change.
+
+### D20 — The stream backup carries the pet's appearance files (2026-12-04)
+
+A device change lost the pet's look: the backup carried Live2D model rows and
+skin settings, but not the model files, Sprite atlases or Media Packs they
+point at, so the restored pet fell back to the built-in skin with nothing
+saying why (pet audit F8/F37).
+
+**Decision**:
+
+- The stream backup (full backup, scheduled backups) carries every Live2D model
+  file (`petModelFiles`), Sprite atlas (`petSpritePacks`) and Media Pack
+  (`petMediaPacks`). Each asset is one descriptor row in the `petAssets`
+  section, followed by its bytes as content-hashed base64 chunks in the
+  `petAssetChunks` binary section, the chunk shape session assets use.
+  Descriptors follow `petModels`. Each asset carries all of its own bytes
+  (identical frames within one Media Pack once), so a streaming restore holds
+  at most one asset (128 MiB at most) in memory; two assets sharing a file
+  repeat it, and the restore's collector skips the repeat.
+- The v3 package (share links, mobile, sync) carries no pet bytes: they are
+  Blobs, which JSON turns into `{}`.
+- The kernel's backup code never imports the pet. It asks the
+  `pet-assets-backup` port (`types/modules/ports/pet-assets-backup.ts`), which
+  the `pet` module provides (`lib/pet/backup/`). With no provider, a backup
+  carries no pet files and a restore reports none.
+- A restore checks every file's size and SHA-256, validates each asset the way
+  an import does (safe paths, the model, atlas and Media Pack limits, the
+  Media Pack manifest), and writes it under the restore's merge strategy like
+  every pet table. Pet files are written outside the main restore transaction,
+  because hashing cannot run inside an IndexedDB transaction: the streaming
+  restore writes each asset as soon as its bytes are in, the package restore
+  after its transaction commits. Once the model rows have landed, Live2D files
+  whose model did not land are removed.
+- A bad or missing asset never fails a restore. The receipt lists every
+  appearance asset the pet references on this device but lacks (a Live2D model
+  with no files, or a model or pack that the skin setting or a character
+  binding selects but is not installed), with the reason (`not-in-backup`,
+  `bytes-incomplete`, `invalid`), and links to Settings → Pet → Appearance to
+  import it again. A backup from before this decision, or a v3 package,
+  restores with that list.
+- An older build refuses a backup carrying `petAssets` as an unsupported
+  section, as with every section added to the stream.
+
+No Dexie table or version, no plugin contract or wire command change.
+
+### D21 — A hatched pet imports from its conversation in one click (2026-12-04)
+
+"Create with an agent" seeds a chat with the `$hatch-pet` task (D6), and the
+agent ends by reporting where it kept `pet.json` and the sprite sheet. The
+person then had to go back to Pet appearance and pick those two files by hand
+(pet audit F12/F37).
+
+**Decision**:
+
+- The conversation the launcher opened offers the import itself: once the
+  agent is idle and its last reply names a `pet.json` and a
+  `spritesheet.webp`/`.png` in one directory, a card above the composer
+  shows the directory and an "Import to pet" button. The pet module fills
+  `chat.footer` (its UI manifest's `slots`); the chat pane passes the
+  conversation as `context.sessionId`.
+- Only a conversation the launcher opened makes the offer. The launcher
+  records it per device (`lib/pet/hatch/hatch-sessions.ts`, `localStorage`,
+  the 20 most recent, for 30 days): the launcher and the pet are
+  desktop-only, and without the record the manual import still works. A
+  session's `programmaticCreator` is not used, because it would demote the
+  person's own chat out of the `local-session` lane.
+- The click reads exactly those two files through the root-confined workspace
+  read (`fs_read_workspace_file_base64`, the reported directory as the root
+  and each file name inside it), installs them through the importer the
+  appearance settings use (`lib/pet/sprite-v2/install.ts`), and makes the
+  pack the pet's look. A failure says why (unreadable on this device, as
+  when the agent ran on another machine, or the importer's reason) and links
+  to Pet appearance. Files this conversation already imported show as
+  installed; a later reply naming other files offers again.
+
+No Dexie table or version, no plugin contract or wire command change.
 
 ## Consequences
 

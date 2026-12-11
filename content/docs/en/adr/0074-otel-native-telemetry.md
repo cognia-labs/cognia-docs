@@ -134,3 +134,28 @@ versions, and fingerprints.
   and secret boundary used by the rest of this decision.
 - Span events for product analytics: they pollute latency waterfalls; OTel Logs
   match instantaneous events more closely.
+
+## Amendment — 2026-11-23: configured by message, separate metrics endpoint
+
+- **The sidecar is configured by message, not by environment.** The Host sends
+  one process-level `{ type: "telemetry", revision, config }` line on the
+  sidecar's stdin when it spawns it and again whenever the configuration
+  changes (generic OTLP, PostHog, the account's Langfuse destination,
+  credentials included); the sidecar answers `telemetry_applied`. `NodeSDK`
+  starts once and swaps its destinations behind one span processor, discarding
+  what the old destinations still held, so a settings change never restarts
+  the sidecar or interrupts a turn. The child inherits no `OTEL_*`, Langfuse or
+  PostHog variable (`crates/cognia-sidecar/src/supervisor.rs`,
+  `sidecar/src/platform/telemetry/`).
+- **Native export runs on the Host runtime.** The OpenTelemetry SDK's batch and
+  periodic workers export from their own threads, where the stock async
+  reqwest client had no Tokio reactor and every export failed. The native
+  exporter now hands each request to the Host runtime through a client built
+  from the live proxy policy, and a switch or disable discards what it still
+  held.
+- **Metrics have their own endpoint.** `metricsEndpoint` is configured next to
+  the traces endpoint (or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`, falling back to
+  the base endpoint plus `/v1/metrics`); it is never rewritten from the trace
+  URL. Desktop release builds still leave `otel-export` off:
+  `telemetry_native_export_status` reports `built: false` and the settings card
+  shows the field as not built.

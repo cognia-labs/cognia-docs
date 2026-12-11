@@ -50,9 +50,14 @@ description: Phase 3a of account sync — chats, messages, characters, skills, m
 
 Every field of every synced row type is classified `sync` or `local` in `tables.ts`, typed
 against the row type, so a new field fails the typecheck until someone decides. Settings travel
-as one virtual row per key. Two switches under **What syncs** turn content and shared settings
-off. A class that is off neither sends nor applies. Turning it back on seeds it again and pulls
-from the start of the log.
+as one virtual row per key. A key whose value is an object of independent preferences merges by
+property (`SETTINGS_MERGED_BY_PROPERTY`, so far `profile`): each changed property travels on its own,
+so a name changed on one device and a bio edited on another at the same time both stay. Two
+switches under **What syncs** turn content and shared settings
+off. A class that is off neither sends nor applies, but its writes are still captured with their
+own clocks and wait in the outbox. Turning it back on sends them, seeds rows that have no clock
+yet and pulls from the start of the log, so where both sides changed the same key the newer
+change wins on every device.
 
 ## How a change travels
 
@@ -79,12 +84,16 @@ are kept with their clocks and sent back untouched on its next write.
 ## Joining with data already on the device
 
 When a device enrolls, it seeds on its own if either side is empty. Its rows get clocks from
-their own `updatedAt` or `createdAt` and go into the outbox. When both sides hold data, the
-account page asks once:
+their own `updatedAt` or `createdAt` and go into the outbox. A shared setting counts as data only
+when it differs from its default: every save writes the whole row, defaults included, so a device
+whose row holds only defaults seeds nothing and takes the account's settings. A seed that is
+interrupted stays owed in the capture row and runs again on the next start. When both sides hold
+data, the account page asks once:
 
 - **Merge** keeps both, and the newer change wins per field.
 - **Use the account's data** removes this device's synced rows (built-ins stay), then downloads
-  the account's.
+  the account's. Shared settings keep their values until the account's arrive, which replace
+  them where the account has them.
 
 Either way an encrypted backup is saved first and listed in backup history; if it fails or is
 canceled, nothing changes.
@@ -103,7 +112,7 @@ connected to it shows a hint with the command.
 
 ```bash
 export COGNIA_ACCOUNT_SYNC=1            # here and for `cognia-agent serve`
-cognia-agent logto login                # the official account
+cognia-agent logto login                # the official account, for the default local account
 cognia-agent account-sync status        # what to run next
 cognia-agent account-sync join          # or `setup` on the first device, `recover` with the key
 ```
@@ -113,9 +122,11 @@ are `approve`, `deny`, `devices`, `revoke`, `rotate`, `recovery-key` and `data`.
 
 - **Keys** live in `~/.cognia/account-sync/`, one 0600 file per secret in a 0700 directory. The
   commands and the brain share them.
-- **Sign-in** is the CLI's Logto session (`~/.cognia/logto.json`), refreshed as needed. Only a
-  session of the official issuer counts, and a sign-in as someone else stops this space's
-  tokens.
+- **Sign-in** belongs to a local account (`--account`, else `COGNIA_LOCAL_ACCOUNT_ID`, else
+  `local_acct_a`), the same one `serve` opens: `~/.cognia/accounts/<id>/logto.json`, refreshed
+  as needed. The account binds to the person who signs in first; `logto login` refuses anyone
+  else unless `--rebind` hands the account over. Only the official issuer's person counts, and
+  the brain keeps acting for the person it started with until it restarts.
 - **The brain** checks every 20 s. Once the host is enrolled, it runs the same engine on its own
   database, keeps the socket open and logs where it stands.
 - **Merge or replace** has no window to ask in, so the brain waits and logs the command. Answer

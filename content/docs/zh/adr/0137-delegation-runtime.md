@@ -7,6 +7,8 @@ description: "交付出去的任务拥有独立的 run 和卡片。运行可以�
 
 **状态：** 已接受**日期：** 2026-08-21
 
+> **由 ADR-0252 修订（2026-11-05）。** 每个异步子任务都是由 `launchChildRun` 启动、用 `parentRunId` 关联的 `executionRuns` 行。房间转交、`delegation_accept` 和 ADR-0247 的自动受理都会铸委派，不只是 `/delegate`。steer 经由同一个 run-control 入口，遵循人优先的队列规则。T2 升级属于 ADR-0247。
+
 ## 背景
 
 "把这件事交出去"没有载体。执行日志里的每一个 kind 命名的都是**正在执行的引擎**—— `agent-turn`、`team`、`workflow`、`plan`、`goal`、`scheduled` —— 而它们都活不过一次尝试。一次失败的委派就只是一次失败的轮次：没有任何东西持有那份承诺，于是这份工作无法作为一个整体回报，无法交给人，也无法在不假装"已终结的 run 没有终结"的前提下重试。
@@ -100,7 +102,7 @@ workflow 重试的父子链接由桥从新 run 已经持久化的 `lineage.retry
 
 ## 复用的所有权
 
-没有第二套执行日志、控制门、审批 registry、权限模型或出站队列。本决定扩展的是 `executionRuns` / `executionRunEvents` / `executionRunBindings` /`executionRunInterrupts`、`executeRunControlCommand`、`lib/connectors/hitl/approval-registry.ts`、受治理的出站网关，以及 run 呈现 runner。只需要一个 Dexie 版本（**v176**），且是纯索引变更、无回填：没有 `parentRunId` 的行不出现在索引里，这正是对的 —— 它们是根。
+没有第二套执行日志、控制门、审批 registry、权限模型或出站队列。本决定扩展的是 `executionRuns` / `executionRunEvents` / `executionRunBindings` /`executionRunInterrupts`、`executeRunControlCommand`、`lib/claude/hitl/approval-registry.ts`、受治理的出站网关，以及 run 呈现 runner。只需要一个 Dexie 版本（**v176**），且是纯索引变更、无回填：没有 `parentRunId` 的行不出现在索引里，这正是对的 —— 它们是根。
 
 ## 兼容与回滚
 

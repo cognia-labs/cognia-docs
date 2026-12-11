@@ -21,7 +21,10 @@ export default createJestConfig({
   ...(process.env.DOCS_CI_REPORTS === "true" ? { reporters: ["default", "jest-junit"] } : {}),
   clearMocks: true,
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
-  moduleNameMapper: { "^@/(.*)$": "<rootDir>/$1" },
+  moduleNameMapper: {
+    "^@/(.*)$": "<rootDir>/$1",
+    "^collections/(.*)$": "<rootDir>/.source/$1",
+  },
   testMatch: ["<rootDir>/{app,components,hooks,lib,content}/**/*.test.{ts,tsx}"],
   testPathIgnorePatterns: ["/node_modules/", "/.next/", "/out/", "/.cache/"],
   cacheDirectory: "<rootDir>/.cache/jest",

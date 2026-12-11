@@ -28,7 +28,7 @@ description: "自定义智能体（Character 行）从设置迁到顶层 /agents
 （角色包、知识库），以及一张链接到 `/agents` 的入口卡片。所有打开智能体管理的入口都改为指向新页面，
 旧代码随之删除：文件 → 新建智能体（菜单 id `new-agent`，包括 Rust 菜单与命令的一致性）打开
 `/agents?new=1`；⌘K `manage-agents` 打开 `/agents`；目标追踪器以编辑模式打开它的智能体；
-手机上「我」页面的条目打开 `/agents`；`app/me/characters` 被删除。所有「查看这个智能体任务」的链接
+手机上「我」页面的条目打开 `/agents`；`app/(app)/me/characters` 被删除。所有「查看这个智能体任务」的链接
 （议题追踪器中聚合的智能体任务行、工作区的「正在工作的智能体」列表）都改为打开该任务所属智能体的看板
 （`agentTaskBoardHref`），不再指向已经没有看板的设置分区。`"character"` 类型从
 `pendingCreateRequest` 中移除。导航栏新增 `agents` 入口，并补齐界面契约、前往菜单分区和全视口路由。
@@ -52,6 +52,11 @@ description: "自定义智能体（Character 行）从设置迁到顶层 /agents
   区块链接到 `/issues?assignee=agent:<id>`，这是新增的深链接，会把议题控制台筛选到该智能体。
 - **任务看板是独立模式，不再内嵌。** `?mode=tasks` 让八列看板占满标题栏下方的整个区域。议题页无法替代它：
   追踪器只聚合属于某个工作区的任务，而且是只读的；看板才是运行、暂停、审阅和评论任务的地方。
+  **2026-11-05：** 看板改用共享的 `components/board/kanban-board.tsx`，带拖拽浮层、键盘移动和插入指示。规则是
+  `AGENT_TASK_MOVE_RULES`（`lib/agent-tasks/state-machine.ts`），由共享引擎 `lib/board/move-guard.ts` 求值。人发起的每次移动（拖放、
+  审阅按钮、已配对手机的 `agent_task_move`）都经 `applyAgentTaskMove`（`lib/agent-tasks/runtime.ts`），与调度器保持一致：`paused`
+  暂停调度任务，`cancelled` 删除它，`paused → pending` 恢复它；此前拖放只写状态。把卡片拖到同列另一张卡上即重排该列
+  （`reorderAgentTasks`）。
 
 动态由数据推导，从不单独存储：会话按 `characterId`，智能体任务按 `agentId`，议题按负责人，
 费用来自 `sessionUsage`，实时状态来自聊天存储中的运行状态。

@@ -33,7 +33,7 @@ An audit of the chat rendering path, the message-customization surface, and the 
 Frame batching lives in the per-subscriber send loops of `companion_api/ws.rs` and `companion_api/signaling/dispatch.rs`, **not** in `EventBus` (the in-process A2A consumer keeps per-frame semantics). Rules:
 
 - Window: **50 ms**, fixed. An idle subscriber's first frame is sent immediately (first-token latency unchanged); subsequent frames accumulate for the window. (Decided at 33 ms during the grill; raised to 50 ms during implementation because 33 ms yields ~31 sends/s at 100 tok/s, −69 %, and cannot meet the §5 −80 % bar — 50 ms gives ≤ 20 sends/s in steady state.)
-- Only **consecutive frames of the same channel** are batched. A channel change, a control frame (`stream_ready`, `resync_required`, `ping`), or the window expiring flushes.
+- Consecutive frames are batched **across channels**, in bus order (`seq` strictly increasing). A control frame (`stream_ready`, `resync_required`, `ping`), the frame or byte cap, or the window expiring flushes. (Amended 2026-11-16: the original rule batched only same-channel runs, but the sidecar sends each token twice, raw on `claude://message` and as its canonical envelope on `agent://message`, for different consumers, so every alternation flushed and a streamed reply went out one frame per send. Every client already routed each inner frame by its own channel; the envelope's `channel` / `event` is the first frame's.)
 - Replay bursts are batched too.
 - Envelope — WS: `{ "type": "event_batch", "channel", "seq_from", "seq_to", "frames": [EventFrame…] }` (safe because real channel names always contain `://`); RTC: `{ "kind": "event-batch", "event", "seq_from", "seq_to", "frames": [...] }`.
 - Clients (`lib/tauri/transport-companion.ts`, `lib/tauri/transport-rtc.ts`) expand a batch into the existing per-channel monotonic seq cursor path; single frames remain valid forever (older servers).
@@ -107,3 +107,53 @@ Deterministic count assertions (commits/frame, batches, Dexie writes) run in Jes
 - New presentation options must be added to `resolveMessageDisplayOptions` **and** both renderers before they are user-visible; the tests enforce Streamdown/react-markdown parity.
 - Enabling per-surface density and serif body font makes previously inert UI live; users who had set them will see the change on upgrade.
 - The browser push channels add a Rust → renderer event volume that only exists while the embedded browser is open, and only locally.
+
+## Amendment — 2026-11-17: one Markdown configuration, a fixed settled prefix
+
+Recorded by the chat-surface overhaul (`docs/plans/2026-11-16-chat-surface-overhaul.md`, D7–D9). The cross-channel frame batching recorded in §2 on 2026-11-16 is the same overhaul's step 4.5.
+
+### Two engines, one configuration (D7)
+
+The finished renderer (react-markdown, `MarkdownRenderer`) and the streaming renderer (Streamdown) both stay, behind one configuration:
+
+- `resolveChatMarkdownConfig` (`components/chat/markdown/chat-markdown-config.ts`) turns the resolved display settings and the text's trust into the remark and rehype lists, the URL transform, LaTeX preprocessing and the setting classes.
+- `resolveChatStreamdownConfig` derives Streamdown's plugin set from the same object, with the app's fence renderers ([ADR-0218](./0218-chat-reading-surface-links-blocks-and-charts) amendment).
+- `MarkdownRenderer`, `StreamingTextPart`, reasoning, the pet chat and the skill editor's AI popup all read it.
+
+Streaming therefore has heading ids, LaTeX preprocessing, single-dollar inline math (Streamdown's stock math plugin turns it off), the `diff` fence and project-file links, as finished text does. Mentions render inside Markdown (`rehypeMarkdownMentions`). Heading ids stay unique across a message's separately rendered blocks: one pure rehype step takes what earlier blocks consumed through its options. Streamdown caches a processor per plugin name and JSON options, so a per-block closure would share block 0's processor. A long finished reply keeps lazy sections, but one with link or footnote definitions renders as one tree, so its references resolve.
+
+The parity test checks a feature matrix, not shared semantics alone: `tests/integration/fixtures/markdown-renderer-matrix.tsx` renders heading ids, math, diff and mermaid fences, links, references, footnotes and mentions on the finished, sectioned and streaming paths with the real engines.
+
+### A fixed settled prefix while streaming (D8, D9)
+
+- **Remend on the tail only.** Streamdown closes open markers before it parses. The incremental block parser reuses every block before the tail when only the tail changed, so the closers it adds no longer force a full reparse. Settled blocks are never rewritten.
+- **Large fences are throttled.** An open fence past 4,000 characters advances at most every 200 ms, so a large code block is not re-highlighted on every delta.
+- **Ink on the trailing block only.** Blocks before the tail render once, without the animation plugin. Ink is off past 12,000 characters and under reduced motion.
+
+Measured on a 50 KB reply (Node bench, step 4.4): streaming DOM 4.38 MB to 1.15 MB, per-delta p95 7.8–14.1 ms to 6.0–8.8 ms; a 20 KB fence's p95 5.8–9.5 ms to 1.9–2.0 ms.
+
+The Consequences line "the tests enforce Streamdown/react-markdown parity" now means the feature matrix above. A new Markdown feature is added to `resolveChatMarkdownConfig` and to the matrix, not to one engine.
+
+## Amendment — 2026-11-23: chat turn phases and the workload a bar holds
+
+Recorded by the performance evidence correction (`docs/plans/2026-11-23-performance-evidence-correction.md`, decisions P13, P14; audit F01, F16, A13).
+
+### Phase boundaries (P13, P14)
+
+A chat turn's clock starts when the user submits, so time waiting for admission counts. The first response is the first frame that can show the reply's text: a tool call, reasoning or an empty part arriving first does not end it. `lib/perf/chat-turn-performance.ts` holds one table, `CHAT_TURN_PHASES`, read by the recorder, the Renderer collector and the metric catalog:
+
+| Phase | From → to |
+| --- | --- |
+| admission | submit → admitted |
+| dispatch | admitted → handed to the provider or agent |
+| first chunk | submit → first body text received |
+| first visible text | submit → the animation frame after the first text, skipped when the document was hidden in between |
+| response stream | first text → stream end; the final save is no longer part of it |
+| persistence | final save start → end |
+| turn | submit → settled, also written as `chat:turn:<outcome>`, one terminal state per turn |
+
+Each phase is a `workflow-ai:chat:*` User Timing measure. The Renderer collector drains them into per-frame distributions (`renderer.chat.<phase>.ms`), so captures compare and budget each phase's p95 (ADR-0035, 2026-11-23).
+
+### The workload a bar holds (§5)
+
+The `@perf` suite's results name their dataset (fixture version, tier, sizes), the trigger (local, CI event, gated) and the workload the seeded conversation actually carries: text, code and image bytes, code blocks, charts, table rows and tool calls (`measurePerfWorkload`, `lib/dev/chat-perf-fixtures.ts`). A named tier fails a run whose workload fell below the tier's own, so an override can no longer shrink the 200 KB code block and keep the bar; `CHAT_PERF_TIER=custom` runs any size without a bar. Long tasks and layout shift are recorded as unsupported where the engine lacks them, and a gated bar on them fails instead of passing on 0.

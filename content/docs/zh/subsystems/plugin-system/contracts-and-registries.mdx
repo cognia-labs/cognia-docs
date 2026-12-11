@@ -141,7 +141,7 @@ export function reportRegistryConflict(info: RegistryConflictInfo): void {
 - **`ctx.pet`**（capability `pet`；权限 `pet:read` / `pet:interact`，`lib/plugin/api/pet-api.ts`）—— 读取去 PII 的宠物摘要、订阅净化后的事件、发起养育互动、发放 XP/金币奖励。奖励受令牌桶限流（`pet:interact` / `pet:emit`）并被每插件每日预算钳制（50 XP / 100 金币，`lib/pet/access/reward-budget.ts`）；生命周期事件不可由插件发出。可用性、事件白名单、突发桶、道具所有权与预算统一由共享的宠物访问门（`lib/pet/access/gate.ts`）判定，命令注册表与 Agent 工具走的是同一个门，因此 `ctx.pet` 只是它的薄适配层，而不再是唯一执行这些规则的路径。
 - **Hooks** —— `onPetInteract`、`onPetLevelUp`、`onPetEvolved`、`onPetAchievementUnlocked`、`onPetUnwell`，由 `lib/pet/runtime/pet-controller.ts` fire-and-forget 分发。载荷不携带任何事件 meta（PII 红线）；雷达/被动事件从不分发。
 - **UI slot** —— `pet.console.tab`（/pet 控制台由宿主持有的「插件」tab，仅在有贡献时出现）与 `pet.panel.actions`（互动面板动作行，上限 4）。context 包：`level` / `stage` / `mood` / `condition`。
-- **工作流节点** —— 内置 `trigger.pet.event`（levelUp / evolved / achievementUnlocked / unwell，runner 在 `lib/workflow/runtime/pet-event-trigger.ts`）与 `action.pet.interact`。
+- **工作流节点** —— 内置 `trigger.pet.event`（levelUp / evolved / achievementUnlocked / unwell，runner 在 `lib/pet/workflow-trigger.ts`）与 `action.pet.interact`。
 
 `plugins/pet-daily-quests` 是端到端参考实现（控制台 tab 任务板、经预算 API 发奖、goal hook 联动）。
 
@@ -155,7 +155,7 @@ export function reportRegistryConflict(info: RegistryConflictInfo): void {
 | 运行时与集成 | `defineConnector`、`defineWorkspaceBackend`、`defineMcpServerPreset`、`defineNativeAnthropicTool`、`defineExternalAgentPreset`、`defineExternalAgentAdapter`、`defineRoutingStrategy`、`defineDeploymentFilter`、`defineProtocolAdapter`、`defineAuthProvider`、`defineUriHandler` | 连接器与工作区适配器、MCP / native-tool 覆盖、外部代理预设 / 适配器、provider-routing 扩展、认证与深链处理器 |
 | UI 与外壳 | `defineViewContainer`、`defineView`、`defineWebview`、`defineMessageRenderer`、`defineModalMount`、`defineTerminalCompletionProvider`、`defineQuickAction`、`defineTrayItem`、`defineGlanceModule` | 侧栏容器、树 / 自定义视图、沙盒 webview、消息渲染器、模态挂载、终端补全、命令 / composer / tray 快捷动作、托盘面板 / Glance 抽屉模块 |
 | 外观与资源 | `defineTheme`、`defineThemePack`、`defineDensityPreset`、`defineFontContribution`、`defineWallpaper` | 主题颜色、主题包、密度预设、插件字体、插件壁纸 |
-| 策略与用量 | `defineConfiguration`、`defineExporter`、`defineImporter`、`defineSharedMemoryAdapter`、`defineBalanceAdapter`、`defineLimitsSource`、`defineImRateSource`、`defineCompactionStrategy` | 配置 schema、导入 / 导出提供器、共享记忆后端、余额 / 限额 / IM 速率 / 压缩策略来源 |
+| 策略与用量 | `defineConfiguration`、`defineExporter`、`defineImporter`、`defineSharedMemoryAdapter`、`defineBalanceAdapter`、`defineLimitsSource`、`defineImRateSource` | 配置 schema、导入 / 导出提供器、共享记忆后端、余额 / 限额 / IM 速率来源 |
 
 ## 数据流
 

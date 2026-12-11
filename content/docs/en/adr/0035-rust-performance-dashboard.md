@@ -67,7 +67,7 @@ opened panel's rolling graphs. Commands: `perf_snapshot`, `perf_start_sampling`,
   `perf-metric-tile`, `perf-overview-tab`, `perf-process-table`,
   `perf-hotspots-table`, `perf-runtime-tab`, `perf-toolbar`. Recharts +
   `useThemeColors`, matching `components/logging/log-stats-dashboard.tsx`.
-- Route `app/performance/page.tsx`; guild-rail auxiliary entry; i18n under
+- Route `app/(app)/performance/page.tsx`; guild-rail auxiliary entry; i18n under
   `performance.*` (en + zh-CN). Desktop-only: web/mobile renders an inert
   explainer.
 
@@ -190,3 +190,28 @@ Interaction flow:
   action on the hotspot table.
 - Capture deletion is confirmed. Status, stop reason, trust state and error
   codes are translated.
+
+## 2026-11-23 recording semantics and comparable evidence
+
+A performance and observability audit (`docs/evidence/2026-11-23-performance-observability-load-audit.md`, plan `docs/plans/2026-11-23-performance-evidence-correction.md`) found that captures lost the evidence they were taken for. The rules below replace the earlier ones.
+
+- **One bucket table for every latency.** `protocol/perf-histogram-buckets.json` holds fixed exponential bounds (about 5% relative error, 1 µs to 4 h, then an overflow bucket). Hotspots (`crates/cognia-instrument`) and the Renderer (`lib/perf/histogram.ts`) both read it. Frames carry bucket counts (`distributions`) instead of a per-second p95. A quantile is read from the merged histogram of every interval, never as a p95 of p95s, and a quantile in the overflow bucket is shown as "at least" its lower bound. The old power-of-two table stopped at 33.55 s, so 20, 60 and 120 s samples all read 33.55 s.
+- **Recording merges source frames; it does not sample them.** A capture at a 2 s interval merges the 1 s source frames of each interval: counts are summed, peaks kept, histograms merged, and the frame records `sourceFrameCount`. Keeping every n-th frame used to drop the frames that held the peaks. Sources deliver every frame to every lease. A sequence gap writes the partial window first.
+- **Stop keeps what was accepted.** Stop stops accepting frames, flushes the partial window, drains the write queue, and only then closes the session. A quota failure in that last write leaves the capture `failed` with stop reason `quota-exceeded`, never `ready` with 0 frames.
+- **Portable captures keep their denominator.** Exports carry the capture window and its expected intervals, and imports keep them. Rebuilding the window from the first and last frame turned 10 of 100 intervals into 10 of 10.
+- **Environment identity excludes the build.** Two captures are comparable when shell, OS and version, architecture, CPU model, core count and total memory match. The app build is a label, not part of the identity. Used memory, navigation timings and errors no longer change it. Renderer runtime kinds name the shell (`browser`, `tauri-webview`, `capacitor-webview`).
+- **One CPU convention.** The Node host follows the Rust sampler: raw CPU is a share of one core (two busy cores on eight read 200), and normalized CPU is a share of the machine (25). A process incarnation is its PID and start time, so clock drift no longer starts a new one. The Node host no longer declares system-memory utilization, which it never measured.
+- **Chat turns are phases.** The Renderer collector drains the `workflow-ai:chat:*` measures it ingests and records each chat-turn phase as a per-frame distribution (ADR-0127, 2026-11-23 amendment). Re-subscribing reads only measures that ended after its cursor.
+- **Schema 2.** `metricSchemaVersion` is 2. Older captures show coverage as unknown and are not compared with new ones; nothing is migrated.
+
+The desktop Rust sampler's half of "every frame to every lease" landed separately in 4640585481, after `src-tauri` compiled again.
+
+## 2026-11-27 measured without an event
+
+A real browser run of the rules above (ledger V9, X12) showed that a capture with a long task in 6 of its 13 intervals read 6 valid intervals out of 13 on "Longest task". The other 7 intervals were measured; they had no long task. Every metric that has a value only when an event happens behaved the same way: the longest task, and the resource, interaction, operation and chat-phase latencies. Two quiet, healthy captures could never reach 90% coverage on them.
+
+- **Not measured and no event are different.** Such a metric names, in the catalog (`measuredBy`), the observation every interval carries when it watched for those events: the long-task count, the resource, event and operation counts, and the user-timing count for chat phases. An interval with that observation and no event is a valid interval: it counts toward coverage and adds no sample. An interval without it was not measured.
+- **Statistics rest on samples.** A sample is an event for a distribution metric, or an interval that had a value for a per-interval metric. Statistics are read over samples only; a quiet interval is never a zero. The longest task is the longest long task in the intervals that had one: how often long tasks happen is the long-task count.
+- **A second floor: 10 samples.** Coverage alone no longer says there is enough data, so a comparison or budget also needs at least 10 samples in each capture (`minimum-samples`, in addition to `minimum-valid-intervals` and `minimum-coverage`). The compare table shows the samples of an event metric beside its valid intervals.
+
+Metric definition versions do not change: what `extract` reads is the same, only which intervals count as measured.

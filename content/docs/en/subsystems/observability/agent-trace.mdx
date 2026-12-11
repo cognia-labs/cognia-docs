@@ -89,6 +89,14 @@ hooks use it). `generateTraceId()` (16 bytes) / `generateSpanId()` (8 bytes) pro
 `setAgentTraceWriter(fn)` registers the sink — wired in `lib/logging/bootstrap.ts:660` to
 `dispatchSpanToTransports`.
 
+`reapStaleSpans` settles a span whose trace has shown no activity (a start, an event, a child
+finishing, an annotation) for 30 minutes: it is written once with `status: "incomplete"` and no
+`endTime`. `endSpan` also takes `status: "incomplete"` for work that stopped being observed (its turn
+ended, was cancelled or lost its process). If a reaped span's real end arrives later, `endSpan`
+writes it again under the same id, marked `settledAfterReap`: the local store replaces the
+`incomplete` row, while remote destinations keep the one row they already received, because OTLP
+cannot update a span.
+
 ## The Pipeline
 
 ```mermaid
@@ -116,7 +124,7 @@ Spans are seeded at curated boundaries (the same philosophy as the perf hotspot 
 | --- | --- | --- |
 | **Chat turn** | `invoke_agent` / `anthropic` / `chat`; traceId+spanId echoed into `SendOptions` | `hooks/chat/use-claude-chat.ts:855` (start), `:1534` (success), `:1257` (`turn_error`) |
 | **Chat tool calls** | `execute_tool` children parented under the turn | `chat-tool-spans.ts:138` via `handleSdkEventForToolSpans` (`use-claude-chat.ts:1400`) |
-| **Agent Team dispatch** | `invoke_agent` / `cognia.team` / `agent-team` | `lib/ai/agent/team/teammate/dispatch-teammate.ts:246` (start), `:290` (success w/ usage) |
+| **Agent Team dispatch** | `invoke_agent` / `cognia.team` / `agent-team` | `lib/squads/teammate/dispatch-teammate.ts:246` (start), `:290` (success w/ usage) |
 | **External agent bridge** | `invoke_agent`, provider via protocol, with `handoff` | `lib/ai/agent/external/session/agent-trace-bridge.ts:74` |
 | **Plugin hooks** | `execute_tool` / `cognia.plugin` / `plugin-hook`, self-measured | `lib/plugin/messaging/hooks-system.ts:125` (`emitFinishedSpan`) |
 | **Workflow LLM node** | `chat` / `cognia.workflow` / `workflow` | `lib/workflow/nodes/built-ins.ts:308` (`ai.classify`/`ai.extract` delegate through this) |
@@ -124,6 +132,94 @@ Spans are seeded at curated boundaries (the same philosophy as the perf hotspot 
 `chat-tool-spans.ts` bridges Claude SDK `tool_use`/`tool_result` blocks into child spans, keyed
 `sessionId → tool_use_id → spanId`; `mcp__`-prefixed tool names map to provider `cognia.plugin`,
 others to `anthropic`.
+
+### Model calls of an AI SDK turn
+
+One AI SDK turn is a chain of provider calls (a call, its tools, the next call), possibly over
+several legs or routing attempts. Each call is a `chat` child of the turn root, bounded by the
+stream's `start-step` / `finish-step` parts and carrying the call's own usage, requested and served
+model, finish reason, latency and status, never its content:
+
+| Engine | Recorder | Path to the store |
+| --- | --- | --- |
+| Sidecar AI SDK runtime | `sidecar/src/runtimes/ai-sdk/step-spans.ts` | `agent_trace_span` frame → `lib/agent-trace/sidecar-span-bridge.ts` |
+| Standalone (webview) engine | `lib/ai/chat/standalone-step-spans.ts` | `emitFinishedSpan` |
+
+The frame has no typed model-call fields, so the sidecar sends them as attributes the bridge lifts:
+`gen_ai.request.model` / `gen_ai.response.model` / `gen_ai.response.finish_reasons` (kept as
+metadata too) and the wire-only `cognia.span.usage` (already in `SpanUsage` terms: `inputTokens`
+excludes cache reads and writes), `cognia.accounting.scope` and `cognia.span.local`. A call left open
+ends the way its leg did: a Stop is `incomplete` (`aborted`), a thrown error a failure with its
+code only, a stream that ended mid-call `incomplete` (`stream_ended`). In the standalone engine a
+call whose attempt FAILED is not emitted: the attempt's provider span
+(`recordProviderOutcome`) already records that call against its candidate. Tool calls are not
+repatriated, `chat-tool-spans.ts` derives them for every engine.
+
+Two markers keep the calls honest:
+
+- **`metadata.accountingScope: "component"`** (`packages/agent-trace/src/accounting.ts`): the call
+  is one part of its parent's measurement. The root already reports the turn's usage, so a complete
+  root clears its calls, a partial one keeps only what it measured beyond them, and a root that
+  reported nothing leaves them counted. Without it every token of the turn was counted twice.
+- **`metadata.localOnly: true`** (`isLocalOnlySpan`, `packages/agent-trace/src/span-locality.ts`),
+  sidecar calls only: the AI SDK's own spans are what the sidecar exports to its destinations, so
+  this copy stays in the local store. The standalone engine's calls carry no marker; nothing else
+  exports them.
+
+### Phase events
+
+A slow turn's trace says where the time went. The chat turn's root span carries the turn's phases
+as span events, at the same instants the `chat:turn:*` User Timing measures end
+(`lib/perf/chat-turn-performance.ts` announces them through `observeMilestones`;
+`hooks/chat/turn-phase-span-events.ts` writes them once the root span is bound in
+`agent-chat-send.ts`):
+
+| Event | Instant | Attributes |
+| --- | --- | --- |
+| `turn.admitted` | the turn got its execution slot | `sinceSubmitMs` |
+| `turn.dispatched` | the first provider or agent dispatch | `sinceSubmitMs` |
+| `turn.first_text` | the first assistant text arrived | `sinceSubmitMs` |
+| `turn.first_visible` | the frame that painted it (skipped when the window was hidden) | `sinceSubmitMs` |
+
+A turn is admitted before its root span opens, so phases wait until the span is bound and are then
+written at their original instants. `turn.admitted` usually predates the span's start: the
+waterfall's event list shows it at `+0`, the trace timeline (which starts at the earliest span)
+leaves its marker out, and its `sinceSubmitMs` still states the wait. Each phase is written once per turn: a fallback that
+re-enters send, a second bind or a late paint frame adds nothing, and a paint of an earlier turn
+never lands on the next turn's span (each turn carries the recorder's ordinal). Turns that open
+their own root (Agent Team, Router + Fusion, external agents) carry no phase events.
+
+A tool call's `execute_tool` span marks its permission wait, so the person's think time is not
+read as the tool's run time:
+
+| Event | Instant | Attributes |
+| --- | --- | --- |
+| `permission.requested` | the call reached its permission gate (`permission_request`) | none |
+| `permission.resolved` | the ask was answered, or ended unanswered | `decision`, `waitMs` |
+
+`decision` is one of four codes:
+
+| `decision` | Meaning |
+| --- | --- |
+| `allow` | allowed, once or always — by the person, a rule, auto-mode or a plugin |
+| `deny` | refused — by the person, a rule, auto-mode, a plugin, an outbound plan or the system (a superseded ask, a closed session) |
+| `timeout` | nobody answered and the unanswered-ask backstop denied the call |
+| `interrupted` | the ask ended unanswered: its waiter died, or the turn ended around it |
+
+The ask is noted in `agent-chat-events.ts`. Each answer this renderer gives is noted at the moment
+it is given, before the reply's round trip (`hooks/chat/permission-answer-span.ts`: the approval
+card in `agent-chat-approvals.ts`, a superseded ask in `approval-supersede.ts`, and every
+`approveTool` call in `agent-chat-events.ts` — the plugin firewall, the allow list, auto-mode, an
+outbound plan, both backstops). The event is written once the runtime has taken that answer: its
+canonical `permission-resolved` record (`recordChatCanonicalEvents`), the tool's result, or the
+turn's end, whichever comes first — a denied call's error result can arrive before the round trip
+returns, and the answer is not lost. It carries the instant and code of the noted answer, so a
+backstop's denial stays `timeout` though the runtime only records a deny; a dispatch that fails
+withdraws its note, and an answer this renderer did not give is recorded from the canonical record
+when one arrives. An ask still open when its turn ends closes as `interrupted`, so a
+`permission_interrupted` that lands after the turn finds nothing left and changes nothing. An ask
+that reaches the renderer before the tool span opens waits for it. Every value is an id-free code,
+count or duration.
 
 ## Converters
 
@@ -152,8 +248,11 @@ export function spanToLogEntry(span: AgentTraceSpan): StructuredLogEntry {
 following the OTel GenAI semantic conventions plus `cognia.*` vendor attributes:
 `gen_ai.operation.name`, `gen_ai.provider.name`, `gen_ai.conversation.id` (= sessionId),
 `gen_ai.request.model`, `gen_ai.usage.input_tokens` / `output_tokens` / `cache_read.input_tokens`,
-`cognia.cost.usd_estimate`, `error.type`, `cognia.surface`, `cognia.handoff.*`. Trace/span ids are
-`hexToBase64`-encoded (16/8 bytes); times are `msToNanoString`. Scope is
+`cognia.cost.usd_estimate`, `error.type`, `cognia.surface`, `cognia.handoff.*`,
+`cognia.latency.known` (false when the provider reported no timing). Trace/span ids are
+lower-case hex of 16/8 bytes (`toOtlpHexId`; OTLP/JSON does not use proto3's Base64), pinned by
+`protocol/fixtures/otlp-trace-request.json`, which a Rust test decodes with the official
+`opentelemetry-proto` decoder; times are `msToNanoString`. Scope is
 `{ name: "cognia.agent-trace", version: "1.0.0" }`.
 
 ## Cost — A Stub, Not a Pricing Table

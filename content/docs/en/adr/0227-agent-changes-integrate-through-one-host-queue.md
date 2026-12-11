@@ -10,6 +10,8 @@ description: "An agent's work becomes a pinned changeset with review, checks and
 **Amends:** ADR-0111 (closes its "host-side Agent Team merge-all promotion transaction" gap), ADR-0071 (review evidence diffs against the run base, so it is no longer commit-blind), ADR-0070 (adds path-based change risk)  
 **Related:** ADR-0038, ADR-0150, ADR-0151, ADR-0176, ADR-0188 (acceptance profiles), ADR-0147
 
+> **Amended by ADR-0264 (2026-11-30).** A changeset can also land as a pull request. Publishing needs the head to be eligible and the changeset `approved`; the Host records the pull request on the changeset (`AgentChangeset.pullRequest`, a receipt naming the head it was confirmed at) through `task_workspace_changeset_record_pull_request`. Recording its merge (`task_workspace_changeset_record_pull_request_merge`) moves the changeset from `approved` to `merged`, the one transition outside the queue. A changeset with a pull request is refused by `prepare_integration`, so it never lands twice. A re-captured head keeps the receipt, which then vouches only for the old head.
+
 ## Context
 
 Anthropic's "Redesigning source control" post (2026-10-13) describes Scion, a
@@ -220,3 +222,37 @@ it created when a later step fails.
 - A multi-agent concurrency test drives three captured changesets — two
   disjoint, one conflicting — through one queue and asserts the published ref,
   the conflict record and the rollback.
+
+
+## Amendment — 2026-11-08 (proposed): dependencies cross repository roots
+
+Status: agreed design, not yet implemented. Plan:
+`docs/plans/2026-11-08-clone-acquisition-and-multi-repo.md` §2 B1–B2; evidence:
+`docs/evidence/2026-11-08-clone-acquisition-and-multi-repo.md`.
+
+§5 captured changesets "declaring task-graph dependencies", but `merge-all`
+resolved those dependencies inside one repository root at a time. Its
+task-to-changeset map and its held set were rebuilt for every root. As a
+result, an app could integrate while the SDK task it depended on was asking for
+changes (reproduced against the coordinator source with mocked I/O).
+
+- **One dependency graph across roots.** Capture is still grouped per root, and
+  publishing is still one transaction per target ref (§2). Ordering and holds,
+  however, come from one graph spanning every root of the run. That graph is the
+  union of task-level `dependencies`, the consumer repository's declared
+  `dependsOn` (see the [ADR-0147](./0147-repository-declared-workspace)
+  amendment), and the Agent Team repository binding's `dependsOn`. A repository edge
+  is a root-to-root edge, expanded to every changeset of both roots, and is
+  checked for cycles. Read-only repositories produce no changeset and cannot be
+  providers. A consumer is
+  held while any provider it depends on is held, has changes requested, or
+  failed, including a provider whose capture failed (today that silently drops
+  the edge, even inside one root). Each hold records the provider's root and
+  task.
+- **A changed provider holds its consumer for a person.** Integration
+  candidates are single-repository, so no candidate yet contains a provider's
+  change next to its consumer. In the first version, every consumer of a
+  provider that changed in the run waits in `awaitingApproval`, with the
+  provider named. Running the consumer's declared checks on a composed
+  cross-repository candidate is a later phase. Per-changeset checks run as
+  today.

@@ -22,7 +22,7 @@ description: 暴露给插件的可嵌入 Agent 运行时 —— 带类型的 run
 
 ## 为什么需要它
 
-插件本就能注册工具与 subagent，但唯一能*运行*一个 agent 回合的方式是无类型的 `ctx.agent.executeAgent(config: Record<string, unknown>)`：没有类型契约、不能向插件流式回传、没有结构化输出、无法对工具调用参数做许可/改写，也无法在插件代码内调用宿主工具。Agent SDK 补齐了这些缺口，其可嵌入 Agent 形态借鉴自 VS Code Language Model API、Anthropic Claude Agent SDK（`query()`）、Cursor SDK 与 OpenAI Agents SDK。
+插件本就能注册工具与 subagent，但唯一能*运行*一个 agent 回合的方式是一个无类型的 `Record<string, unknown>` 配置包：没有类型契约、不能向插件流式回传、没有结构化输出、无法对工具调用参数做许可/改写，也无法在插件代码内调用宿主工具。Agent SDK 补齐了这些缺口，其可嵌入 Agent 形态借鉴自 VS Code Language Model API、Anthropic Claude Agent SDK（`query()`）、Cursor SDK 与 OpenAI Agents SDK。
 
 ## run —— 一次性
 
@@ -181,7 +181,7 @@ const chunks = await ctx.agent.context.queryTwinMemory(characterId, "q")  // twi
 
 - **上下文提供器**贡献环境文本，追加到插件发起的每次运行的系统提示（与通道无关；抛错的提供器被跳过）。
 - **`readSharedMemory(teamId)`** 返回团队共享记忆黑板的 ACL 可读 operator 视图（受 `agent:shared-memory:read` 把关）。
-- **`queryTwinMemory(characterId, query)`** 对员工数字分身做 RAG 检索，复用 `tryBuildTwinDeps` + `applyTwinContext`（PII 在摄取期已审过）；未绑定/不可用时降级为 `[]`（受 `twin:read` 把关）。
+- **`queryTwinMemory(characterId, query)`** 对员工数字分身做 RAG 检索，复用共享的检索向量通路（`loadPort("retrieval-runtime")` → `vectorDeps()`）+ `applyTwinContext`（PII 在摄取期已审过）；未绑定，或「设置 → 检索」未配置嵌入模型 / 向量库时降级为 `[]`（受 `twin:read` 把关）。
 
 ## 健壮性（Package F）
 
@@ -231,4 +231,4 @@ await ctx.agent.run("...", {
 | 执行器 | `lib/ai/agent/agent-executor.ts`（sessionId · priorMessages · onPostToolUse） |
 | 流式 + 许可 + review 接缝 | `lib/claude/run-and-capture.ts` · sidecar `ai-sdk.mjs` · `claude_tool_result_decision` |
 | 工具调用接缝 | `lib/plugin/core/invoke-plugin-tool.ts` |
-| 调度复用 | `lib/ai/agent/team/agent-team.ts` · `agent-team-runtime.ts` |
+| 调度复用 | `lib/squads/agent-team.ts` · `agent-team-runtime.ts` |

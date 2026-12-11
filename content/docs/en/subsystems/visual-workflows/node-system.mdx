@@ -13,7 +13,7 @@ Every workflow step is a `kind@typeVersion` pair resolved through an overlay reg
 
 <StatGrid>
 - **153 node kinds** across 7 categories (canonical)
-- **`kind@typeVersion`** registry key; every built-in is typeVersion 1
+- **`kind@typeVersion`** registry key; each built-in has exactly one typeVersion (`flow.branch` / `flow.switch` / `flow.loop` / `ai.prompt` / `annotation.group` are 2, the rest 1)
 - **`"first-wins-cross-plugin"`** conflict policy, built-ins win (`registry.ts:77`)
 - **`LOOP_HARD_CAP=100_000`** + **`MAX_SUBWORKFLOW_DEPTH=10`** safety caps
 </StatGrid>
@@ -99,16 +99,20 @@ Each kind owns a Zod schema validating `node.data.params`; all errors surface as
 GitHub Delivery and Desktop Automation now have concrete schemas in this registry, even though their executors live outside `built-ins.ts`. The remaining permissive family is the 6 synthesizer-only `pattern.*` nodes, whose params are emitted by the orchestration synthesizer instead of edited directly.
 
 ```ts
-// lib/workflow/nodes/params-schemas.ts:283
+// lib/workflow/nodes/params-schemas.ts — flow.loop is a container sub-canvas
 const LoopParams = z.object({
-  mode: z.enum(["forEach", "times", "while"]).optional(),
-  times: numberRange(0).optional(),
-  inputExpression: optionalString,
-  bodyExpression: requiredString("required"),
-  whileCondition: optionalString,
-  maxIterations: numberRange(1, 1_000_000).optional(),
-}).refine(/* while -> whileCondition, forEach -> inputExpression, else times > 0 */, {
-  message: "loopBodyRequired",
+  mode: z.enum(["forEach", "times", "while"]),
+  source: optionalString,
+  times: z.union([numberRange(0), z.string()]).optional(),
+  whileExpression: optionalString,
+  conditionTiming: z.enum(["pre", "post"]).optional(),
+  output: optionalString,
+  iterationConcurrency: numberRange(1, 64).optional(),
+  batchSize: numberRange(1, 100_000).optional(),
+  maxIterations: numberRange(1, 100_000).optional(),
+  onItemError: z.enum(["fail", "continue-with-null", "remove-failed", "break"]).optional(),
+}).refine(/* forEach -> source, while -> whileExpression, else times */, {
+  message: "loopSourceRequired",
   path: ["mode"],
 })
 ```
@@ -150,25 +154,25 @@ All host built-ins register at import (`built-ins.ts:1`), and the module side-ef
 | `trigger.manual` | L85 | Manual entry point. |
 | `trigger.team` | L101 | Passthrough — does **not** start a team. |
 | `flow.set` | L113 | Sets static / expression values. |
-| `flow.branch` | L139 | Two-way truthy decision. |
-| `flow.switch` | L359 | Multi-case routing. |
+| `flow.branch` | `data/flow.ts` | Structured condition group routed to the fixed `true` / `false` handles. |
+| `flow.switch` | `data/flow.ts` | Ordered cases, each a condition group; first match wins, else `default`. |
 | `flow.split` | L383 | Passthrough; orchestrator fans out. |
 | `flow.join` | L394 | Freezes `ctx.upstream` per `joinPolicy`. |
-| `flow.loop` | L416 | `forEach` / `times` / `while`; abort-aware (`LOOP_HARD_CAP=100_000` L415). |
+| `flow.loop` | `runtime/loop-container.ts` | Container sub-canvas: `forEach` / `times` / `while` over its body nodes (`LOOP_HARD_CAP=100_000`). |
 | `flow.wait` | L534 | Duration only; event mode no-op. |
 | `flow.subworkflow` | L1213 | Recursive `runWorkflow` (`MAX_SUBWORKFLOW_DEPTH=10` L1212). |
 
 ```ts
-// lib/workflow/nodes/built-ins.ts:139
+// lib/workflow/nodes/data/flow.ts — flow.branch
 execute: async (ctx) => {
-  const params = ctx.params as { condition?: unknown; truthyLabel?: string; falsyLabel?: string }
-  const truthyLabel = /* ... */ "true"
-  const falsyLabel = /* ... */ "false"
-  if (params.condition === undefined || params.condition === "") {
-    return { output: { decision: falsyLabel }, decision: falsyLabel }
-  }
-  const decision = isTruthy(params.condition) ? truthyLabel : falsyLabel
-  return { output: { decision, evaluated: params.condition }, decision }
+  const params = ctx.params as { conditions?: ResolvedConditionGroup }
+  const group = params.conditions
+  const passed =
+    !!group && Array.isArray(group.conditions) && group.conditions.length > 0
+      ? evaluateConditionGroup(group)
+      : false
+  const decision = passed ? "true" : "false"
+  return { output: { decision, conditionCount: group?.conditions?.length ?? 0 }, decision }
 }
 ```
 
@@ -178,7 +182,7 @@ execute: async (ctx) => {
 | --- | --- | --- |
 | `data.transform` | L170 | `map` / `filter` / `sort` / `flatten` / `reduce`. |
 | `data.template` | L566 | String templating. |
-| `data.code` | L582 | `new Function`, `timeoutMs 5000`, non-retryable on fail. |
+| `data.code` | `@2` | Runs the body in QuickJS (WebAssembly) via `lib/workflow/nodes/data/code-sandbox/`: no `process`, `require`, timers, network or app storage; bindings and the return value are JSON data; stopped after 5 s; `console` goes to the run log; non-retryable on fail. On a page the engine runs in a Web Worker that is terminated on timeout, with at most 2 workers at once; further bodies wait their turn and fail after 60 s without one; in the headless Brain it runs on the calling thread, where one long native call can overrun the 5 s. `@1` (`new Function` in the Host) is refused at validation. `data.aggregate`'s custom reducer (also `flow.join`'s gather→reduce) folds all items in one run of the same engine. |
 | `io.http` | L612 | `fetch(url, { signal: ctx.signal })`; 5xx retryable, 4xx not. |
 | `io.webhook.respond` | L1281 | Passthrough, `deliveryDeferred: true`. |
 
@@ -201,8 +205,8 @@ execute: async (ctx) => {
 | `action.team.update` | L820 | Mutate team. |
 | `action.team.run` | L1379 | `runTeamLifecycle` with live Zustand reader/writer + IM-origin propagation. |
 | `action.team.task.dispatch` | L1472 | `retryable: true` (each retry re-claims a teammate). |
-| `action.twin.rag` | L1534 | `tryBuildTwinDeps` → embed → `store.searchByEmbedding` → enrich; degrades (`degraded: true`, never throws). |
-| `action.twin.ingest` | L1630 | Ingest into the twin store. |
+| `retrieval.search` | `retrieval/index.ts` | `searchSelectedRetrieval`, the retrieval module's own ranked search ([ADR-0115 §12](../../adr/0115-unified-memory-rag-infrastructure)), over the domains the node names: the run's workspace knowledge and code, the named knowledge bases (each source checked by the run's entrypoint and trigger, reading pinned or lock-frozen revisions; a failed pinned search fails the step) the named twin (redacted), and long-term memory: personal memories and the workspace's project records, read as the run under its trigger binding, optionally narrowed to one character and to memory types, ranked by memory itself and marked on the run as personal content read. Returns whole hits plus a prompt-ready `context`; a domain that cannot answer is listed under `degraded`. Replaces `knowledge.retrieve`, `action.twin.rag` and `action.memory.recall`. |
+| `action.twin.ingest` | `integrations/index.ts` L232 | Queue a source into the twin ingest pipeline. |
 | `action.connector.send` | L896 | `enqueueOutbound` source `"workflow"`, idempotency `${runId}:${stepId}`. |
 | `action.connector.draft` | L950 | Stage an outbound draft. |
 | `action.mcp.invokeTool` | L1700 | Call an MCP tool. |
@@ -236,13 +240,13 @@ Registers 12 desktop executors + `trigger.desktop.event`, each wrapping a deskto
 
 `trigger.desktop.event` is a runtime passthrough; real UIA firing happens via the Rust trigger bridge. Its params schema still constrains `kinds` to the supported UIA event kinds. `invokePattern` values are aligned with the automation `PatternKind` wire values such as `invoke`, `toggle`, and `expandCollapse`.
 
-## Terminal node (`lib/workflow/nodes/terminal.ts`)
+## Terminal node (`lib/terminal/workflow-nodes/dock.ts`)
 
 A single executor `action.system.terminal` (L48, `retryable: false`) lazy-imports `runTerminalDockAction` from `@/lib/terminal/dock-tool-handler` (renderer-only). It reuses the consent gate `requestAgentTrust` (scoped to `ctx.runId`), waits on OSC 633 `command_end`, spawns when there is no `tabId` else writes, clamps timeout to 5-600s, and decides `exit 0 -> "success"` else `"failure"` or throw per `onFailure` (default `"throw"`). Output: `{ exitCode, output, sessionId, command }`.
 
 ## Twin-injector helper (`lib/workflow/nodes/shared/twin-injector.ts`)
 
-`injectTwinContext(input)` (L40) is shared by `ai.prompt`-style paths and connector outbound. For a character: if there is no `twinId` it returns the base; otherwise `tryBuildTwinDeps` → embed prompt + RAG + `applyTwinContext` (4-segment system prompt) + records to the M6 inject-log ring buffer. It **never throws** (degrades silently) and returns `{ systemPrompt, applied, degradedReason? }`.
+`injectTwinContext(input)` (L41) is shared by `ai.prompt`-style paths and connector outbound. For a character: if there is no `twinId` it returns the base; otherwise `tryBuildRetrievalVectorDeps()` (`lib/retrieval/runtime.ts`; returns the base when no embedding model / vector store is configured) → embed prompt + RAG + `applyTwinContext` (4-segment system prompt) + records to the M6 inject-log ring buffer. It **never throws** (degrades silently) and returns `{ systemPrompt, applied, degradedReason? }`.
 
 ## Plugin executor registration path
 
@@ -264,9 +268,9 @@ See ADR-0017 (<a href="../../adr/0017-workflow-plugin-extension-points">workflow
 
 - **`typeVersion` is exact-match** — a version bump without a matching registration becomes a recoverable "No executor registered" run failure.
 - **Idempotency**: `ctx` / `runStep` keep a per-run output cache; `honorPinData` short-circuits (skips the executor) when a pin is present.
-- **Fail-open**: `ai.prompt` stub, `ai.embed` hash fallback, `twin.rag` degraded, twin-injector base, `io.webhook.respond` deferred.
+- **Fail-open**: `ai.prompt` stub, `ai.embed` hash fallback, `retrieval.search` degraded domains, twin-injector base, `io.webhook.respond` deferred.
 - **Fail-closed / non-retryable**: `nonRetryable()` on missing required, `data.code`, terminal, subworkflow depth cap (10). `io.http` has an explicit retry case; `action.team.task.dispatch` is `retryable` so each retry re-claims a teammate.
-- **Resolved params**: `params` arrive already `resolveDeep`-expanded before `execute`. `flow.loop` `while` / `forEach` use raw expression strings re-evaluated per iteration with `$item` / `$loop` in scope. Long executors honor abort.
+- **Resolved params**: `params` arrive already `resolveDeep`-expanded before `execute`. `flow.loop` body nodes see `$item` / `$loop` in scope on every iteration; the container's `output` expression maps each iteration to one entry of `items[]`. Long executors honor abort.
 
 ## Related pages
 

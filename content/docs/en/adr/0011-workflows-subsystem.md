@@ -81,6 +81,11 @@ Four new Dexie tables added in `lib/db/schema.ts` v22:
 | `workflowRunEvents` | `id` | Durable per-step event log; live-queried by editor/UI  |
 | `workflowTriggers`  | `id` | Registered triggers (cron, webhook, inbound, chat-msg) |
 
+> **Amendment (v260).** `workflowTriggers` was dropped in Dexie v260 together with its
+> `WorkflowTriggerRow` type. Triggers are read from the published version's own nodes (the trigger
+> index, the cron daemon and the Scheduler list), and the table's last writer, the Scheduler
+> quick-add, now edits the draft graph.
+
 Indexes: `[workflowId+startedAt]` for the run timeline; `[runId+ts]` for in-order event playback;
 `[workflowId+enabled]` for the trigger-pane lookup.
 
@@ -133,6 +138,13 @@ Indexes: `[workflowId+startedAt]` for the run timeline; `[runId+ts]` for in-orde
 happen as a side effect of importing `lib/workflow/nodes/built-ins.ts`. Plugins can register new
 executors via the same `registerNodeExecutor` API; missing registrations surface as a
 "no executor registered" run failure (recoverable).
+
+Amendment (2026-11-08, ADR-0250 §14): the workflow engine is the `workflow` manifest module
+(`lib/workflow/module.ts`). Node families owned by another module are that module's
+`workflowNodes` contribution, loaded by `lib/workflow/nodes/module-nodes.ts` before the step
+executor looks an executor up: terminal (`lib/terminal/workflow-nodes/`), artifact, goal, sites,
+knowledge-base, eval and pet (`lib/<module>/workflow-nodes.ts`). The pet event trigger lives in
+`lib/pet/workflow-trigger.ts`.
 
 Phase 1 ships 23 real (non-stub) executors:
 
@@ -321,10 +333,10 @@ components/settings/workflows/tabs/templates-tab.tsx
 components/settings/workflows/tabs/defaults-tab.tsx
 components/settings/workflows/tabs/audit-tab.tsx
 
-app/workflows/page.tsx
-app/workflows/[id]/page.tsx
-app/workflows/[id]/runs/page.tsx
-app/workflows/[id]/runs/[runId]/page.tsx
+app/(app)/workflows/page.tsx
+app/(app)/workflows/[id]/page.tsx
+app/(app)/workflows/[id]/runs/page.tsx
+app/(app)/workflows/[id]/runs/[runId]/page.tsx
 ```
 
 Modified:

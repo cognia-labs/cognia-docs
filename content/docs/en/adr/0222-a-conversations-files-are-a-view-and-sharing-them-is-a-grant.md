@@ -279,3 +279,15 @@ collaboration server.
   treats PROPFIND as a mutation while draining, and trusts loopback.
 - **Reusing `ssh.files` or Control grants.** They mean the whole machine, not
   these paths of this conversation.
+
+## Amendment — 2026-11-26 (team files, proposed)
+
+[ADR-0262](./0262-team-files-are-a-files-location-the-collaboration-server-stores) keeps live sharing as it is: members read the current files of an online Host, and nothing persists once the Host is gone. For a persistent copy, live-shared files and the Conversation files panel offer **Save to team files**, which uploads a version to a workspace's team files. Live-share results are never persisted automatically. Host file-request results move onto the collaboration server's shared object layer, but keep their 15-minute lifetime.
+
+## Amendment — 2026-12-06 (file work convergence, proposed)
+
+[ADR-0267](./0267-file-work-happens-beside-the-conversation-and-each-capability-has-one-home) gives each dock tab one job:
+- The Conversation files panel becomes the **Conversation files** tab: this conversation's uploads, artifacts and their shares. It absorbs the artifacts browse tab and stops listing workspace mounts.
+- The workspace mounts become the top-level roots of the **Workspace** tab. A folder row is no longer handed from one tab to another.
+
+Snapshot links, live network-drive grants and team access are offered from one Share dialog. For each way, the dialog states who can read, whether it is a snapshot or live, when it expires and how to revoke it. The upload and artifact projection in `lib/filespace/sources.ts` is shared with the Files library instead of kept as a second copy.

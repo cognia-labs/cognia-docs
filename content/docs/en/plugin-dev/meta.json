@@ -2,14 +2,18 @@
   "title": "Plugin development",
   "pages": [
     "author-sdk",
+    "external-service-connections",
+    "domain-contributions",
     "bots",
     "extension-points-v2",
     "glance-modules",
     "inter-plugin-communication",
     "library-plugins",
     "native-anthropic-tools",
+    "network-credentials",
     "pet",
     "pi-packages",
+    "python-environments",
     "scheduler"
   ]
 }

@@ -131,3 +131,55 @@ operator's action (`wrangler deploy` in `services/signaling-server/worker`).
 - Settings: `components/settings/connectivity/`, `lib/connectivity/host-admin-reach.ts`,
   `hooks/connectivity/use-host-admin-reach.ts`.
 - Devices: `lib/devices/lifecycle-http.ts`, `lib/companion/device-presence-registry.ts`.
+
+## 2026-11-29 amendment — Bounded Relay byte-stream multiplexing, desktop SPKI pinning, and pairing-room closure
+
+- **Bounded byte-stream multiplexing on the Relay data lane (`D2.1`)**: Without
+  introducing hosted TURN, the Signaling Relay data lane carries bounded,
+  credit-flow-controlled multiplexed byte streams (`relayMux: true` in `hello`;
+  `crates/cognia-companion-connectivity/src/signaling/relay_mux.rs` and
+  `lib/connectivity/relay-mux.ts`) for `cognia.terminal`, `cognia.worker`, and
+  degraded-FPS `cognia.rfb` (capped at 4 FPS / 8 MiB/min, with a viewer banner
+  guiding upgrades to Cloudflared, Dev Tunnels, or Tailscale). Limits enforce
+  16 max concurrent streams, 16 KiB chunks, 128 KiB initial window credits, and
+  a 64 MiB/min session budget.
+- **Desktop SPKI TLS pinning & tunnel trust (`G5`)**: Desktop companion HTTP
+  requests enforce SPKI certificate pinning via Rust `companion_pinned_fetch`
+  for self-signed Host certs while routing Host-reported public-CA tunnel URLs
+  (`*.trycloudflare.com`, `*.devtunnels.ms`, and `tunnelBaseUrl`) through the
+  system CA trust store.
+- **Immediate pairing room closure (`G7`)**: Redeeming an invitation on
+  `/api/auth/token` immediately closes the one-shot signaling pairing room.
+- **Independent Cloudflared slots & `/devices` consolidation (`G11`, `D3.4`)**:
+  Companion and Connectors tunnels use separate named `cloudflared` slots so
+  restarting one cannot tear down the other. Duplicate Remote Host CRUD in
+  `Settings → Connectivity` now redirects cleanly to `/devices`.
+
+
+## 2026-12-09 amendment — Cloudflare DO hibernation hygiene, compact binary data lane, and Quick Tunnel positioning
+
+- **Cloudflare Durable Object hibernation & lease hygiene**: `RoomDurableObject`
+  registers `set_websocket_auto_response({"kind":"ping"} → {"kind":"pong"})` so
+  idle rooms hibernate with zero DO wakeups or SQLite writes per keepalive;
+  `websocket_message()` never calls `storage().set_alarm()`; lease scanning runs
+  at 60 s (`SOCKET_LEASE_MS = 90 s`) checking `getWebSocketAutoResponseTimestamp`
+  so auto-responded live connections are not evicted; expired unauthenticated
+  sockets are purged before enforcing `SIGNALING_MAX_CONN_PER_IP_PER_ROOM`;
+  `RELAY_QUOTA_PERSIST_STEP` remains 1 MiB with dirty-close flush to prevent
+  hibernation quota-reset bypass.
+- **Compact binary data lane & flow-control efficiency**: Both Worker
+  and Axum advertise `relayBinaryData: true` on `/healthz` (keeping `protocol: 2`)
+  and forward binary data frames (`0xC1 0x01`, 18-byte fixed header, 48 KiB+256 B
+  ceiling) verbatim under a byte-rate token bucket (4 MiB burst / 2 MiB/s
+  sustained). Authenticated relay peers derive a domain-separated
+  HKDF data key + TLS-1.3 `base_iv XOR seq` nonce (eliminating per-frame ECDSA on
+  the data lane and double Base64), encode `RelayMux` frames in zero-Base64 binary
+  (9-byte `Credit`, 14-byte header + raw `Data`), apply BREACH-safe stateless
+  `deflate-raw` text compression (`fflate`/`flate2`, 1 MiB decompression ceiling),
+  batch `Credit` frames at half-window / 100 ms, and pace `cognia.rfb` with a
+  smooth byte-rate token bucket (256 KiB single-frame burst) instead of sleeping
+  250 ms per 16 KiB chunk.
+- **Quick Tunnel (`*.trycloudflare.com`) boundary**: Cloudflare Quick Tunnels are
+  explicitly non-production (no SLA, 200 concurrent request ceiling, no SSE,
+  ephemeral hostname on restart). Production remote desktop / heavy WAN upgrades
+  should prefer Named Cloudflare Tunnels, Tailscale, or Dev Tunnels.

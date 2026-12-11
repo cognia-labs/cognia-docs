@@ -5,21 +5,6 @@ description: "@cognia/agent-orchestration 如何运行持久化 Agent Team——
 
 # 编排
 
-## 独立 Best-of-N 尝试
-
-`lib/best-of-n/service.ts` 提供 `startBestOfN`、`recoverBestOfN` 和
-`cancelBestOfN`。Host 的 workspace SQLite 账本管理幂等分配、冻结 commit SHA、
-候选 session 与物理根、预算、owner lease、人工胜者及独立归档进度。`core.ts`
-固定调度 2–4 个独立任务，`runtime.ts` 复用 durable dispatch、session-owned
-bundle、ADR-0229 端口和 changeset capture，不发送父会话消息。
-
-写锁使用 Host canonicalize 后的物理根。可选 `isolateFailure` 只暂停失败
-候选，保留其他候选运行。恢复重新读取账本，不自动重放不确定写入。通用 SCM
-的 capture、integration prepare 和 publish 同样执行冻结基线与胜者约束。
-状态及授权规则见 [ADR-0230](/docs/adr/0230-best-of-n-attempts-share-a-frozen-base)。
-`restart-recovery.ts` 在每个桌面 Host 进程中重新绑定一次未完成的组；
-`external.ts` 通过外部 agent manager 在候选自己的工作区根中运行外部 agent 候选。
-
 `@cognia/agent-orchestration` 是持久化 Agent Team 与宿主无关的核心，没有任何依赖。它拥有
 运行记录、持久化规则、协调器（准入、公平调度、工作区租约、转向、暂停、接管与恢复）、决策
 与证据账本以及重放安全规则。数据库、日志、PII 脱敏、路径语义以及 agent 本身由应用提供。
@@ -81,7 +66,7 @@ flowchart TB
 
 `createDurableTeamCoordinator(options)`（`coordinator.ts:87`）：
 
-| 选项 | 契约 | 应用绑定（`lib/ai/agent/team/durable/durable-runtime.ts`） |
+| 选项 | 契约 | 应用绑定（`lib/squads/durable/durable-runtime.ts`） |
 | --- | --- | --- |
 | `store` | `TeamRunStore` | `dexieTeamRunStore` |
 | `journal` | `TeamRunJournal.runPrepared`——记录运行开始或恢复 | `executionRunTeamJournal`，以 `agentTeamExecutionRunId` 为键，使桥接层与协调器汇聚到同一执行行 |
@@ -96,7 +81,7 @@ flowchart TB
 ## 编排如何调用 agent
 
 协调器从不启动 agent。应用的 Agent Team 运行时挑选下一个任务，`beginDurableDispatch`
-（`lib/ai/agent/team/durable/durable-dispatch.ts:66`）包裹一次队友回合：
+（`lib/squads/durable/durable-dispatch.ts:66`）包裹一次队友回合：
 
 1. **登记。** 通过协调器的存储原子地写入准入与子运行行（尝试、租约、所有权）。
 2. **启动。** 启动后端：sidecar 中的内置引擎会话、经 `ExternalAgentManager` 的外部 agent
@@ -136,7 +121,7 @@ flowchart TB
 
 `lib/workflow` 注册团队节点类型，但通过一个可安装端口运行它们
 （`lib/workflow/nodes/teams/team-runtime-port.ts`）。实现位于
-`lib/ai/agent/team/workflow-nodes`，由桌面工作流 provider、headless brain 与团队生命周期安装。
+`lib/squads/workflow-nodes`，由桌面工作流 provider、headless brain 与团队生命周期安装。
 边界测试（`team-runtime-port.test.ts`）保证 `lib/workflow` 不导入 Agent Team，从而让
 Team↔Workflow 导入环保持断开。
 
@@ -145,7 +130,7 @@ Team↔Workflow 导入环保持断开。
 下列模块以应用的 `AgentTeam` 模型为类型（`types/agent/agent-team.ts`，2,165 行，导入了 twin、
 编辑器、外部预设与 PR 观察等类型）：
 
-- 团队闸门，含预算守卫（`lib/ai/agent/team/gates/`）；
+- 团队闸门，含预算守卫（`lib/squads/gates/`）；
 - 队友池；
 - 波次运行器；
 - 合成工作流。

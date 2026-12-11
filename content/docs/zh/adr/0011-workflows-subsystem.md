@@ -66,6 +66,8 @@ cognia-next 拥有丰富的运行时实体——角色（Characters）、智能�
 | `workflowRunEvents` | `id` | 耐久的逐步事件日志；由编辑器 / UI 响应式查询           |
 | `workflowTriggers`  | `id` | 已注册的触发器（cron、webhook、inbound、chat-msg）     |
 
+> **修订（v260）。** `workflowTriggers` 与其类型 `WorkflowTriggerRow` 已在 Dexie v260 删除。触发器从已发布版本自身的节点读取（触发器索引、cron 守护进程与 Scheduler 列表），这张表最后的写入方 Scheduler 快捷新增现在改的是草稿图。
+
 索引：`[workflowId+startedAt]` 用于运行时间线；`[runId+ts]` 用于按序事件回放；`[workflowId+enabled]` 用于触发器面板查找。
 
 ### 类型模型
@@ -100,6 +102,8 @@ cognia-next 拥有丰富的运行时实体——角色（Characters）、智能�
 ### 节点执行器注册表
 
 `lib/workflow/nodes/registry.ts` 把 `(kind, typeVersion)` 映射到 execute 函数。注册作为 import `lib/workflow/nodes/built-ins.ts` 的副作用发生。插件可通过同一个 `registerNodeExecutor` API 注册新执行器；缺失的注册会以 "no executor registered" 运行失败的形式暴露（可恢复）。
+
+修订（2026-11-08，ADR-0250 §14）：工作流引擎是 `workflow` manifest 模块（`lib/workflow/module.ts`）。归其他模块所有的节点族是该模块的 `workflowNodes` 贡献，由 `lib/workflow/nodes/module-nodes.ts` 在步骤执行器查找执行器之前加载：terminal（`lib/terminal/workflow-nodes/`）、artifact、goal、sites、knowledge-base、eval 和 pet（`lib/<module>/workflow-nodes.ts`）。宠物事件触发器位于 `lib/pet/workflow-trigger.ts`。
 
 Phase 1 交付 23 个真实（非桩）执行器：
 
@@ -279,10 +283,10 @@ components/settings/workflows/tabs/templates-tab.tsx
 components/settings/workflows/tabs/defaults-tab.tsx
 components/settings/workflows/tabs/audit-tab.tsx
 
-app/workflows/page.tsx
-app/workflows/[id]/page.tsx
-app/workflows/[id]/runs/page.tsx
-app/workflows/[id]/runs/[runId]/page.tsx
+app/(app)/workflows/page.tsx
+app/(app)/workflows/[id]/page.tsx
+app/(app)/workflows/[id]/runs/page.tsx
+app/(app)/workflows/[id]/runs/[runId]/page.tsx
 ```
 
 修改：
