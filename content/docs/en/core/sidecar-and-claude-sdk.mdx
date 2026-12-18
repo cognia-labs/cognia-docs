@@ -1,285 +1,168 @@
 ---
 title: Sidecar & Claude Agent SDK
-description: How the bundled Node sidecar bridges the Claude Agent SDK to the Tauri parent process, including the JSON-lines protocol, lifecycle, and A2UI MCP.
+description: How the 12-layer Node 26 sidecar runs the Claude Agent SDK and Vercel AI SDK engines, handles JSON-lines stdio IPC, manages tools and MCP servers, and enforces ADR-0197 boundaries.
 ---
 
 # Sidecar & Claude Agent SDK
 
-Cognia includes a small Node host called the **sidecar**.
-It wraps the official [`@anthropic-ai/claude-agent-sdk`](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk).
-The Tauri parent process communicates with it through **stdio with a JSON-lines protocol**.
-This page explains the sidecar's responsibilities, design, and extension points.
+Cognia runs its two built-in agent engines inside an independent Node 26 process (`sidecar/`).
+The **Claude Code** engine wraps [`@anthropic-ai/claude-agent-sdk`](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk) (`0.3.336`); the **Cognia loop** engine runs on the Vercel AI SDK (`ai` `7.0.163` + `@ai-sdk/*`).
+The Rust Host (`crates/cognia-sidecar/` + `src-tauri/src/claude/sidecar.rs`) supervises the sidecar over **stdio JSON-lines** with per-turn `sessionId` multiplexing.
 
-## Why a separate process
+## Follow a turn
 
-The Agent SDK has Node-only dependencies (filesystem, child_process, native modules) that cannot run inside a webview. Three options were considered:
+1. `hooks/chat/agent-chat-send-options.ts` prepares the chat turn. `resolveSendOptions` in `lib/claude/build-options.ts` combines the conversation's engine, character, model, workspace, skills, module context contributions, capability grants (`AgentCapabilityGrantV1`, ADR-0198), permission policy, and MCP configuration. `lib/ai/agent/execution/resolve-agent-execution-spec.ts` freezes the execution specification.
+2. The desktop / Host `agent_send` command enters `crates/cognia-sidecar/src/commands.rs`. The shared supervisor in `crates/cognia-sidecar/src/supervisor.rs` spawns the sidecar on demand (or recovery starts it explicitly and waits for `ready`).
+3. `src-tauri/src/claude/sidecar.rs` resolves `sidecar/agent-host.mjs` first (falling back to `sidecar/claude-host.mjs`). Both 4-line launchers install `sidecar/src/platform/net/install-fetch-interceptor.ts` and call `runAgentHostEntry` in `sidecar/src/entry/agent-host.ts`.
+4. `sidecar/src/runtimes/registry.ts` dispatches on the frozen `options.execution.runtimeAdapter` (`"claude-agent-sdk"` or `"ai-sdk"`). Unknown adapter ids or missing engines fail closed with typed `capability_error` events rather than guessing. External CLI agents are handled separately by the external-agent runtime (`crates/cognia-external-agent/`).
 
-1. **Pure web** — call Anthropic's REST API directly from React.
-   Rejected because we lose the SDK's tool-use loop, hooks, MCP integration, and credential discovery.
-2. **Embed in Rust** — talk to Anthropic from Rust.
-   Rejected because the SDK is JS-first and we'd need to reimplement substantial logic.
-3. **Sidecar** — Tauri spawns a Node process; talk to it over stdio.
-   Chosen. The SDK runs unchanged; the Rust side owns lifecycle and credentials.
+## 12-layer architecture (`sidecar/src/`, ADR-0197)
 
-## What's in `sidecar/`
+`sidecar/` sits outside the root pnpm workspace (it has its own `pnpm-lock.yaml` and ships as a Tauri resource under `resources/sidecar/**/*`).
+Its TypeScript runs **unbuilt** via Node 26 native type stripping (erasable syntax only, `.ts` extensions on relative imports, `import type` for types), enforced by `pnpm sidecar:typecheck` and `pnpm audit:sidecar-architecture` (`scripts/gates/sidecar-architecture.json`).
 
-```
+```text
 sidecar/
-├── claude-host.mjs        # Main entry — wraps the Agent SDK
-├── a2ui-mcp.mjs           # Local MCP server for A2UI tool surface
-├── builtin-tools/         # First-party tool implementations
-├── a2ui-tools/            # A2UI-specific tool definitions
-├── package.json           # Node deps (NOT in pnpm workspace)
-├── pnpm-lock.yaml         # Sidecar's own lockfile
-└── README.md              # Quick reference for sidecar maintainers
+├── agent-host.mjs                 # Canonical launcher → src/entry/agent-host.ts
+├── claude-host.mjs                # Legacy alias launcher → src/entry/agent-host.ts
+├── a2ui-mcp.mjs                   # Generated standalone A2UI MCP server
+├── cognia-tool-bridge.mjs         # Tool bridge launcher
+├── mcp-oauth-helper.mjs           # MCP OAuth helper launcher
+├── mcp-stdio-relay.mjs            # MCP stdio relay launcher
+├── src/                           # 12 strict layers (ADR-0197)
+│   ├── shared/                    # Wire schemas, main-module helpers (leaf)
+│   ├── platform/                  # Fetch interceptor, egress guard, telemetry, env
+│   ├── policy/                    # Permission resolver, shell segment/write policy
+│   ├── services/                  # Code graph (tree-sitter), LSP servers
+│   ├── context/                   # Context compaction (hybrid & sliding-window)
+│   ├── providers/                 # Protocol adapters, SIWC fetch/model, usage normalize
+│   ├── tools/                     # Kernel, builtin categories, plugin MCP, A2UI MCP, AI SDK adapters
+│   ├── hooks/                     # Sidecar-side hook integration
+│   ├── mcp/                       # MCP client broker, discovery, reconnect, OAuth
+│   ├── runtimes/                  # claude-agent-sdk/ · ai-sdk/ · common/ · registry.ts · capabilities.ts
+│   ├── host/                      # AgentHost session loop, router, feature-call RPC
+│   └── entry/                     # agent-host.ts entry point
+├── vscode-ext-host/               # Nested VS Code extension host package
+├── webclone/                      # Nested webclone sidecar package
+├── codeserver-agent-ext/          # Nested code-server agent extension package
+├── codex-app-control/             # Self-contained Codex App control scripts
+└── pi-extension/                  # Self-contained Pi extension
 ```
 
-The sidecar is **outside** the root pnpm workspace because:
-
-- It needs Node-only deps that conflict with the browser bundle.
-- It ships as a Tauri **resource** (see `tauri.conf.json` → `bundle.resources`) — the entire `node_modules/` is shipped to users.
-- Versioning is independent of the main app.
+Within `sidecar/src/runtimes/`, `claude-agent-sdk/` and `ai-sdk/` are statically barred from importing each other directly; shared logic lives in `sidecar/src/runtimes/common/`.
+Within `sidecar/src/tools/builtin/*/`, categories depend on `tools/kernel/` and `tools/state/`, never on sibling categories.
 
 ## Protocol: JSON-lines over stdio
 
-The Tauri side spawns the sidecar with `tauri::api::process::Command`. Communication:
+- **One JSON object per line** (`\n`-delimited) on `stdin` (Host → sidecar) and `stdout` (sidecar → Host).
+- **`stderr`** carries structured sidecar logs mirrored into the Rust logger and visible in `app/(app)/logs/`.
+- **Multiplexing**: Every session message carries `sessionId`, allowing multiple concurrent turns inside one sidecar process.
 
-- **Each message is one JSON object on its own line**, terminated by `\n`.
-- **Parent → sidecar** writes go to the sidecar's `stdin`.
-- **Sidecar → parent** writes go to `stdout`.
-- `stderr` is reserved for sidecar-side logs and is mirrored into the Rust logger.
+| Direction | Type                  | Purpose                                                                                                   |
+| --------- | --------------------- | --------------------------------------------------------------------------------------------------------- |
+| →         | `send`                | Start a turn or push a follow-up user turn (`{ sessionId, prompt, options }`).                            |
+| →         | `interrupt`           | Interrupt the active generation for `sessionId`.                                                          |
+| →         | `permission_response` | Resolve a tool permission request (`allow` / `allow_always` / `deny`, optional `updatedInput` / `message`). |
+| →         | `close`               | Gracefully close `sessionId` without terminating the sidecar process.                                     |
+| →         | `telemetry`           | Configure process-level OpenTelemetry / Langfuse export once the read loop is running.                    |
+| ←         | `ready`               | Sidecar booted and engines loaded (`sdkVersion`, `sidecarVersion`, capability metadata).                  |
+| ←         | `event`               | Normalized streaming event for `sessionId` (text/reasoning deltas, tool calls, tool results, spans).      |
+| ←         | `permission_request`  | Request user or policy approval before executing a tool.                                                  |
+| ←         | `usage_headers`       | Rate-limit header snapshots captured by `install-fetch-interceptor.ts`.                                   |
+| ←         | `session_ended`       | Turn/session completed with final usage/result or error.                                                  |
 
 ```mermaid
 sequenceDiagram
-  participant P as Tauri (Rust)
-  participant SC as Sidecar (Node)
-  participant SDK as Claude Agent SDK
+  participant R as Rust Host (cognia-sidecar)
+  participant SC as Sidecar (Node 26 · src/entry/agent-host.ts)
+  participant REG as Runtime Registry (src/runtimes/registry.ts)
+  participant SDK as Claude Agent SDK / AI SDK
 
-  P->>SC: spawn (env: ANTHROPIC_API_KEY, ...)
-  P->>SC: stdin · {"type":"init", apiKey?, workingDir?}
-  SC->>SDK: createClient(...)
+  Note over R,SC: spawn with keyring credentials, proxy env, traceparent
+  SC-->>R: stdout · {"type":"ready", ...}
 
-  P->>SC: stdin · {"type":"send", messages, options}
-  SC->>SDK: client.message.create(...)
+  R->>SC: stdin · {"type":"send","sessionId":"s1","prompt":...,"options":{"execution":{"runtimeAdapter":...}}}
+  SC->>REG: resolveRuntimeAdapter(runtimeAdapter)
+  REG->>SDK: dispatch turn
 
   loop streaming
-    SDK-->>SC: chunk
-    SC-->>P: stdout · {"type":"delta", content}
+    SDK-->>SC: chunk / tool event
+    SC-->>R: stdout · {"type":"event","sessionId":"s1","event":...}
   end
 
-  alt model wants tool
-    SC-->>P: stdout · {"type":"tool_use", name, input}
-    P->>P: execute tool (local or MCP)
-    P->>SC: stdin · {"type":"tool_result", id, content}
+  alt tool requires approval
+    SC-->>R: stdout · {"type":"permission_request","sessionId":"s1","requestId":...}
+    R->>SC: stdin · {"type":"permission_response","sessionId":"s1","requestId":...,"decision":"allow"}
     SC->>SDK: continue
   end
 
-  SDK-->>SC: stop
-  SC-->>P: stdout · {"type":"done", usage}
-
-  Note over P,SC: stderr → Rust logger throughout
+  SDK-->>SC: done
+  SC-->>R: stdout · {"type":"session_ended","sessionId":"s1",...}
 ```
 
-The full protocol is specified in the comment block at the top of `claude-host.mjs`. The high-level shape:
+## Runtime dispatch & SDK 0.3.336 parity surface
 
-| Direction | Type          | Payload                                                             |
-| --------- | ------------- | ------------------------------------------------------------------- |
-| →         | `init`        | `{ type: "init", apiKey?, workingDir? }` — set credentials and CWD. |
-| →         | `send`        | `{ type: "send", messages, options }` — start a new turn.           |
-| ←         | `delta`       | `{ type: "delta", content }` — streaming token chunks.              |
-| ←         | `tool_use`    | `{ type: "tool_use", name, input }` — model wants to call a tool.   |
-| →         | `tool_result` | `{ type: "tool_result", id, content }` — tool output.               |
-| ←         | `done`        | `{ type: "done", usage }` — turn finished.                          |
-| ←         | `error`       | `{ type: "error", message }` — fatal error; sidecar exits.          |
-| →         | `kill`        | `{ type: "kill" }` — graceful shutdown.                             |
+`sidecar/src/runtimes/registry.ts` maps `options.execution.runtimeAdapter` onto two registered adapters:
 
-`options` (in `send`) carries the active `Character` system prompt, the resolved skill list, MCP server config, model choice, max tokens, etc. — all assembled by `lib/claude/build-options.ts`.
+- **`claude-agent-sdk`** (`sidecar/src/runtimes/claude-agent-sdk/`) — wraps `@anthropic-ai/claude-agent-sdk` `0.3.336` with full tool loop, hooks, subagents, native session store, and Anthropic-compatible protocol endpoints.
+- **`ai-sdk`** (`sidecar/src/runtimes/ai-sdk/`) — wraps Vercel AI SDK `7.0.163` (`@ai-sdk/{anthropic,openai,google,azure,amazon-bedrock,deepseek,mistral,cohere,mcp}`) with full tool adapters (`sidecar/src/tools/adapters/ai-sdk.ts`), tool-call repair, compaction (`hybrid` and `sliding-window`), and output review.
 
-## Lifecycle (Rust side)
+The SDK boundary is versioned and audited rather than forwarded as arbitrary JSON:
 
-`src-tauri/src/claude/sidecar.rs` owns the child process handle:
+- `protocol/agent-sdk-surface.json` (`schemaVersion: 1`, `sdkVersion: "0.3.336"`) records every public option, export, query control, message, and hook event; `pnpm check:sdk-surface` fails when the installed declaration drifts.
+- `protocol/agent-control-methods.json` allowlists live controls and module-level session functions (`pnpm audit:agent-control-methods`).
+- `SendOptions.claudeAgentSdk` is a serializable descriptor; host-only callbacks and the SQLite `SessionStore` are built inside the sidecar so the renderer never sends executable functions, raw store paths, or secrets.
 
-```rust
-pub struct SidecarState {
-    inner: Arc<Mutex<Option<CommandChild>>>,
-    // ...
-}
-```
+## Fetch interceptor & network egress
 
-Triggers that affect the sidecar:
+`sidecar/src/platform/net/install-fetch-interceptor.ts` is imported for side effects before any SDK loads:
 
-- **First `claude_send`** — lazy-spawn. Subsequent calls reuse the same process.
-- **`claude_set_api_key`** — store the new key in `ApiKeyState` (in-process, never written to disk).
-- **`claude_restart_sidecar`** — kill the running sidecar so the next send forks a new one (the SDK reads the env at init time).
-- **App exit** — the `RunEvent::ExitRequested` handler calls `kill_sidecar` to avoid orphaned Node processes.
+1. Captures `anthropic-ratelimit-*` headers into `{ type: "usage_headers", headers }` events for subscription usage meters (see [Claude subscription OAuth](../chat/claude-subscription-oauth)).
+2. Installs proxy routing via `undici` when `HTTPS_PROXY` / `HTTP_PROXY` is configured by the Rust Host.
+3. Enforces network egress rules (`sidecar/src/platform/net/egress-guard.ts`).
 
-The sidecar is killed with SIGTERM on Unix and `TerminateProcess` on Windows. If it's stuck, the parent escalates to SIGKILL after 5s.
+## Rust supervision & credentials
 
-## SDK 0.3.220 parity surface
+`crates/cognia-sidecar/src/supervisor.rs` and `src-tauri/src/claude/sidecar.rs` own child process supervision:
 
-The SDK boundary is versioned and audited rather than forwarded as arbitrary JSON. `protocol/agent-sdk-surface.json` records every public option, export, query control, message, and hook event; `check:sdk-surface` fails when the installed declaration changes. Live controls and module-level session functions are separately allowlisted by `protocol/agent-control-methods.json`.
+- **Lazy spawn & reuse**: Started on first `agent_send` (or explicit recovery) and reused across concurrent sessions.
+- **Credentials**: Provider API keys and OAuth tokens stay in `crates/cognia-secrets` (OS keyring + in-memory state) and are passed via spawn env or per-turn provider credentials — never written to plaintext config files.
+- **Graceful shutdown**: `src-tauri/src/shutdown.rs` terminates the sidecar on exit (SIGTERM on Unix / `TerminateProcess` on Windows, escalating to SIGKILL after timeout).
 
-`SendOptions.claudeAgentSdk` is the serializable version-1 descriptor. Host-only callbacks and the SQLite `SessionStore` are constructed inside the sidecar. The renderer never sends executable functions, store paths, or secrets. File checkpointing and the session store are mutually exclusive, and prewarming is keyed by the complete tenant/workspace/auth/security fingerprint.
+## Options assembly (`lib/claude/build-options.ts`)
 
-Settings → Built-in agent runtime exposes the capability snapshot, guarded rollout flags, and native SDK-session manager. The same session functions are available through `cognia-agent sdk`; the CLI exposes typed operations and never accepts raw SDK option JSON. Conformance suite version `2` covers the complete capability vocabulary.
+`resolveSendOptions` in `lib/claude/build-options.ts` is the single convergence point where UI/session state becomes a Host `send` payload:
 
-## Build options assembly
+- Character system prompt and agent variant overlay (`resolveCharacterById`, ADR-0199).
+- Module manifest contributions loaded via `lib/ai/agent/execution/contributions/` (`context-contributions.ts`, `tool-contributions.ts`, `capability-contributions.ts`) rather than ad-hoc branches.
+- Per-run capability grants (`AgentCapabilityGrantV1`, ADR-0198).
+- Skills, MCP servers (`lib/mcp/`), project instructions, and optional Twin context (`lib/twin/runtime/apply-twin-context.ts`).
+- Provider routing and protocol selection (`@cognia/provider-routing`, `lib/claude/routing-fallback.ts`).
 
-`lib/claude/build-options.ts` is the single place that converts UI state into a sidecar `send` payload. It composes:
+## Built-in, Plugin, and A2UI MCP tools
 
-1. **Character system prompt** — the active character's `Character.systemPrompt`.
-2. **Skill resolution** — `lib/skills/executor.ts` materialises each skill's prompts, MCP servers, and tool allow-lists.
-3. **Twin context** (opt-in) — `lib/twin/runtime/apply-twin-context.ts` wraps the messages with retrieved chunks + style few-shot when the active character has `twinId` set.
-4. **MCP config** — merges built-in MCP servers (`lib/claude/builtin-mcp/`) with user servers (`lib/db/mcp-servers.ts`).
-5. **Model + token limits** — `lib/ai/model-limits.ts` resolves token caps per model.
+`sidecar/src/tools/` hosts three distinct tool surfaces built on `sidecar/src/tools/kernel/`:
 
-`resolveSendOptions(...)` is the public function. It is called from the chat send action in `lib/chat/`.
+- **Built-in tools** (`sidecar/src/tools/builtin/*/`) — categorized first-party tools (`ast-grep`, `run-code`, git, filesystem, shell, environment, etc.) exposed via `sidecar/src/tools/adapters/sdk-mcp.ts` (for Claude Agent SDK) and `sidecar/src/tools/adapters/ai-sdk.ts` (for AI SDK).
+- **Plugin tools** (`sidecar/src/tools/plugin/`, `sidecar/src/tools/adapters/sdk-mcp-plugin.ts`) — isolated MCP bridge routing plugin tool calls back to the plugin host (`lib/claude/plugin-tool-dispatch-bridge.ts`).
+- **A2UI tools** (`sidecar/src/tools/a2ui/`, `sidecar/src/tools/adapters/sdk-mcp-a2ui.ts`, plus generated standalone `sidecar/a2ui-mcp.mjs`) — interactive UI surfaces bridged through `src-tauri/src/a2ui_bridge/`, `lib/a2ui/`, and `components/a2ui/`.
 
-## Hooks
-
-`lib/claude/hooks.ts` defines lifecycle hooks the user can wire in:
-
-- `onSend(payload)` — called before the parent → sidecar `send`.
-- `onResponse(content, usage)` — called after a turn completes.
-- `onError(err)` — called when the sidecar reports an error.
-
-Hooks run as user-defined code (snippets stored in Dexie or shell commands). They are **not** for Cognia internals — those live in `lib/chat/`. The Rust counterpart (`crates/cognia-hooks/src/`) lets hooks run shell commands without going through the main webview.
-
-## A2UI MCP sidecar
-
-`sidecar/a2ui-mcp.mjs` is a second sidecar — a local MCP server that exposes the A2UI tool surface (interactive cards, forms, lists) to the Claude Agent SDK. It is spawned the same way as the main sidecar but communicates via the MCP stdio protocol (different from the JSON-lines protocol above).
-
-A2UI surfaces are routed through:
-
-- `src-tauri/src/a2ui_bridge/` — Rust bridge that mediates between webview and MCP sidecar.
-- `lib/a2ui/` — frontend dispatch + rendering.
-- `components/a2ui/` — React components that render A2UI nodes.
-
-## Authentication
-
-The sidecar reads credentials from the same sources Claude Code uses:
-
-<TypeTable
-  type={{
-    ANTHROPIC_API_KEY: {
-      description: "Direct API key. Highest priority — overrides OAuth token if set.",
-      type: "env var",
-    },
-    "~/.claude/ token": {
-      description: "OAuth token written by `claude login`. The standard path for end users.",
-      type: "OAuth token",
-    },
-    "AWS_BEDROCK_*, GCP_VERTEX_*": {
-      description: "Cloud-provider credentials for Anthropic on Bedrock / Vertex.",
-      type: "env vars",
-    },
-  }}
-/>
-
-<Callout type="warn" title="Never plaintext">
-  The Rust side never reads `~/.claude/` directly — it just spawns the sidecar with the right env.
-  API keys entered in the UI are stored in `ApiKeyState` (memory) and the OS keyring (`keyring`
-  crate); they are passed to the sidecar via env at spawn time, **never written to a config file**.
-</Callout>
-
-## Adding a new tool
-
-<Tabs groupId="tool-path" persist items={["Built-in (sidecar)", "MCP server"]}>
-  <Tab value="Built-in (sidecar)">
-    For tools that should ship with Cognia and always be available:
-
-    <Steps>
-      <Step>
-        ### Add the implementation
-
-        Create a new file under `sidecar/builtin-tools/<name>.mjs`:
-
-        ```js
-        export const definition = {
-          name: "my_tool",
-          description: "...",
-          input_schema: { /* JSON Schema */ },
-        }
-
-        export async function execute(input, ctx) {
-          // ctx exposes log, fs, etc.
-          return { content: [{ type: "text", text: "..." }] }
-        }
-        ```
-      </Step>
-      <Step>
-        ### Register it in `claude-host.mjs`
-
-        Add the import + registration in the loader at the top of `sidecar/claude-host.mjs`.
-      </Step>
-      <Step>
-        ### Write the test
-
-        Co-locate the test as `sidecar/builtin-tools/__tests__/<name>.test.mjs` and run with `pnpm sidecar:test`.
-      </Step>
-    </Steps>
-
-    <Callout type="warn" title="Bundle size">
-      Built-in tools ship with every Cognia release. Avoid heavy dependencies —
-      prefer MCP for anything specialised.
-    </Callout>
-
-  </Tab>
-  <Tab value="MCP server">
-    For most third-party integrations, MCP is the right path because it doesn't require modifying the sidecar.
-
-    <Steps>
-      <Step>
-        ### Decide built-in vs user-configurable
-
-        - **Built-in** — add config to `lib/claude/builtin-mcp/`; always loaded.
-        - **User-configurable** — let users add via the UI (`lib/db/mcp-servers.ts`).
-      </Step>
-      <Step>
-        ### Add a preset (optional)
-
-        Add an entry to `lib/claude/mcp-presets.ts` so users see a one-click install.
-      </Step>
-      <Step>
-        ### Test the round-trip
-
-        Run a chat against a character that includes the server. The MCP client
-        in the sidecar discovers it automatically; tool calls round-trip via
-        `tool_use` / `tool_result`.
-      </Step>
-    </Steps>
-
-  </Tab>
-</Tabs>
-
-## Debugging the sidecar
-
-Run it standalone:
+## Debugging & testing
 
 ```bash
-cd sidecar
-node claude-host.mjs           # Reads JSON lines from stdin
-node claude-host.mjs --smoke   # One-shot smoke test
+pnpm sidecar:smoke        # node sidecar/claude-host.mjs --smoke
+pnpm sidecar:typecheck    # Type-check sidecar/src, pi-extension, and nested packages
+pnpm sidecar:test         # Build linked packages + run Node test suite
+pnpm audit:sidecar-architecture  # Enforce ADR-0197 layer & public-surface rules
 ```
 
-Pipe a sample `init` + `send` payload to verify it responds:
-
-```bash
-echo '{"type":"init"}\n{"type":"send","messages":[{"role":"user","content":"hi"}],"options":{}}' | node claude-host.mjs
-```
-
-In the running app, sidecar `stderr` is mirrored to the Rust logger and surfaces in `app/(app)/logs/`.
-
-## Tests
-
-- TS unit tests live next to the source — e.g., `lib/claude/build-options.test.ts`, `lib/claude/sync.test.ts`.
-- Sidecar unit tests use the Node test runner: `pnpm sidecar:test`.
-- Integration tests that spawn the actual sidecar live in `src-tauri/tests/`.
+Linked `@cognia/*` packages imported by the sidecar at runtime must declare a `node` export condition pointing to compiled `dist/` because Node refuses to strip TypeScript types inside `node_modules/`.
 
 ## Next
 
 <Cards>
-  <Card title="Chat & Skills" href="../chat/chat-and-skills" description="The user-facing surfaces that call claude_send." />
-  <Card title="Plugin system" href="../subsystems/plugin-system" description="How plugins extend the sidecar via MCP." />
-  <Card title="Runtime & Tauri" href="./runtime-and-tauri" description="The Rust side that owns the sidecar lifecycle." />
+  <Card title="Chat & Skills" href="../chat/chat-and-skills" description="User-facing chat turns, skills, and context composition." />
+  <Card title="Provider system" href="../chat/provider-system" description="Multi-provider routing, aliases, and credentials." />
+  <Card title="MCP system" href="../subsystems/mcp" description="Built-in, plugin, A2UI, and external MCP servers." />
+  <Card title="Runtime & Tauri" href="./runtime-and-tauri" description="Rust supervision, transport routing, and capabilities." />
 </Cards>

@@ -1,0 +1,131 @@
+---
+title: 前端模块微内核与端口体系
+description: ADR-0250 前端模块微内核如何通过 39 个宿主清单、14 个 UI 清单、31 个强类型端口、有状态主题总线、自动生成注册表与 G1–G8 门禁组织全仓归属。
+---
+
+# 前端模块微内核与端口体系
+
+<Status variant="stable">ADR-0250 · 39 个宿主清单 · 14 个 UI 清单 · 31 个强类型端口</Status>
+
+<TLDR>
+  `app/`、`components/`、`hooks/`、`lib/`、`stores/` 与 `types/` 下的每个非测试源文件都有唯一归属，
+  划分为 **foundation（基础层）**、**kernel（内核层）**、**module（模块层）** 或 **shell（外壳层）**。
+  功能模块以纯数据清单声明自身（`lib/<id>/module.ts` 使用 `defineHostModule`，`components/<id>/module.ui.ts`
+  使用 `defineUiModule`）。跨模块解耦依赖显式 `api` 白名单、**31 个强类型端口**（`types/modules/ports/`）
+  以及有状态**类型主题**（`lib/runtime/topics.ts`）。`scripts/build/gen-module-registry.mjs` 自动生成
+  运行时注册表，`pnpm audit:modules` 强制执行 G1–G8 门禁。
+</TLDR>
+
+<StatGrid>
+  <Stat label="宿主模块清单" value="39" hint="lib/<id>/module.ts" />
+  <Stat label="UI 模块清单" value="14" hint="components/<id>/module.ui.ts" />
+  <Stat label="强类型端口" value="31" hint="types/modules/ports/*.ts" />
+  <Stat label="模块门禁" value="8" hint="check-modules.mjs 中的 G1–G8" />
+</StatGrid>
+
+架构决策记录：[ADR-0250](../adr/0250-the-runtime-is-a-headless-kernel-the-desktop-embeds)。
+
+## 依赖方向与归属分层
+
+```mermaid
+flowchart TB
+  Shell["Shell 外壳层<br/>app/(app)/ · components/shell/ · 设置壳层"]
+  Modules["Modules 模块层（39 宿主 · 14 UI）<br/>lib/<id>/module.ts · components/<id>/module.ui.ts"]
+  Kernel["Kernel 内核层<br/>lib/modules/ · lib/ai/agent/execution/contributions/ · lib/shell/nav-catalog.ts"]
+  Foundation["Foundation 基础层<br/>lib/runtime/topics.ts · lib/platform/ · types/ · packages/*"]
+  Gen["自动生成注册表（gitignore）<br/>lib/modules/generated/host.ts · components/modules/generated/ui.ts"]
+
+  Shell --> Kernel
+  Shell --> Foundation
+  Modules --> Kernel
+  Modules --> Foundation
+  Kernel --> Foundation
+  Gen -. "受控依赖反转（由内核加载）" .-> Modules
+
+  classDef layer fill:#1e293b,stroke:#475569,color:#e2e8f0
+  classDef gen fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  class Shell,Modules,Kernel,Foundation layer
+  class Gen gen
+```
+
+- **Foundation**：不导入任何上层（纯工具、`lib/runtime/topics.ts`、`types/**`、`@cognia/*` 包）。
+- **Kernel**：不导入任何模块或外壳（`lib/modules/`、智能体贡献加载器、命令/搜索/同步/调度分发器）。
+- **Modules**：不导入外壳（外壳在归属表中显式暴露的 `api` 贡献套件除外）；跨模块导入只能访问 `types/**` 或目标清单 `api` 列表中的非 barrel 文件。
+- **Shells**（`app/(app)/app-frame.tsx`、`PlatformShell`、设置/搜索/导航外壳）：只读取生成的注册表，不直接导入模块内部实现。
+- 尚未迁移到清单的存量目录登记在过渡棘轮表 `scripts/gates/module-ownership.json` 中，其行数只减不增。
+
+## 清单贡献点（禁止手改中央注册表）
+
+清单文件本身是**纯数据**：只导入 `defineHostModule` / `defineUiModule`（`lib/modules/define.ts`），内容只包含字面量与惰性 `() => import("...")` 入口（`lib/modules/manifest-types.ts`）。`scripts/build/gen-module-registry.mjs` 会在 dev、build、Jest 与 typecheck 前将其生成为 `lib/modules/generated/host.ts` 与 `components/modules/generated/ui.ts`（已 gitignore）。
+
+| 贡献类别 | 清单字段 | 内核 / 外壳消费方 |
+| --- | --- | --- |
+| 设置分区 | `settingsSections`（UI） | `components/settings/module-sections.ts` |
+| 全局搜索源 | `searchProviders` | `lib/global-search/providers/module-providers.ts` |
+| 斜杠命令 | `slashCommands` | `lib/slash-commands/module-commands.ts` |
+| 导航入口 | `nav` | `lib/shell/nav-catalog.ts` |
+| 插槽组件 | `slots`（UI） | `components/modules/slots.tsx`（绘制在插件插槽之前，外包 `ModuleBoundary`） |
+| React 副作用 | `effects`（UI） | `components/providers/initializers/module-effects-host.tsx` |
+| 后台运行时 | `runtimes` | `lib/modules/runtime-runner.ts` / `lib/modules/runtimes.ts`（`.mobile.ts`） |
+| 端口实现 | `provides` | `lib/modules/ports.ts`（`loadPort`、`readPort`、`usePort`） |
+| 设置键 | `settings` | `stores/settings/view.ts` |
+| 自有提示词 | `prompts` | `lib/prompts/catalog.ts` |
+| Agent 工具 | `tools` | `lib/ai/agent/execution/contributions/tool-contributions.ts` |
+| 系统提示上下文 | `context` | `lib/ai/agent/execution/contributions/context-contributions.ts` |
+| 能力授权 | `capabilityContributions` | `lib/ai/agent/execution/contributions/capability-contributions.ts` |
+| 内置技能 | `builtinSkills` | `lib/skills/built-in/module-skills.ts` |
+| 工作流节点 | `workflowNodes` | `lib/workflow/nodes/module-nodes.ts` |
+| 定时任务类型 | `taskExecutors` | `lib/scheduler/module-executors.ts` |
+| Companion 同步表 | `syncHandlers` | `lib/sync/module-handlers.ts` |
+| 配对写命令 | `hostWriteCommands` | `lib/companion/module-write-commands.ts` |
+| 插件宿主 API | `pluginApi` | `lib/plugin/core/module-plugin-api.ts` |
+
+每张 Dexie 表、斜杠命令、插件命名空间、任务类型与工具名仅允许一个归属者。刻意休眠的模块通过 `stage: "experimental"` 声明，并在类型注释、UI 惰性标注与测试三个维度同时锚定。
+
+## 强类型端口（`types/modules/ports/`）
+
+当内核或其他模块需要可选或可替换模块的能力时，只依赖 `types/modules/ports/<id>.ts` 中扩展 `PortMap` 的端口契约，不导入实现代码；调用方通过 `loadPort`、`readPort` 或 `usePort`（`lib/modules/ports.ts`）获取实现。
+
+当前已注册的 **31 个端口** 覆盖：
+
+- **智能体与编排**：`background-runs`、`bot-dispatch`、`changeset-acceptance`、`conversation-channel`、`inbound-jobs`、`personal-delivery`、`room-squad-handoff`、`squad-directory`、`squad-launch`、`squad-templates`、`fresh-workflows`、`workflow-editor-session`。
+- **知识、检索与评测**：`retrieval-domain`（集合端口）、`retrieval-runtime`、`knowledge-base-revisions`、`memory-namespaces`、`twin-answer`、`docs-provider`（集合端口）、`eval-benchmarks`、`prompt-evaluation`。
+- **界面、文件与媒体**：`a2ui-system-prompt`、`interactive-page`、`artifact-installs`、`conversation-file-links`、`team-files`、`team-file-run-inputs`、`ocr`、`speech`、`identity-principal-links`、`pet-assets-backup`、`wallpaper-assets-backup`。
+
+## 有状态类型主题（`lib/runtime/topics.ts`）
+
+Topics 用于反转观察者依赖，避免外壳或跨模块直接导入发布方：
+
+- 发布方在 `types/<id>/events.ts` 中扩展 `TopicMap`，调用 `publishTopic(id, value)` / `clearTopic(id)`。
+- 每个 JS realm 内保留每个 topic 的**最新值**，后挂载的订阅者可立即读到当前状态；未发布时返回 `undefined`。
+- 订阅方只需导入 `types/<id>/**` 与基础层 `lib/runtime/topics.ts`，保证依赖方向严格向下。
+
+## 39 个宿主模块与 14 个 UI 模块清单
+
+宿主清单（`lib/<id>/module.ts`）：`a2ui`、`agent-builder`、`appearance`、`artifact-app`、`artifacts`、`automation`、`background-tasks`、`bot`、`browser-companion`、`codeserver`、`connectors`、`eval`、`filespace`、`goal`、`google-docs`、`knowledge-base`、`lark-docs`、`media`、`memory`、`ocr`、`organization`、`pet`、`playbooks`、`project-coordinator`、`project-knowledge`、`radar`、`retrieval`、`scm`、`sites`、`slash-commands`、`speech`、`squads`、`tasks`、`team-files`、`templates`、`terminal`、`twin`、`vector`、`workflow`。
+
+UI 清单（`components/<id>/module.ui.ts`）：`artifact-app`、`connectors`、`eval`、`filespace`、`ocr`、`organization`、`pet`、`project-coordinator`、`radar`、`retrieval`、`speech`、`squads`、`tasks`、`team-files`。
+
+## 自动化门禁（G1–G8）
+
+`pnpm audit:modules` 运行 `scripts/gates/check-modules.mjs`，对照只减不增的棘轮基线 `scripts/gates/modules-baseline.json`（任何增长必须有 `scripts/gates/baseline-exceptions/` 例外记录并受 `pnpm audit:baseline-growth` 校验）：
+
+| 门禁 | 校验规则 |
+| --- | --- |
+| **G1 归属唯一** | 每个非测试源文件仅归属一个模块（清单或过渡表二选一）；清单必须纯数据且带 CODEOWNERS。 |
+| **G2 依赖方向** | 禁止向上值导入（foundation → 上层、kernel → module/shell、module → shell）。 |
+| **G3 公共 API** | 跨模块导入仅允许访问 `types/**` 或目标 `api` 列表中的非 barrel 文件。 |
+| **G4 声明 = 实际** | `dependsOn`、`requires`、`tables`（必须在 `CORE_TABLE_NAMES` 中且独占）、`settings.keys` 及单消费者 `lib/db/` 归属必须与源码一致。 |
+| **G5 生成一致性** | 惰性入口均可解析，生成注册表与 `gen-module-registry.mjs` 一致，工具名独占，`identity` 槽最多一个模块。 |
+| **G6 无环约束** | 清单间 `dependsOn` 严格无环，`lib/` 最大强连通分量只减不增。 |
+| **G7 规模棘轮** | 限制模块数、实验模块数、未认领表数、`SettingsState` 成员数与注册表急加载文件数。 |
+| **G8 厂商中立** | 框架目录（IM 连接器、云文档、Issue 同步、备份、调度）不得命名或导入具体厂商实现。 |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 为已有模块新增贡献点 | `lib/<id>/module.ts` 或 `components/<id>/module.ui.ts` → 运行 `node scripts/build/gen-module-registry.mjs` |
+| 新增跨模块端口 | `types/modules/ports/<id>.ts` → 在提供方 `module.ts` 的 `provides` 注册 → 经 `lib/modules/ports.ts` 消费 |
+| 向外壳广播模块状态 | 在 `types/<id>/events.ts` 扩展 `TopicMap` → 使用 `lib/runtime/topics.ts` 的 `publishTopic` |
+| 校验模块边界 | `pnpm audit:modules` 与 `pnpm audit:baseline-growth` |

@@ -29,24 +29,26 @@ description: The mobile companion — one Next.js static export wrapped by Capac
 
 ## The thesis: one bundle, three shells
 
-`mobile/capacitor.config.ts` sets `webDir: "../out"` (`:17`).
-`src-tauri/tauri.conf.json` sets `frontendDist: "../out"`.
-Both native shells use the **same** directory produced by one `pnpm build`.
+`mobile/capacitor.config.ts` sets `webDir: "../out"`.
+`src-tauri/tauri.conf.json` consumes the same `out/` static export staged into `resources/frontend-dist` (`pnpm tauri:frontend:stage`).
+Both native shells use the **same** build output produced by one `pnpm build`.
 The React code in the iOS/Android WebView is byte-for-byte identical to the code in Tauri.
 It uses the same Zustand stores, Dexie schema, and `useTranslations()` calls.
 Only the selected `Transport` and the enum reported by `usePlatform()` differ at runtime.
 
 | Option | Verdict |
 | --- | --- |
-| **Tauri 2 Mobile** | Rejected — mobile lacks sidecar support; the Claude Agent SDK sidecar is a core desktop runtime. |
-| **React Native** | Rejected — rewriting 57 shadcn/ui components to RN primitives for zero functional gain. |
+| **Tauri 2 Mobile** | Rejected — mobile lacks sidecar support; the Node 26 agent sidecar is a core desktop runtime. |
+| **React Native** | Rejected — rewriting 86 shadcn/ui files to RN primitives for zero functional gain. |
 | **Capacitor 8** | Adopted — drop the existing static export into a native WebView, no UI rewrite. |
 
 The phone **never** runs the sidecar.
-The Claude Agent SDK requires Node ≥ 20 and native extensions.
+The agent sidecar requires Node ≥ 26 and native extensions.
 Connector webhooks cannot expose a public URL from behind carrier NAT.
-These platform constraints make five subsystems "desktop-only": the desktop acts as the server, and the phone acts as a trusted client.
+These platform constraints make five subsystems "desktop-only": the desktop (or headless `cognia-server`) acts as the Host, and the phone acts as a trusted client.
 See [ADR-0014](../../adr/0014-capacitor-mobile-shell).
+
+On home navigation and conversation lists, the phone follows the shared ADR-0270 rules (`components/mobile/shell/mobile-channel-list.tsx`, `components/mobile/chat/welcome-model-notice.tsx`, `components/mobile/glance/mobile-glance-home.tsx`): a minimal new-conversation welcome by default (optional rich welcome for Glance modules), a Live Band above **Pinned**, group-chat grouping by default, and three doors when starting a new conversation.
 
 ## The client spine
 
@@ -62,7 +64,7 @@ flowchart TB
     STRAT["connection-strategy.ts:43"]
   end
 
-  subgraph PAIR["2 · Pair — components/mobile/pair"]
+  subgraph PAIR["2 · Pair — app/(app)/(mobile-onboard)/pair"]
     direction LR
     QR["barcode.ts scan"]
     REDEEM["pair-api.ts"]

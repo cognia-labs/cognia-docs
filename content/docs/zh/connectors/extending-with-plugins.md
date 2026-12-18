@@ -140,7 +140,7 @@ const token = await connectorsKeyringGet(adapterId, "accessToken")
 | `reverse-ws` | 设备连接到 cognia-next（OneBot / NapCat 模式）。                         |
 | `gateway`    | 维持一条到平台的长连接 WS（Discord）。                                   |
 
-对于 `webhook` 和 `reverse-ws`，你需要在 Rust 连接器模块中注册一个 axum 路由。示例参见 `src-tauri/src/connectors/`。
+对于 `webhook` 和 `reverse-ws`，你需要在 Rust 连接器模块中注册一个 axum 路由。示例参见 `crates/cognia-connectors/src/`。
 
 ## 覆盖率要求
 

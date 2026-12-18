@@ -278,20 +278,16 @@ separate, data-driven iOS-style list:
 - Mobile chrome (status bar / safe area / tab bar) is handled by
   `mobile-shell-wrapper`; the `/me` pages do not repeat that concern.
 
-> `components/mobile/settings/mobile-settings-panel.tsx` was a Wave-2.7
-> leftover, not the mobile settings shell. Its pieces had been extracted into
-> `components/mobile/me/`, leaving the panel with zero consumers, and it has now
-> been deleted along with its entry in
-> `scripts/gates/unreachable-component-baseline.json`. `components/mobile/me/`
-> is the mobile settings surface.
+- **Module-owned sections (ADR-0250)**: Feature modules register new settings sections through `settingsSections` in `components/<id>/module.ui.ts` (loaded by `components/settings/module-sections.ts`) rather than hand-editing `settings-nav-config.ts` or `settings-shell.tsx`.
+- **Mobile settings surface**: Mobile renders `/me` (`components/mobile/me/me-entries.ts`), not `/settings`.
 
 ## SettingsSyncProvider
 
 Settings data itself flows through `lib/settings/` + Dexie:
 
 - **Dexie table**: `settings`, single row, primary key `"singleton"`. Schema details in [storage](../data/storage).
-- **TypeScript type**: `AppSettings` from `types/settings/index.ts`; each subsystem owns its own namespace (`AppSettings.externalBridge`, `AppSettings.connectors`, ...).
-- **Provider**: `SettingsSyncProvider` (the 3rd provider in the `app/layout.tsx` provider chain), which calls `settings_load` from Rust at startup; reverse writes are automatically mirrored by Dexie live query.
+- **TypeScript type**: `AppSettings` from `@cognia/agent-config-types` (plus module-declared `settings` keys composed via `stores/settings/view.ts`); provider credentials are stored in the OS keyring rather than the settings row (ADR-0256).
+- **Provider**: `SettingsSyncProvider` (mounted inside `components/runtime/app-runtime.tsx`), which calls `settings_load` from Rust at startup; reverse writes are automatically mirrored by Dexie live query.
 - **Store**: Zustand `useSettingsStore`; section components read directly via `useSettingsStore((s) => s.settings?.something)`, and update via `useSettingsStore.getState().setSettings(...)`.
 
 Every section's write path is: local form state → validation → `setSettings({ ...partial })` → Dexie patch → live query notifies all subscribers. The Rust side does not hold the full settings directly; only a few commands (e.g. `external_bridge_set_scopes`) read a snapshot from the store and persist it to sqlite.

@@ -167,7 +167,7 @@ export function resolveActiveThemeColors(args: ResolveActiveThemeArgs): Resolved
 
 暗色模式开关接 `next-themes`：
 
-- `ThemeProvider`（挂在 `app/layout.tsx`）暴露 `theme`、`setTheme`、`resolvedTheme`。
+- `ThemeProvider`（挂在 `components/runtime/app-runtime.tsx`；`app/layout.tsx` 负责在 hydration 前注入 `BOOT_SCRIPT` 防止闪烁）暴露 `theme`、`setTheme`、`resolvedTheme`。
 - `setTheme("dark" | "light" | "system")` 写 `localStorage` 并切换 `<html>` 上的 `.dark`。
 - 用户的选择跨会话保留。
 
@@ -185,17 +185,17 @@ export function resolveActiveThemeColors(args: ResolveActiveThemeArgs): Resolved
 
 ## 字体
 
-Geist Sans + Geist Mono，通过 `next/font/google`：
+Geist Sans + Geist Mono 来自本地托管字体包（`geist/font/sans` 与 `geist/font/mono`），静态导出与离线构建绝不向 `fonts.gstatic.com` 发起网络请求：
 
 ```tsx title="app/layout.tsx"
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] })
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
+import { GeistSans } from "geist/font/sans"
+import { GeistMono } from "geist/font/mono"
 ```
 
-在 `body` 元素上注入：
+CSS 变量类挂在 `<html>`（而非 `<body>`），确保写入 `<html>` 的字体变量可以正确解析 `var(--font-geist-*)` 回退链：
 
 ```tsx
-<body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+<html lang={locale} className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
 ```
 
 Tailwind 的 `font-sans` 与 `font-mono` 从这两个 CSS 变量读取。
@@ -297,7 +297,7 @@ t("greeting", { name: "Alice" })
   <Card
     title="shadcn/ui 接入"
     href="./shadcn-ui-setup"
-    description="把主题 token 注入到 57 个组件"
+    description="把主题 token 注入到 86 个 vendored 组件文件"
   />
   <Card title="Chat UI 架构" href="./chat-ui-architecture" description="聊天界面如何消费主题" />
   <Card title="设置 UI" href="./settings-ui" description="外观 / 语言 tab 的入口" />

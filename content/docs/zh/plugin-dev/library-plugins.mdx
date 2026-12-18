@@ -103,7 +103,14 @@ export default plugin
 
 先安装提供者，再启用消费者。Cognia 先启用已经安装的必需依赖，不下载缺失依赖。
 缺少提供者、semver 冲突或依赖循环都会阻止启用。每个插件 ID 只安装一个版本。
-契约随提供者版本发布，破坏性变更升级 major。可选依赖和传递依赖不授权访问库。
+契约随提供者版本发布，破坏性变更升级 major。传递依赖不授权访问库。
+
+对于可选能力，可在 `optionalDependencies` 中声明兼容提供者，并通过
+`ctx.libraries.tryCall` 或 `ctx.libraries.tryImportModule` 访问（提供者缺席时安全返回
+不可用结果而不抛错，提供者自身执行失败则单独上报）。直接调用 `call`、`callStream`
+与 `importModule` 仍需要直接必需依赖。如需按服务 ID 而非固定插件 ID 选择提供者，
+可声明 `requiresServices` 或 `optionalServices` 并使用 `ctx.services`（`call`、
+`tryCall`、`callStream`、`importModule`、`tryImportModule` 与 `onOptionalServiceChange`）。
 
 ```ts
 import { definePluginManifest, type PluginDefinition } from "@cognia/plugin-sdk"

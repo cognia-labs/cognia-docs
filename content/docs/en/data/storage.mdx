@@ -13,7 +13,7 @@ description: Database ownership, retention, recovery, and performance boundaries
 
 ## Core data and schema
 
-`lib/db/schema.ts` declares `CURRENT_SCHEMA_VERSION` and the cumulative `CURRENT_SCHEMA`. The constructor registers one current schema declaration. The old append-only version chain is no longer the implementation: do not assume historical row migrations run on every open.
+`lib/db/schema.ts` declares `CURRENT_SCHEMA_VERSION` (`278` at the pinned commit) and the cumulative `CURRENT_SCHEMA` over frozen baselines (399 cataloged core tables in `CORE_TABLE_NAMES`). The constructor registers one current schema declaration. The old append-only version chain is no longer the implementation: do not assume historical row migrations run on every open.
 
 Database identity comes from the account/runtime initialization path. `cognia-claude` is the legacy/default constructor name, not the name of every account database. Use `lib/accounts/account-db.ts` and existing runtime selectors instead of inventing or renaming databases.
 

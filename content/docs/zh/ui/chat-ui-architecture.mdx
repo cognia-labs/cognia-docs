@@ -197,7 +197,7 @@ Agent 调用流程（工具调用、推理、子代理）按三种**展示模式
 
 ### a2ui / subagent / agent_team_dispatch
 
-这三类是 cognia-next 自有的扩展 part，定义在 `lib/claude/parts-extensions.ts`：
+这三类是 cognia-next 自有的扩展 part，在 `lib/chat/parts/descriptors.ts` 中描述与投影：
 
 - **A2UIPart** —— 由 A2UI MCP 服务器声明的"提交式表单"或"动作按钮"，在聊天里直接渲染交互控件，提交后回写为新消息。
 - **SubagentPart** —— 子代理（subagent）的会话快照：标题、状态、嵌套 `parts[]`。
@@ -212,7 +212,7 @@ sequenceDiagram
   participant U as User
   participant C as Composer
   participant S as useChatStore
-  participant H as useClaudeChat<br/>(hook)
+  participant H as useAgentChat<br/>(hooks/chat/use-agent-chat.ts)
   participant T as transport.call<br/>(lib/tauri)
   participant R as Rust → Sidecar
   participant E as sidecar 事件流
@@ -304,7 +304,7 @@ import {
 
 ### Ghost 文本（行内自动补全）
 
-启用后（`设置 → 对话 → Composer 辅助`），composer 会以暗色单行展示当前草稿的续写（`hooks/chat/use-composer-ghost-text.ts` → `lib/chat/completion/ghost-controller.ts`）。`Tab` 接受、`Esc` 关闭。建议会防抖、缓存，并在调用工具 LLM 前经过 PII 门控；当触发器 popover 打开、正在流式输出、或光标不在输入末尾时会被抑制。
+启用后（`设置 → 对话 → Composer 辅助`），composer 会以暗色单行展示当前草稿的续写（`hooks/chat/use-composer-ghost-text.ts` → `lib/chat/completion/inline/engine.ts`）。`Tab` 接受、`Esc` 关闭。建议会防抖、缓存，并在调用工具 LLM 前经过 PII 门控；当触发器 popover 打开、正在流式输出、或光标不在输入末尾时会被抑制。
 
 ### 自适应 composer（窄侧栏）
 
@@ -321,11 +321,12 @@ composer 外层声明了 `@container/composer`。低于 `@sm` 时文本域独占
 
 同一个 `+` 触发器打开 `ComposerAttachMenu` 三组弹层：ATTACH（上述各项，另有文件夹引用、云文档、记录提及）、THIS TURN（plan mode、`/goal`，以及注入的本轮能力——**WebSearchToggle**、技能选择器、回复目标选择器——均以 `CapabilityRow` 菜单行渲染）与 EXTEND（slash commands、外部服务）。移动端同一组内容以行形式呈现在 `ComposerPlusMenu` 底部抽屉里。
 
-## Empty / Error / Welcome
+## 首页、欢迎页、实时动态带与三扇入口（ADR-0270）
 
-- **EmptyChatState**（`components/chat/empty-state.tsx`）：会话刚建未发消息时显示，提供"试试这些示例"卡片，点击调 `onUseSample(text)` 预填 Composer。
-- **InlineError**（`components/chat/inline-error.tsx`）：顶部红条，错误信息 + "重试" + "查看详情"。详情链跳到 `?section=logs`。
-- **welcome 流**（`components/chat/welcome/`）：新装用户首次进入的引导卡组，介绍 API key、角色、技能。
+- **冷启动与欢迎页**（`components/chat/empty-state.tsx`、`components/chat/welcome/`）：冷启动默认落在新建对话欢迎页，默认采用单一极简布局（可选丰富布局以展示 Glance 模块），移除旧 Continue 列表；欢迎页 composer 仅保留四个核心控件，其余收进「更多」，未配置模型时显式提示，且在欢迎页选择的角色、项目与分支会在首条消息发出时绑定到该会话。
+- **新建会话三扇入口**：新建会话明确区分普通对话、群聊（Room）与 Squad 三类入口，不再混杂在同一弹窗中。
+- **实时动态带与会话列表**（`lib/chat/conversation-attention.ts`、`hooks/chat/use-conversation-attention.ts`、`lib/chat/conversation-list-model.ts`、`components/desktop/channel-list.tsx`、`components/mobile/shell/mobile-channel-list.tsx`）：将「需要你处理」与「正在工作」的会话置顶于 **Pinned** 之上，支持单行稍后提醒（snooze）与「标记已处理」（经 `session_set_attention` 同步）。各端会话列表默认按群聊分组，桌面图标栏（`components/shell/guild-rail.tsx`）在所有路由常驻并保持唯一的「对话」入口。
+- **行内错误提示条**：展示错误信息、重试按钮与日志跳转（`?section=logs`）。
 
 ## Approval 对话框
 
@@ -382,7 +383,7 @@ composer 外层声明了 `@container/composer`。低于 `@sm` 时文本域独占
 
 | 目标                    | 文件                                                                                 |
 | ----------------------- | ------------------------------------------------------------------------------------ |
-| 新消息 part 类型        | `lib/claude/parts-extensions.ts` 定义 + `components/chat/message-parts/<x>-part.tsx` |
+| 新消息 part 类型        | `lib/chat/parts/descriptors.ts` 注册 + `components/chat/message-parts/<x>-part.tsx` |
 | 加 Composer 工具按钮    | `components/chat/composer.tsx` 的水平 toolbar 区                                     |
 | 加 BottomToolbar 元数据 | `components/chat/composer/bottom-toolbar.tsx`                                        |
 | 新 slash 命令           | `lib/slash-commands/registry.ts` 加注册                                          |

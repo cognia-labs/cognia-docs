@@ -15,10 +15,10 @@ This guide explains how to add a handler that follows that contract.
 
 ## Module layout
 
-Every `plugin_*` Tauri command lives under `src-tauri/src/plugin_api/`:
+Every `plugin_*` Tauri command lives under `crates/cognia-plugin-runtime/src/`:
 
 ```
-src-tauri/src/plugin_api/
+crates/cognia-plugin-runtime/src/
 ├── mod.rs              // module declarations + PluginRuntimeState struct
 ├── error.rs            // PluginError + Result alias
 ├── lifecycle.rs        // plugin_load / enable / disable / unload / install / uninstall / get_all / runtime_snapshot / set_state / get_state
@@ -73,7 +73,7 @@ block a plugin enumeration.
 ## Error type
 
 `PluginError` derives `thiserror::Error` and serializes to its display
-string for `invoke()` rejection — matching `src-tauri/src/scheduler/error.rs`:
+string for `invoke()` rejection — matching `crates/cognia-scheduling/src/scheduler/error.rs`:
 
 ```rust
 #[derive(Debug, thiserror::Error)]
@@ -103,7 +103,7 @@ exactly. Examples:
 | `plugin-shortcut:<plugin_id>:<shortcut>` | `window.addEventListener("plugin-shortcut:…")`     | `lib/plugin/core/context.ts:1129`   |
 | `plugin-context-menu:<plugin_id>:<id>`   | `window.addEventListener("plugin-context-menu:…")` | `lib/plugin/core/context.ts:1174`   |
 | `plugin-process-exit:<process_id>`       | `window.addEventListener("plugin-process-exit:…")` | `lib/plugin/core/context.ts:1045`   |
-| `plugin-hot-reload:<plugin_id>`          | `listen("plugin-hot-reload:…")`                    | `lib/plugin/devtools/hot-reload.ts` |
+| `plugin-hot-reload:<plugin_id>`          | `listen("plugin-hot-reload:…")`                    | `lib/plugin/devtools/file-watch.ts` |
 
 If you change an event name, you break the contract — TS will silent-fail
 through `recordSilentFailure`.
@@ -124,7 +124,7 @@ batch landing. Don't ship a Rust handler without flipping the flag at the
 matching TS call site, and don't flip the flag without first registering
 the handler in `lib.rs`'s `generate_handler!` macro.
 
-The CI gate at `scripts/check-silent-failure-flags.ts` (Tier 4 deliverable
+The CI gate at `scripts/gates/check-silent-failure-flags.mjs` (Tier 4 deliverable
 of ADR 0016) catches drift in either direction.
 
 ## Test recipe
@@ -158,7 +158,7 @@ constructable in unit tests — for behaviours that need it, use
 ## Adding a new handler — checklist
 
 - [ ] Pick the existing module that owns the concern, or add a new file
-      under `src-tauri/src/plugin_api/`.
+      under `crates/cognia-plugin-runtime/src/`.
 - [ ] If a new module, add `pub mod my_module;` to `mod.rs`.
 - [ ] Define the command with `#[tauri::command] pub async fn plugin_X(…)
 -> Result<…>`.

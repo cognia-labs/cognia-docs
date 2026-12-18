@@ -6,16 +6,16 @@ description: Install Cognia from source, run it in web mode and desktop mode, an
 # Getting Started
 
 This guide starts with a fresh clone and ends with a working web development server and a Tauri desktop window.
-Allow approximately 15 minutes for the first build. Subsequent runs take seconds.
+The first desktop build downloads and compiles native dependencies. Allow time and disk space for the shared Cargo `target/` directory.
 
 ## Prerequisites
 
-| Tool                | Version           | Why                                                         |
-| ------------------- | ----------------- | ----------------------------------------------------------- |
-| **Node.js**         | ≥ 20.x            | Next.js 16 / React 19 runtime                               |
-| **pnpm**            | 10.x              | Single lockfile across the monorepo                         |
-| **Rust**            | ≥ 1.84.1          | Tauri 2.11 + transitive deps (ocr-paddle raises MSRV)       |
-| **C/C++ toolchain** | platform-specific | Native deps (sqlite-vec, webrtc-rs, wasmtime, …)            |
+| Tool                | Version           | Why                                                              |
+| ------------------- | ----------------- | ---------------------------------------------------------------- |
+| **Node.js**         | ≥ 26.0.0          | Next.js 16 / React 19 / unbuilt TypeScript sidecar runtime       |
+| **pnpm**            | 11.18.0           | Single lockfile across the monorepo (`packageManager` pinned)    |
+| **Rust**            | 1.99              | Pinned by `rust-toolchain.toml` (MSRV 1.96; Tauri 2.12 + crates) |
+| **C/C++ toolchain** | platform-specific | Native deps (`sqlite-vec`, `webrtc-rs`, `wasmtime`, `oar-ocr`, …) |
 
 Platform-specific notes:
 
@@ -32,7 +32,7 @@ Platform-specific notes:
     xcode-select --install
     ```
 
-    No further setup is needed for Apple Silicon or Intel Macs.
+    Before launching the desktop app on Apple Silicon or using the macOS LLDB configurations, run `pnpm dev:sign:setup` once from the repository root to create the local development signing identity.
 
   </Tab>
   <Tab value="Linux">
@@ -52,9 +52,9 @@ Platform-specific notes:
 Verify:
 
 ```bash
-node --version    # v20.x or newer
-pnpm --version    # 10.x
-rustc --version   # 1.84.1 or newer
+node --version    # v26.x or newer
+pnpm --version    # 11.18.0
+rustc --version   # 1.99 (from rust-toolchain.toml)
 cargo --version
 ```
 
@@ -77,7 +77,7 @@ cargo --version
     pnpm install
     ```
 
-    This command installs dependencies for every workspace member: root (`cognia-next`), `docs/`, `mobile/`, and `packages/plugin-sdk/`.
+    This installs dependencies for every workspace member defined in `pnpm-workspace.yaml`: the root (`cognia-next`), `docs/`, `mobile/`, `cli/`, `packages/*`, and `services/workspace-runtime/`.
     The repository uses one `pnpm-lock.yaml` at its root.
 
   </Step>
@@ -85,17 +85,19 @@ cargo --version
     ### Implicit setup
 
     `prepare` installs Husky hooks for commitlint and lint-staged.
-    `predev` / `prebuild` copy Monaco assets into `public/` and build the VS Code sidecar.
+    `predev` / `prebuild` run `scripts/build/*` to generate module registries, copy Monaco and OCR assets, build the artifact runtime, built-in skills, and support docs corpus.
 
   </Step>
   <Step>
-    ### (Optional) install sidecar dependencies
+    ### Install sidecar dependencies
 
-    The Node sidecar lives at `sidecar/` outside the workspace (separate lockfile, ships as a Tauri resource):
+    The Node sidecar lives at `sidecar/` outside the root pnpm workspace (its own `pnpm-lock.yaml`, shipped as a Tauri resource), alongside nested extension/webclone packages:
 
     ```bash
-    pnpm sidecar:install
+    pnpm sidecars:install
     ```
+
+    Use `pnpm sidecar:install` if you only need the main agent sidecar.
 
   </Step>
 </Steps>
@@ -111,12 +113,11 @@ pnpm dev:cached   # Full startup with persistent Turbopack cache enabled
 These commands start the Next.js development server at [http://localhost:3000](http://localhost:3000). Web mode is suitable for:
 
 - UI development on components that do not depend on Tauri APIs.
-- Writing tests.
+- Pairing the browser with a running desktop or headless `cognia-server` Host over the Companion protocol.
 - Quick iteration without compiling Rust.
 
-In web mode, `isTauri()` (`lib/tauri.ts`) guards code paths that call `invoke()`.
-These paths perform no action in the browser.
-Twin settings hide the native vector store option and offer only cloud backends.
+In web mode, `isTauri()` (`lib/tauri.ts`) guards code paths that require the local desktop runtime.
+Without a paired Host, native-only capabilities degrade cleanly (for example, Twin settings hide the local `sqlite-vec` vector store and offer cloud backends).
 
 `main` is for development only.
 Production static exports always use the complete `eager` profile and emit every optional dynamic chunk.
@@ -130,16 +131,16 @@ pnpm tauri:dev          # Full eager startup (default)
 pnpm tauri:dev:main     # Main-flow startup
 pnpm tauri:dev:cached   # Full startup with persistent Turbopack cache
 pnpm tauri:dev:full     # Full Rust debug symbols; independent of boot profile
+pnpm tauri:dev:nowatch  # Keep React hot reload without restarting Rust on edits
 ```
 
-These commands run `beforeDevCommand: pnpm dev` in parallel, then compile and open the Tauri window.
-The first compilation takes minutes because it downloads and compiles approximately 300 Rust crates.
-Subsequent runs take seconds.
+`pnpm tauri:dev` (`scripts/dev/tauri.mjs`) prepares the native helper binaries (`cognia-server`, `cognia-external-agent-launcher`, `cognia-bootstrap`, `cognia` CLI) and starts `pnpm dev`, then compiles and opens the Tauri 2.12 window.
+The first compilation takes several minutes while Cargo builds the workspace crates; subsequent runs take seconds.
 
 If the window opens, the installation succeeded. You can then:
 
 - Resize, drag, or minimize the window. `tauri-plugin-window-state` saves its state.
-- Press `Ctrl/Cmd+Q` to quit cleanly. The lifecycle handler in `src-tauri/src/lib.rs` terminates the sidecar.
+- Press `Ctrl/Cmd+Q` to quit cleanly. `src-tauri/src/shutdown.rs` and `src-tauri/src/lib.rs` shut down the sidecar and background hosts.
 - Open DevTools from the system tray (debug builds only).
 
 ## Verify the toolchain
@@ -159,23 +160,10 @@ If any line shows ❌, fix it before continuing.
 ## First-time gotchas
 
 <Accordions type="single">
-  <Accordion title="`Cannot find module 'collections/server'`" id="collections-server">
-    The docs package needs `pnpm docs:dev` (or `pnpm docs:build`) to run **once**
-    so fumadocs-mdx generates `docs/.source/`. Without that folder, TypeScript
-    can't resolve the `collections/server` alias used in `docs/lib/source.ts`.
+  <Accordion title="Sidecar or built-in agent fails to send (no credentials)" id="sidecar-credentials">
+    Configure a provider API key or sign in under Settings → Providers, or supply credentials through your environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, etc.) or a local `claude login` session for the Claude Code engine.
 
-    ```bash
-    pnpm docs:dev   # leave running, or Ctrl+C after the first compile
-    ```
-
-  </Accordion>
-  <Accordion title="Sidecar fails to start (no credentials)" id="sidecar-credentials">
-    The sidecar reads its credentials from the same sources Claude Code uses
-    (`ANTHROPIC_API_KEY`, OAuth token in `~/.claude/`). On a fresh machine with
-    no Claude Code login, it will start but every `claude_send` returns "no credentials".
-
-    Either:
-
+    - Set provider keys in Cognia's Settings (stored in the OS keyring on desktop), **or**
     - Set `ANTHROPIC_API_KEY` in `.env.local`, **or**
     - Run `claude login` (the official Claude Code CLI) once to populate `~/.claude/`.
 
@@ -195,14 +183,15 @@ If any line shows ❌, fix it before continuing.
       </Tab>
     </Tabs>
 
-    Alternatively, run `PORT=3010 pnpm dev`.
-    Update `tauri.conf.json` → `build.devUrl` to use the same port.
+    Alternatively, run `pnpm dev -- --port 3002` for web-only work (update `src-tauri/tauri.conf.json` → `build.devUrl` if you also change the Tauri port).
 
   </Accordion>
   <Accordion title="Rust compile errors" id="rust-errors">
+    Verify that `rustup` picked up the pinned channel in `rust-toolchain.toml` (`1.99`):
+
     ```bash
-    rustup update stable
-    cd src-tauri && cargo clean && cd ..
+    rustc --version
+    cargo clean -p cognia-next
     pnpm tauri:dev
     ```
 
@@ -213,23 +202,27 @@ If any line shows ❌, fix it before continuing.
     </Callout>
 
   </Accordion>
+  <Accordion title="Missing Monaco assets or sidecar dependencies" id="missing-assets">
+    Run `pnpm sidecars:install` if `sidecar/node_modules` is missing. `pnpm dev` and `pnpm build` run `predev` / `prebuild` automatically; to restage Monaco alone, run `pnpm monaco:copy`.
+  </Accordion>
 </Accordions>
 
 ## Common scripts
 
 ```bash
-pnpm dev            # Full Next.js web dev (port 3000)
-pnpm dev:main       # Main-flow web dev
-pnpm tauri:dev      # Full desktop dev mode
-pnpm tauri:dev:main # Main-flow desktop dev mode
-pnpm build          # Static export → out/
-pnpm tauri build    # Desktop installer
-pnpm mobile:sync    # Capacitor sync (needs prior pnpm build)
-pnpm test           # Jest
-pnpm test:coverage  # Jest + coverage (≥90% gate)
-pnpm typecheck      # tsc --noEmit
-pnpm lint           # ESLint
-pnpm docs:dev       # Fumadocs (port 3001)
+pnpm dev                # Full Next.js web dev (port 3000)
+pnpm dev:main           # Main-flow web dev
+pnpm tauri:dev          # Full desktop dev mode
+pnpm tauri:dev:main     # Main-flow desktop dev mode
+pnpm build              # Static export → out/
+pnpm tauri:build:bundled # Bundled Node 26 desktop installer
+pnpm mobile:sync        # Capacitor sync (needs prior pnpm build)
+pnpm test -- <file>     # Narrow Jest run
+pnpm test:changed       # Suites affected by your diff
+pnpm typecheck          # tsc --noEmit
+pnpm lint               # ESLint
+pnpm sidecar:test       # Node test runner for sidecar/
+pnpm sidecar:typecheck  # Type-check unbuilt TS sidecar
 ```
 
 Full reference: [Development](./dev/development).
@@ -239,7 +232,7 @@ Full reference: [Development](./dev/development).
 <Cards>
   <Card title="Architecture" href="./core/architecture" description="Layered design and module map." />
   <Card title="Runtime & Tauri" href="./core/runtime-and-tauri" description="Native code, IPC, CSP." />
-  <Card title="Sidecar & Claude Agent SDK" href="./core/sidecar-and-claude-sdk" description="Node host protocol." />
+  <Card title="Sidecar & Claude Agent SDK" href="./core/sidecar-and-claude-sdk" description="12-layer Node 26 agent host." />
   <Card title="Chat & Skills" href="./chat/chat-and-skills" description="AI surfaces." />
   <Card title="Employee Digital Twin" href="./subsystems/employee-twin" description="Ingest, distill, runtime." />
   <Card title="Development workflow" href="./dev/development" description="Scripts, conventions, testing." />

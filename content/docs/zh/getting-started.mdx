@@ -5,16 +5,16 @@ description: 从源码安装 Cognia，分别在 Web 与桌面模式下运行，�
 
 # 快速开始
 
-本指南介绍从首次克隆仓库到启动 Web 开发服务器和 Tauri 桌面应用的完整流程。首次构建约需 15 分钟，后续构建只需几秒。
+本指南介绍从首次克隆仓库到启动 Web 开发服务器和 Tauri 桌面应用的完整流程。首次桌面构建会下载并编译原生依赖，请为共享的 Cargo `target/` 目录预留充足时间与磁盘空间。
 
 ## 前置要求
 
-| 工具             | 版本       | 用途                                                                |
-| ---------------- | ---------- | ------------------------------------------------------------------- |
-| **Node.js**      | ≥ 20.x     | Next.js 16 / React 19 运行时                                        |
-| **pnpm**         | 10.x       | 整个 monorepo 单一 lockfile                                         |
-| **Rust**         | ≥ 1.84.1   | Tauri 2.11 + 传递依赖（`ocr-paddle` 抬高 MSRV）                     |
-| **C/C++ 工具链** | 因平台而异 | 编译原生依赖（sqlite-vec、webrtc-rs、wasmtime 等）                  |
+| 工具             | 版本       | 用途                                                               |
+| ---------------- | ---------- | ------------------------------------------------------------------ |
+| **Node.js**      | ≥ 26.0.0   | Next.js 16 / React 19 / 无构建 TypeScript sidecar 运行时           |
+| **pnpm**         | 11.18.0    | 整个 monorepo 单一 lockfile（`packageManager` 固定版本）           |
+| **Rust**         | 1.99       | 由 `rust-toolchain.toml` 固定（MSRV 1.96；Tauri 2.12 + 全部 crate）|
+| **C/C++ 工具链** | 因平台而异 | 编译原生依赖（`sqlite-vec`、`webrtc-rs`、`wasmtime`、`oar-ocr` 等）|
 
 平台特定说明：
 
@@ -29,7 +29,7 @@ description: 从源码安装 Cognia，分别在 Web 与桌面模式下运行，�
     xcode-select --install
     ```
 
-    Apple Silicon 与 Intel 都无需额外设置。
+    在 Apple Silicon 上启动桌面应用或使用 macOS LLDB 调试配置之前，请在仓库根目录执行一次 `pnpm dev:sign:setup`，创建本地开发签名身份。
 
   </Tab>
   <Tab value="Linux">
@@ -48,9 +48,9 @@ description: 从源码安装 Cognia，分别在 Web 与桌面模式下运行，�
 验证：
 
 ```bash
-node --version    # v20.x 或更新
-pnpm --version    # 10.x
-rustc --version   # 1.84.1 或更新
+node --version    # v26.x 或更新
+pnpm --version    # 11.18.0
+rustc --version   # 1.99（来自 rust-toolchain.toml）
 cargo --version
 ```
 
@@ -73,23 +73,25 @@ cargo --version
     pnpm install
     ```
 
-    安装所有 workspace 成员：根包（`cognia-next`）、`docs/`、`mobile/`、`packages/plugin-sdk/`。仓库根目录唯一 `pnpm-lock.yaml`。
+    安装 `pnpm-workspace.yaml` 中的全部工作区成员：根包（`cognia-next`）、`docs/`、`mobile/`、`cli/`、`packages/*` 与 `services/workspace-runtime/`。仓库根目录唯一 `pnpm-lock.yaml`。
 
   </Step>
   <Step>
     ### 隐式步骤
 
-    `prepare` 接上 Husky 钩子（commitlint + lint-staged）；`predev` / `prebuild` 把 Monaco 资源拷到 `public/`，并构建 VS Code sidecar。
+    `prepare` 接上 Husky 钩子（commitlint + lint-staged）；`predev` / `prebuild` 自动通过 `scripts/build/*` 生成模块注册表、拷贝 Monaco 与 OCR 资源、构建产物运行时、内置技能与支持文档语料。
 
   </Step>
   <Step>
-    ### （可选）安装 sidecar 依赖
+    ### 安装 sidecar 依赖
 
-    Node sidecar 位于 `sidecar/`，**不在** workspace 内（独立 lockfile，作为 Tauri 资源打包）：
+    Node sidecar 位于 `sidecar/`，**不在**根 pnpm workspace 内（独立 `pnpm-lock.yaml`，作为 Tauri 资源打包），并附带嵌套扩展 / webclone 子包：
 
     ```bash
-    pnpm sidecar:install
+    pnpm sidecars:install
     ```
+
+    如果只需要主智能体 sidecar，也可只跑 `pnpm sidecar:install`。
 
   </Step>
 </Steps>
@@ -104,11 +106,11 @@ pnpm dev:cached   # 完整启动，并启用 Turbopack 持久化缓存
 
 在 [http://localhost:3000](http://localhost:3000) 启动 Next.js 开发服务器。适合：
 
-- 不依赖 Tauri API 的 UI 开发。
-- 写测试。
+- 不依赖本地 Tauri API 的 UI 开发。
+- 通过 Companion 协议与运行中的桌面端或无头 `cognia-server` 宿主配对。
 - 快速迭代，不必承担 Rust 编译开销。
 
-Web 模式下，`invoke()` 调用都被 `isTauri()`（`lib/tauri.ts`）守护，在浏览器中变 no-op。Twin 设置中的原生向量库选项也会被隐藏（仅保留云端后端）。
+Web 模式下，需要本地桌面运行时的路径由 `isTauri()`（`lib/tauri.ts`）守护；未配对宿主时优雅降级（例如数字孪生设置会隐藏本地 `sqlite-vec` 向量库，仅保留云端后端）。
 
 `main` 仅在开发环境生效。生产静态导出始终使用完整 `eager` profile，并继续输出全部可选动态 chunk。默认的 cache-off 命令只会在启动前清理 `.next/dev/cache/turbopack`；如果更看重 warm compile 速度，可以显式使用 `:cached` 命令。
 
@@ -119,14 +121,15 @@ pnpm tauri:dev          # 默认：完整 eager 启动
 pnpm tauri:dev:main     # 主流程启动
 pnpm tauri:dev:cached   # 完整启动，并启用 Turbopack 持久化缓存
 pnpm tauri:dev:full     # 完整 Rust 调试符号；与功能启动 profile 无关
+pnpm tauri:dev:nowatch  # 保留前端热更新，但不因 Rust 改动自动重启
 ```
 
-并行运行 `beforeDevCommand: pnpm dev`，然后编译并启动 Tauri 窗口。首次编译需要几分钟（下载并编译约 300 个 Rust crate）；之后只需几秒。
+`pnpm tauri:dev`（`scripts/dev/tauri.mjs`）会先准备好原生辅助程序（`cognia-server`、`cognia-external-agent-launcher`、`cognia-bootstrap`、`cognia` CLI）并启动 `pnpm dev`，再编译并打开 Tauri 2.12 窗口。首次编译工作区 crate 需要数分钟，后续增量构建只需几秒。
 
 窗口弹出即表明安装无误。从这里你可以：
 
 - 调整大小、拖动、最小化 —— 窗口状态由 `tauri-plugin-window-state` 持久化。
-- `Ctrl/Cmd+Q` 干净退出；sidecar 由 `src-tauri/src/lib.rs` 的生命周期处理器关闭。
+- `Ctrl/Cmd+Q` 干净退出；`src-tauri/src/shutdown.rs` 与 `src-tauri/src/lib.rs` 会统一关闭 sidecar 与后台进程。
 - 在系统托盘菜单中打开 DevTools（仅 debug 构建）。
 
 ## 验证工具链
@@ -146,20 +149,11 @@ pnpm tauri info
 ## 首次常见问题
 
 <Accordions type="single">
-  <Accordion title="`Cannot find module 'collections/server'`" id="collections-server">
-    文档包需要 `pnpm docs:dev`（或 `pnpm docs:build`）跑**一次**，由 fumadocs-mdx 生成 `docs/.source/`。没有这个目录，TypeScript 无法解析 `docs/lib/source.ts` 中的 `collections/server` 别名。
+  <Accordion title="Sidecar 或内置智能体发送失败（无凭证）" id="sidecar-credentials">
+    在「设置 → 提供商」中配置模型提供商 API key 或登录，或通过环境变量（`ANTHROPIC_API_KEY`、`OPENAI_API_KEY` 等）与本机 `claude login` 会话（用于 Claude Code 引擎）提供凭证：
 
-    ```bash
-    pnpm docs:dev   # 保持运行，或首次编译完后 Ctrl+C
-    ```
-
-  </Accordion>
-  <Accordion title="Sidecar 启动失败（无凭证）" id="sidecar-credentials">
-    Sidecar 从 Claude Code 同样的源读取凭证（`ANTHROPIC_API_KEY`、`~/.claude/` 中的 OAuth token）。全新机器上若未登录 Claude Code，sidecar 仍能启动，但每个 `claude_send` 都返回 "no credentials"。
-
-    二选一：
-
-    - 在 `.env.local` 设置 `ANTHROPIC_API_KEY`，**或**
+    - 在 Cognia 设置中录入提供商密钥（桌面端存入 OS keyring），**或**
+    - 在 `.env.local` 中设置 `ANTHROPIC_API_KEY`，**或**
     - 跑一次 `claude login`（官方 Claude Code CLI）以填充 `~/.claude/`。
 
   </Accordion>
@@ -178,13 +172,15 @@ pnpm tauri info
       </Tab>
     </Tabs>
 
-    也可以改成 `PORT=3010 pnpm dev`，并相应修改 `tauri.conf.json` → `build.devUrl`。
+    纯 Web 开发也可改用 `pnpm dev -- --port 3002`（如同时改桌面端口，需同步修改 `src-tauri/tauri.conf.json` → `build.devUrl`）。
 
   </Accordion>
   <Accordion title="Rust 编译错误" id="rust-errors">
+    确认 `rustup` 已切换到 `rust-toolchain.toml` 固定的 `1.99` 工具链：
+
     ```bash
-    rustup update stable
-    cd src-tauri && cargo clean && cd ..
+    rustc --version
+    cargo clean -p cognia-next
     pnpm tauri:dev
     ```
 
@@ -193,26 +189,27 @@ pnpm tauri info
     </Callout>
 
   </Accordion>
+  <Accordion title="缺少 Monaco 资源或 sidecar 依赖" id="missing-assets">
+    缺少 `sidecar/node_modules` 时执行 `pnpm sidecars:install`。`pnpm dev` 与 `pnpm build` 会自动跑 `predev` / `prebuild`；单独重拷 Monaco 可执行 `pnpm monaco:copy`。
+  </Accordion>
 </Accordions>
 
 ## 常用脚本
 
 ```bash
-pnpm dev            # 完整 Next.js Web 开发（端口 3000）
-pnpm dev:main       # Web 主流程模式
-pnpm tauri:dev      # 完整桌面开发模式
-pnpm tauri:dev:main # 桌面主流程模式
-
-pnpm build          # 静态导出 → out/
-pnpm tauri build    # 桌面安装包
-
-pnpm test           # Jest
-pnpm test:coverage  # Jest 覆盖率（≥ 90 % 门槛）
-pnpm typecheck      # tsc --noEmit
-pnpm lint           # ESLint
-pnpm format         # Prettier 写入
-
-pnpm docs:dev       # Fumadocs（端口 3001）
+pnpm dev                 # 完整 Next.js Web 开发（端口 3000）
+pnpm dev:main            # Web 主流程模式
+pnpm tauri:dev           # 完整桌面开发模式
+pnpm tauri:dev:main      # 桌面主流程模式
+pnpm build               # 静态导出 → out/
+pnpm tauri:build:bundled # 含内置 Node 26 的桌面安装包
+pnpm mobile:sync         # Capacitor 同步（需先 pnpm build）
+pnpm test -- <file>      # 精准单测
+pnpm test:changed        # 仅跑改动影响的测试集
+pnpm typecheck           # tsc --noEmit
+pnpm lint                # ESLint
+pnpm sidecar:test        # Sidecar Node 测试运行器
+pnpm sidecar:typecheck   # 无构建 TS sidecar 类型检查
 ```
 
 完整脚本参考见 [开发](./dev/development)。
@@ -222,7 +219,7 @@ pnpm docs:dev       # Fumadocs（端口 3001）
 <Cards>
   <Card title="架构" href="./core/architecture" description="先看分层设计再深入。" />
   <Card title="运行时 & Tauri" href="./core/runtime-and-tauri" description="如要修改原生代码。" />
-  <Card title="Sidecar & Claude Agent SDK" href="./core/sidecar-and-claude-sdk" description="承载 SDK 的 Node 主机。" />
+  <Card title="Sidecar & Claude Agent SDK" href="./core/sidecar-and-claude-sdk" description="12 层 Node 26 智能体宿主。" />
   <Card title="聊天 & 技能" href="./chat/chat-and-skills" description="如要做 AI 表层。" />
   <Card title="员工数字孪生" href="./subsystems/employee-twin" description="最深的定制化层。" />
   <Card title="开发工作流" href="./dev/development" description="日常脚本、约定、测试。" />

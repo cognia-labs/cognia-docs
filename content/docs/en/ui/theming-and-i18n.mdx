@@ -120,7 +120,7 @@ Themes are exportable / importable via the [Domain transfer](../data/backup-and-
 
 The dark mode toggle is wired through `next-themes`:
 
-- `ThemeProvider` (mounted in `app/layout.tsx`) exposes `theme`, `setTheme`, `resolvedTheme`.
+- `ThemeProvider` (mounted in `components/runtime/app-runtime.tsx`; `app/layout.tsx` injects `BOOT_SCRIPT` before hydration to prevent FOUC) exposes `theme`, `setTheme`, `resolvedTheme`.
 - `setTheme("dark" | "light" | "system")` writes to `localStorage` and toggles `.dark` on `<html>`.
 - The user's choice persists across sessions.
 
@@ -138,18 +138,18 @@ This means an exported chat looks the same whether opened in Cognia, in a browse
 
 ## Fonts
 
-Geist Sans + Geist Mono via `next/font/google`:
+Geist Sans + Geist Mono ship as self-hosted local font packages (`geist/font/sans` and `geist/font/mono`), so static exports and offline builds never fetch from `fonts.gstatic.com`:
 
 ```tsx
 // app/layout.tsx
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] })
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
+import { GeistSans } from "geist/font/sans"
+import { GeistMono } from "geist/font/mono"
 ```
 
-Applied to the `body` element via:
+The CSS variable classes sit on `<html>` (not `<body>`) so typography overrides written onto `<html>` can resolve `var(--font-geist-*)` fallbacks:
 
 ```tsx
-<body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+<html lang={locale} className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
 ```
 
 Tailwind's `font-sans` and `font-mono` utilities then read from these CSS variables.

@@ -111,8 +111,17 @@ Enable the consumer after installing the provider. Cognia enables installed
 required dependencies first; it does not download missing dependencies. Missing
 providers, semver conflicts, or dependency cycles prevent activation. There is
 one installed version per plugin ID. Contracts version with the provider;
-breaking changes require a major version. Optional and transitive dependencies
-do not authorize library access.
+breaking changes require a major version. Transitive dependencies grant no
+library access.
+
+For optional features, declare a compatible provider in `optionalDependencies`
+and use `ctx.libraries.tryCall` or `ctx.libraries.tryImportModule` (an absent
+provider resolves cleanly without throwing, while a rejected provider call still
+surfaces separately). Direct `call`, `callStream`, and `importModule` require a
+direct required dependency. To resolve a provider by service ID instead of a
+fixed plugin ID, declare `requiresServices` or `optionalServices` and use
+`ctx.services` (`call`, `tryCall`, `callStream`, `importModule`,
+`tryImportModule`, and `onOptionalServiceChange`).
 
 ```ts
 import { definePluginManifest, type PluginDefinition } from "@cognia/plugin-sdk"

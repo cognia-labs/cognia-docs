@@ -4,7 +4,7 @@ description: 桌面端原生 sqlite-vec，加 5 种云端后端 —— Cognia �
 ---
 
 # 向量库
-Cognia 的各个检索领域（工作区知识、Agent 知识库、[员工数字孪生](../subsystems/employee-twin)与长期记忆）共用同一个向量索引，在「设置 → 检索」中统一配置（`retrieval` 模块，`lib/retrieval/`）。向量库通过 `IVectorStore`（`lib/vector/store.ts`）提供统一接口，应用其他模块无需判断当前使用的后端。
+Cognia 的各个检索领域（工作区知识、Agent 知识库、[员工数字孪生](../subsystems/employee-twin)与长期记忆）共用同一个向量索引，在「设置 → 检索」中统一配置（`retrieval` 模块，`lib/retrieval/`）。向量库通过 `IVectorStore`（`packages/vector/src/store.ts`）提供统一接口，应用其他模块无需判断当前使用的后端。
 
 完整设计理由参见 [ADR-0004](../adr/0004-vector-native-backend)。
 ## 后端
@@ -18,7 +18,7 @@ Cognia 的各个检索领域（工作区知识、Agent 知识库、[员工数字
 | **Chroma**               | Web + 桌面 | `chromadb`                                              |
 | **Milvus**               | Web + 桌面 | `@zilliz/milvus2-sdk-node`                              |
 
-「设置 → 检索」里的后端选择仅在桌面端提供；浏览器中页面会说明这一点，素材只按关键词检索。`VectorStoreProvider` 类型枚举六个值，与 `lib/vector/store.ts:10` 的定义一一对应。
+「设置 → 检索」里的后端选择仅在桌面端提供；浏览器中页面会说明这一点，素材只按关键词检索。`VectorStoreProvider` 类型枚举六个值，定义在 `packages/vector/src/store.ts`。
 
 <Tabs groupId="vector-backend" persist items={["sqlite-vec", "Pinecone", "Qdrant", "Weaviate", "Chroma", "Milvus"]}>
   <Tab value="sqlite-vec">
@@ -64,24 +64,28 @@ ADR-0004 选择 sqlite-vec 的理由：
 - **可打包进 Tauri** —— `sqlite-vec` 在任何连接打开前作为 SQLite **auto-extension** 注册一次（见下）。
 - **足够快** —— 一个用户的孪生通常 < 100k chunk，sqlite-vec 的 SIMD 暴力扫描足够，免去 HNSW 维护复杂度。
 
-## 原生后端内部
+## 原生与 Rust 后端内部（`crates/cognia-vector/`）
 
-```
-src-tauri/src/vector/
-  mod.rs          # 公共 API
-  db.rs           # 连接池、auto-extension 注册、迁移
-  schema.rs       # 表定义 + MIGRATIONS 列表
-  filters.rs      # 元数据过滤的 WHERE 构造（build_where）
-  types.rs        # Point / Collection / SearchHit / Filter
-  commands.rs     # #[tauri::command] 封装
-  error.rs        # 向量专用错误类型（Result<T>）
+```text
+crates/cognia-vector/src/
+  lib.rs              # crate 入口与公共导出
+  db.rs               # 连接池、sqlite-vec auto-extension 注册、迁移
+  schema.rs           # 表定义 + MIGRATIONS 列表
+  filters.rs          # 元数据过滤的 WHERE 构造（build_where）
+  types.rs            # Point / Collection / SearchHit / Filter
+  backend.rs          # 统一后端 trait
+  backends/           # Rust 云端后端：chroma、milvus、pinecone、qdrant、weaviate
+  registry.rs         # 后端注册表与凭据查询
+  credential_store.rs # 经 cognia-secrets 持久化凭据
+  commands.rs         # #[tauri::command] 封装（位于 tauri-host feature 后）
+  error.rs            # 向量专用错误类型（Result<T>）
 ```
 
 ### 表结构
 
 存储 collection 与 vec0 虚拟表的组合：
 
-```sql title="src-tauri/src/vector/schema.rs（示意）"
+```sql title="crates/cognia-vector/src/schema.rs（示意）"
 CREATE TABLE collections (
   id          INTEGER PRIMARY KEY,
   name        TEXT UNIQUE NOT NULL,
@@ -106,9 +110,9 @@ CREATE TABLE meta_<collection_id> (
 
 ### Auto-extension 加载
 
-`src-tauri/src/vector/db.rs:30` 用 `std::sync::Once` 在进程内仅注册一次：
+`crates/cognia-vector/src/db.rs` 用 `std::sync::Once` 在进程内仅注册一次：
 
-```rust title="src-tauri/src/vector/db.rs"
+```rust title="crates/cognia-vector/src/db.rs"
 static REGISTER_VEC_EXTENSION: Once = Once::new();
 
 fn register_vec_extension() {
@@ -140,24 +144,15 @@ fn register_vec_extension() {
 ```mermaid
 flowchart TB
   Caller[检索 runtime / 各领域 ingest]
-  Caller --> Store[lib/vector/store.ts<br/>IVectorStore 接口]
+  Caller --> Store[packages/vector/src/store.ts<br/>IVectorStore 接口]
   Store --> Settings{VectorStoreConfig.provider}
 
-  Settings -->|native| Native[NativeVectorStore]
-  Settings -->|pinecone| Pine[PineconeClient]
-  Settings -->|qdrant| Qd[QdrantClient]
-  Settings -->|weaviate| We[WeaviateClient]
-  Settings -->|chroma| Ch[ChromaClient]
-  Settings -->|milvus| Mi[MilvusClient]
+  Settings -->|native| Native[packages/vector/src/invoke.ts]
+  Settings -->|pinecone / qdrant / weaviate / chroma / milvus| Cloud[packages/vector/src/store.ts<br/>或 crates/cognia-vector/src/backends/]
 
-  Native -->|invoke 'vector_search' / 'vector_upsert'| Rust[src-tauri/src/vector/<br/>commands.rs]
+  Native -->|transport.call vector_search / vector_upsert| Rust[crates/cognia-vector/src/<br/>commands.rs]
   Rust --> SQL[(vectors.sqlite<br/>+ vec0 虚拟表)]
-
-  Pine --> Cloud1[(Pinecone)]
-  Qd --> Cloud2[(Qdrant)]
-  We --> Cloud3[(Weaviate)]
-  Ch --> Cloud4[(Chroma)]
-  Mi --> Cloud5[(Milvus)]
+  Cloud --> CloudDB[(Pinecone / Qdrant / Weaviate / Chroma / Milvus)]
 
   classDef caller fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
   classDef abstr fill:#064e3b,stroke:#10b981,color:#a7f3d0
@@ -167,30 +162,33 @@ flowchart TB
   class Caller caller
   class Store abstr
   class Settings gate
-  class Native,Pine,Qd,We,Ch,Mi,Rust impl
-  class SQL,Cloud1,Cloud2,Cloud3,Cloud4,Cloud5 store
+  class Native,Cloud,Rust impl
+  class SQL,CloudDB store
 ```
 
-## 前端抽象（`lib/vector/`）
+## 前端抽象（`packages/vector/` 与 `lib/vector/`）
 
-```
+```text
+packages/vector/src/
+  index.ts             # @cognia/vector 公共导出
+  store.ts             # IVectorStore 接口与后端分发
+  embedding.ts         # 嵌入客户端辅助
+  readiness.ts         # 就绪与连通性探测
+  backend-readiness.ts # 结构化就绪检查
+  dimension-guard.ts   # 维度一致性守卫
+  invoke.ts            # 宿主命令传输桥
+  runtime-adapters.ts  # 运行时适配器接线
+
 lib/vector/
-  index.ts            # 公共 API + Pinecone 类型 re-export
-  store.ts            # IVectorStore 接口 + 所有实现
-  embedding.ts        # 嵌入客户端（孪生 ingest 也用它）
-  readiness.ts        # 健康检查（被 SettingsSyncProvider 使用）
-  pinecone-client.ts  # 云端客户端实现
-  qdrant-client.ts
-  weaviate-client.ts
-  chroma-client.ts
-  milvus-client.ts
+  module.ts            # ADR-0250 宿主模块清单
+  runtime-adapters.ts  # 应用侧适配器注册
 ```
 
 ## `IVectorStore` 接口
 
-`store.ts:501` 暴露 14 个方法（含可选）：
+`packages/vector/src/store.ts` 暴露 `IVectorStore` 接口（含可选方法）：
 
-```ts title="lib/vector/store.ts"
+```ts title="packages/vector/src/store.ts"
 export interface IVectorStore {
   readonly provider: VectorStoreProvider
 
@@ -246,7 +244,7 @@ await targetStore.importCollection(data, /* overwrite */ true)
 
 ## Embedding 供应商
 
-`lib/ai/embedding/embedding.ts` 是统一 embedding 客户端，支持 5 种 provider：
+`packages/provider-embedding/src/embedding.ts` 是统一 embedding 客户端，支持 5 种 provider：
 
 | Provider         | 默认模型                  | 默认维度 |
 | ---------------- | ------------------------- | -------- |
@@ -360,19 +358,18 @@ Runtime 查询时拿到一批 `vectorDocId`，调 `getTwinChunksByVectorDocIds` 
 
 ## 在哪里入手
 
-| 目标                 | 文件                                                                |
-| -------------------- | ------------------------------------------------------------------- |
-| 加一个新云端后端     | `lib/vector/<provider>-client.ts`，在 `store.ts` 注册，加设置 UI    |
-| 调 sqlite-vec schema | `src-tauri/src/vector/schema.rs`（在 `MIGRATIONS` 数组追加一项）    |
-| 加新的元数据过滤     | `src-tauri/src/vector/filters.rs:build_where` + `IVectorStore` 类型 |
-| 改进 readiness 检查  | `lib/vector/readiness.ts`                                           |
-| 加新 embedding 模型  | `lib/vector/embedding.ts:DEFAULT_EMBEDDING_MODELS` + 设置 UI        |
+| 目标                 | 文件                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| 加一个新云端后端     | `crates/cognia-vector/src/backends/`、`packages/vector/src/store.ts` 与检索设置 UI   |
+| 调 sqlite-vec schema | `crates/cognia-vector/src/schema.rs`（在 `MIGRATIONS` 数组追加一项）                 |
+| 加新的元数据过滤     | `crates/cognia-vector/src/filters.rs:build_where` + `IVectorStore` 类型              |
+| 改进 readiness 检查  | `packages/vector/src/readiness.ts` 与 `packages/vector/src/backend-readiness.ts`     |
+| 加新 embedding 模型  | `packages/vector/src/embedding.ts`、`packages/provider-embedding/src/embedding-catalog.ts` |
 
 ## 测试
 
-- 每个云端客户端 mock 自己的 SDK（`*-client.test.ts`）。
-- `lib/vector/store.test.ts` 覆盖分发逻辑与 `IVectorStore` 形态。
-- 原生后端有 Rust 集成测试在 `src-tauri/src/vector/` 各模块的 `#[cfg(test)] mod tests` 块中：建临时 DB、auto-extension 注册、upsert 向量、查询、scroll。
+- TypeScript 同位单元测试位于 `packages/vector/src/*.test.ts`（含 `store.test.ts`、`readiness.test.ts`）。
+- 原生与云端 Rust 测试位于 `crates/cognia-vector/src/` 的 `#[cfg(test)] mod tests` 块中（运行 `cargo test -p cognia-vector`）。
 
 ## 相关
 

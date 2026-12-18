@@ -1,6 +1,6 @@
 ---
 title: shadcn/ui 配置
-description: shadcn/ui v3（new-york 风格 + RSC + Tailwind v4），57 个组件预安装、组件添加流程、主题 token 覆盖、TooltipProvider 全局挂载约定。
+description: shadcn/ui v3（new-york 风格 + RSC + Tailwind v4），86 个 vendored 组件文件、组件添加流程、主题 token 覆盖、TooltipProvider 全局挂载约定。
 ---
 
 # shadcn/ui 配置
@@ -30,7 +30,9 @@ cognia-next 的基础 UI 组件（按钮、对话框、输入框、表格、Shee
     "lib": "@/lib",
     "hooks": "@/hooks"
   },
-  "registries": {}
+  "registries": {
+    "@loading-ui": "https://loading-ui.com/r/{name}.json"
+  }
 }
 ```
 
@@ -50,7 +52,7 @@ cognia-next 的基础 UI 组件（按钮、对话框、输入框、表格、Shee
 | `aliases.*`             | `@/...`           | 与 `tsconfig.json` 的路径别名一致。                                        |
 | `registries`            | `{}`              | 暂不接入第三方 shadcn registry；如要接入自建 registry，加 key 即可。       |
 
-## 预装组件清单（57 个）
+## 预装组件清单（86 个文件）
 
 下表列出 `components/ui/` 下所有文件。**全部已预安装**，直接 `import { Component } from "@/components/ui/<file>"` 即可，**不要**再跑 `pnpm dlx shadcn@latest add <name>`。
 
@@ -209,17 +211,17 @@ Tailwind v4 **无 JS 配置文件**——所有配置直接写在 CSS 里。`@th
 
 ## 全局 Provider 已挂载
 
-`app/layout.tsx` 的 Provider 链已经包含：
+`components/runtime/app-runtime.tsx`（由 `app/(app)/app-frame.tsx` 挂载在 `app/(app)/` 路由外层，保持 `app/layout.tsx` 精简）已经包含：
 
 - **`TooltipProvider`**（来自 `components/ui/tooltip.tsx`）—— Radix Tooltip 的 root；组件内**不要**再 `<TooltipProvider>` 包一层，否则会嵌套。
-- **`Sonner`**（来自 `components/ui/sonner.tsx`）—— toast 容器，业务调 `toast.success("...")` 即可。
+- **`Toaster`（Sonner）**（来自 `components/ui/sonner.tsx`）—— toast 容器，业务调 `toast.success("...")` 即可。
 - **`SidebarProvider`** —— 用 sidebar 的页面（如 `/settings`）自己挂；不是全局的。
 
-完整 Provider 列表见 [架构](../core/architecture#applayouttsx-的-provider-顺序)。
+完整分层见 [架构](../core/architecture)。
 
 ## 添加新组件（罕见）
 
-预装 57 个已经覆盖几乎所有 UI 需求。**新组件之前先确认它真的不在清单里**——多数时候你需要的"新组件"其实是已装组件的组合或样式 variant。
+预装 86 个组件文件已经覆盖几乎所有 UI 需求。**新组件之前先确认它真的不在 `components/ui/` 里**——多数时候你需要的"新组件"其实是已装组件的组合或样式 variant。
 
 确认需要新 shadcn 组件时：
 
@@ -286,7 +288,7 @@ shadcn 组件大量用 `asChild` 把 trigger 行为转嫁给子元素：
 
 ## `cn()` —— 唯一的类名合并函数
 
-`lib/utils.ts` 导出 `cn(...inputs)`：
+`lib/utils/index.ts`（通过 `@/lib/utils` 导入）导出 `cn(...inputs)`：
 
 ```ts
 import { clsx, type ClassValue } from "clsx"
@@ -382,7 +384,7 @@ export function ThemeToggle() {
 ```
 
 - 用 `resolvedTheme` 而非 `theme` —— 后者可能是 `"system"`，要拿到实际生效值。
-- **不要**自己维护 dark state；`next-themes` 已经在 `app/layout.tsx` 挂好 `ThemeProvider`。
+- **不要**自己维护 dark state；`next-themes` 已经在 `components/runtime/app-runtime.tsx` 挂好 `ThemeProvider`。
 - 关键 token（`bg-background`、`text-foreground`、`border-border`）跨暗色自动切换；无需 `dark:bg-...`。
 
 ## 与 ai-elements 的关系

@@ -1,0 +1,132 @@
+---
+title: Frontend Module Kernel & Ports
+description: How Cognia's ADR-0250 module kernel organizes feature ownership across 39 host manifests, 14 UI manifests, 31 typed ports, stateful topics, generated registries, and gates G1–G8.
+---
+
+# Frontend Module Kernel & Ports
+
+<Status variant="stable">ADR-0250 · 39 host manifests · 14 UI manifests · 31 typed ports</Status>
+
+<TLDR>
+  Every non-test frontend file under `app/`, `components/`, `hooks/`, `lib/`, `stores/`, and
+  `types/` belongs to one owner classed as **foundation**, **kernel**, **module**, or **shell**.
+  Feature modules declare themselves as pure data manifests (`lib/<id>/module.ts` via
+  `defineHostModule` and `components/<id>/module.ui.ts` via `defineUiModule`). Cross-module
+  coupling flows through explicit `api` allowlists, **31 typed ports** (`types/modules/ports/`),
+  and stateful **typed topics** (`lib/runtime/topics.ts`). `scripts/build/gen-module-registry.mjs`
+  generates the runtime registries automatically, and `pnpm audit:modules` enforces gates G1–G8.
+</TLDR>
+
+<StatGrid>
+  <Stat label="Host manifests" value="39" hint="lib/<id>/module.ts" />
+  <Stat label="UI manifests" value="14" hint="components/<id>/module.ui.ts" />
+  <Stat label="Typed ports" value="31" hint="types/modules/ports/*.ts" />
+  <Stat label="Module gates" value="8" hint="G1–G8 in check-modules.mjs" />
+</StatGrid>
+
+Design record: [ADR-0250](../adr/0250-the-runtime-is-a-headless-kernel-the-desktop-embeds).
+
+## Dependency direction and ownership classes
+
+```mermaid
+flowchart TB
+  Shell["Shell<br/>app/(app)/ · components/shell/ · settings chrome"]
+  Modules["Modules (39 host · 14 UI)<br/>lib/<id>/module.ts · components/<id>/module.ui.ts"]
+  Kernel["Kernel<br/>lib/modules/ · lib/ai/agent/execution/contributions/ · lib/shell/nav-catalog.ts"]
+  Foundation["Foundation<br/>lib/runtime/topics.ts · lib/platform/ · types/ · packages/*"]
+  Gen["Generated registries (gitignored)<br/>lib/modules/generated/host.ts · components/modules/generated/ui.ts"]
+
+  Shell --> Kernel
+  Shell --> Foundation
+  Modules --> Kernel
+  Modules --> Foundation
+  Kernel --> Foundation
+  Gen -. "sanctioned inversion (loaded by kernel)" .-> Modules
+
+  classDef layer fill:#1e293b,stroke:#475569,color:#e2e8f0
+  classDef gen fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  class Shell,Modules,Kernel,Foundation layer
+  class Gen gen
+```
+
+- **Foundation** imports nothing above it (pure utilities, `lib/runtime/topics.ts`, `types/**`, `@cognia/*` packages).
+- **Kernel** imports no module and no shell (`lib/modules/`, agent contribution loaders, command/search/sync/scheduler dispatchers).
+- **Modules** import no shell (except a shell's explicit contribution kit listed as `api`), and cross-module imports may reach only `types/**` or files named in the target's `api` list (never a barrel).
+- **Shells** (`app/(app)/app-frame.tsx`, `PlatformShell`, settings/search/navigation chrome) consume the generated registries rather than importing module internals directly.
+- Subsystems that have not yet migrated to a manifest sit in the transitional ratchet table `scripts/gates/module-ownership.json`; its row count may only shrink.
+
+## Manifest contributions (never edit central registries)
+
+Manifests are **data only**: they import only `defineHostModule` / `defineUiModule` (`lib/modules/define.ts`) and hold literals plus lazy `() => import("...")` loaders (`lib/modules/manifest-types.ts`). `scripts/build/gen-module-registry.mjs` compiles all manifests into gitignored `lib/modules/generated/host.ts` and `components/modules/generated/ui.ts` before dev, build, Jest, and typecheck.
+
+| Contribution | Manifest field | Kernel / Shell consumer |
+| --- | --- | --- |
+| Settings section | `settingsSections` (UI) | `components/settings/module-sections.ts` |
+| Search provider | `searchProviders` | `lib/global-search/providers/module-providers.ts` |
+| Slash command | `slashCommands` | `lib/slash-commands/module-commands.ts` |
+| Nav destination | `nav` | `lib/shell/nav-catalog.ts` |
+| Slot component | `slots` (UI) | `components/modules/slots.tsx` (drawn before plugin slots, wrapped in `ModuleBoundary`) |
+| React-side effect | `effects` (UI) | `components/providers/initializers/module-effects-host.tsx` |
+| Background runtime | `runtimes` | `lib/modules/runtime-runner.ts` / `lib/modules/runtimes.ts` (`.mobile.ts`) |
+| Port implementation | `provides` | `lib/modules/ports.ts` (`loadPort`, `readPort`, `usePort`) |
+| Settings keys | `settings` | `stores/settings/view.ts` |
+| Owned prompts | `prompts` | `lib/prompts/catalog.ts` |
+| Agent tools | `tools` | `lib/ai/agent/execution/contributions/tool-contributions.ts` |
+| System-prompt context | `context` | `lib/ai/agent/execution/contributions/context-contributions.ts` |
+| Capability grants | `capabilityContributions` | `lib/ai/agent/execution/contributions/capability-contributions.ts` |
+| Built-in skills | `builtinSkills` | `lib/skills/built-in/module-skills.ts` |
+| Workflow nodes | `workflowNodes` | `lib/workflow/nodes/module-nodes.ts` |
+| Scheduled task types | `taskExecutors` | `lib/scheduler/module-executors.ts` |
+| Companion sync table | `syncHandlers` | `lib/sync/module-handlers.ts` |
+| Paired write command | `hostWriteCommands` | `lib/companion/module-write-commands.ts` |
+| Plugin host API | `pluginApi` | `lib/plugin/core/module-plugin-api.ts` |
+
+Every Dexie table, slash command, plugin namespace, task type, and tool name has a single owner. Intentional dormancy uses `stage: "experimental"` and is documented at the type, labeled inert in the UI, and pinned by a test.
+
+## Typed ports (`types/modules/ports/`)
+
+When the kernel or another module needs behavior from an optional or swappable module, it depends on a **port contract** under `types/modules/ports/<id>.ts` (which augments `PortMap`) rather than importing the provider's implementation. Callers use `loadPort`, `readPort`, or `usePort` (`lib/modules/ports.ts`).
+
+The 31 registered ports at HEAD span:
+
+- **Agent & orchestration**: `background-runs`, `bot-dispatch`, `changeset-acceptance`, `conversation-channel`, `inbound-jobs`, `personal-delivery`, `room-squad-handoff`, `squad-directory`, `squad-launch`, `squad-templates`, `fresh-workflows`, `workflow-editor-session`.
+- **Knowledge, retrieval & evaluation**: `retrieval-domain` (collection port), `retrieval-runtime`, `knowledge-base-revisions`, `memory-namespaces`, `twin-answer`, `docs-provider` (collection port), `eval-benchmarks`, `prompt-evaluation`.
+- **Surfaces, files & media**: `a2ui-system-prompt`, `interactive-page`, `artifact-installs`, `conversation-file-links`, `team-files`, `team-file-run-inputs`, `ocr`, `speech`, `identity-principal-links`, `pet-assets-backup`, `wallpaper-assets-backup`.
+
+## Stateful typed topics (`lib/runtime/topics.ts`)
+
+Topics invert observation dependencies without importing the publisher:
+
+- A publisher augments `TopicMap` in `types/<id>/events.ts` and calls `publishTopic(id, value)` / `clearTopic(id)`.
+- A topic retains its **latest value** per JS realm so late-mounting readers immediately observe live state; unpublished topics read `undefined`.
+- Readers import only `types/<id>/**` and `lib/runtime/topics.ts` (foundation layer), keeping dependency arrows strictly downward.
+
+## The 39 Host Modules & 14 UI Modules
+
+Host manifests (`lib/<id>/module.ts`): `a2ui`, `agent-builder`, `appearance`, `artifact-app`, `artifacts`, `automation`, `background-tasks`, `bot`, `browser-companion`, `codeserver`, `connectors`, `eval`, `filespace`, `goal`, `google-docs`, `knowledge-base`, `lark-docs`, `media`, `memory`, `ocr`, `organization`, `pet`, `playbooks`, `project-coordinator`, `project-knowledge`, `radar`, `retrieval`, `scm`, `sites`, `slash-commands`, `speech`, `squads`, `tasks`, `team-files`, `templates`, `terminal`, `twin`, `vector`, `workflow`.
+
+UI manifests (`components/<id>/module.ui.ts`): `artifact-app`, `connectors`, `eval`, `filespace`, `ocr`, `organization`, `pet`, `project-coordinator`, `radar`, `retrieval`, `speech`, `squads`, `tasks`, `team-files`.
+
+## Machine-checked gates (G1–G8)
+
+`pnpm audit:modules` runs `scripts/gates/check-modules.mjs` against `scripts/gates/modules-baseline.json` (a shrinking ratchet; any growth requires an explicit record in `scripts/gates/baseline-exceptions/` checked by `pnpm audit:baseline-growth`):
+
+| Gate | Enforces |
+| --- | --- |
+| **G1 ownership** | Every non-test source file resolves to one owner (manifest or transitional table, never both); manifests are pure data and carry CODEOWNERS handles. |
+| **G2 direction** | Blocks upward value imports (foundation → higher, kernel → module/shell, module → shell). |
+| **G3 public API** | Cross-module imports touch only `types/**` or non-barrel files listed in the target's `api`. |
+| **G4 declared = actual** | `dependsOn`, `requires`, `tables` (must exist in `CORE_TABLE_NAMES` with single owner), `settings.keys`, and single-consumer `lib/db/` ownership match actual code. |
+| **G5 generation** | Manifest lazy entries resolve, generated registries match `gen-module-registry.mjs`, tool names have single owners, and at most one module occupies the `identity` prompt slot. |
+| **G6 cycles** | `dependsOn` across manifests is strictly acyclic; the largest strongly connected component in `lib/` may only shrink. |
+| **G7 size** | Ratchets on module count, experimental count, unclaimed tables, `SettingsState` members, and eagerly loaded registry files. |
+| **G8 vendors** | Framework directories (IM connectors, cloud docs, issue sync, backup, scheduling) stay vendor-neutral. |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a contribution to an existing module | `lib/<id>/module.ts` or `components/<id>/module.ui.ts` → regenerate via `node scripts/build/gen-module-registry.mjs` |
+| Introduce a new cross-module port | `types/modules/ports/<id>.ts` → provide in owner's `module.ts` → consume via `lib/modules/ports.ts` |
+| Publish module state to the shell | Augment `TopicMap` in `types/<id>/events.ts` → `publishTopic` in `lib/runtime/topics.ts` |
+| Verify module boundaries | `pnpm audit:modules` and `pnpm audit:baseline-growth` |

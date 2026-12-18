@@ -175,24 +175,26 @@ Tauri supports cross-compilation only with significant setup (Docker images, sys
 
 ### Resources
 
-`tauri.conf.json` → `bundle.resources` lists files copied into the app bundle (abridged — the real list has ~17 entries, including `vscode-ext-host/`, `webclone/`, terminal shell-integration scripts, and `hooks/builtin/`):
+`tauri.conf.json` → `bundle.resources` lists staged directories and shared data copied into the app bundle (16 entries at HEAD), while `bundle.externalBin` ships `cognia-server`, `cognia-external-agent-launcher`, and `cognia-bootstrap`:
 
 ```jsonc
 "resources": [
-  "../sidecar/claude-host.mjs",
-  "../sidecar/a2ui-mcp.mjs",
-  "../sidecar/package.json",
-  "../sidecar/node_modules/**/*",
-  "../sidecar/webclone/package.json",
-  // … see tauri.conf.json for the full set
+  "resources/sidecar/**/*",
+  "resources/terminal/shell-integration.*",
+  "resources/plugin-node/**/*",
+  "resources/plugins/**/*",
+  "resources/browser-runtime/**/*",
+  "resources/agent-desktop/**/*",
+  "resources/managed-desktop/*",
+  "../hooks/builtin/*.mjs",
+  "../packages/agent-dsh/runtime/*",
+  "../lib/ai/code-mode/limits.json",
+  "../lib/ai/providers/models-dev-capabilities.json",
+  "../lib/settings/builtin-tools-data.json"
 ]
 ```
 
-The entire sidecar `node_modules/` is shipped in both profiles because the
-sidecar runs as a separate Node process and needs its dependencies. The bundled
-profile never falls back to a system executable; the lightweight profile never
-falls back to the bundled runtime. This keeps agents, MCP helpers, webclone,
-OAuth helpers, and JavaScript plugins on one validated runtime per process.
+`beforeBuildCommand` stages `sidecar/` into `src-tauri/resources/sidecar/` (`pnpm sidecar:tauri:stage`) and copies `out/` into `src-tauri/resources/frontend-dist/` (`pnpm tauri:frontend:stage`). The entire sidecar `node_modules/` ships in both profiles because the sidecar runs as a separate Node 26 process (`26.12.1` in the bundled profile). The bundled profile never falls back to a system executable; the lightweight profile never falls back to the bundled runtime. This keeps agents, MCP helpers, webclone, OAuth helpers, and JavaScript plugins on one validated runtime per process.
 
 <Callout type="warn" title="tauri-build validates these paths at compile time">
   Every plain-file path in `bundle.resources` must exist wherever the Rust crate compiles — including the headless `Dockerfile.cognia-server` build. Adding a resource without extending the Dockerfile's COPY set breaks the container image; `images.yml`'s PR paths cover the compile inputs so this fails in CI, not at tag time.
@@ -268,22 +270,11 @@ The full guide is in `src-tauri/UPDATER.md`.
 
 ## Docs site build
 
-```bash
-pnpm docs:build
-```
-
-Output: `docs/out/` — the docs site is a **static export** (`docs/next.config.ts` → `output: "export"`), same as the main app. There is no Node server to run; `docs/package.json`'s `next start` does not apply to the exported site.
-
-Deploy to:
-
-- **Cloudflare Pages** (the wired path) — `deploy.yml`'s `deploy-docs` job runs `wrangler pages deploy docs/out`.
-- **Any static host** — point it at `docs/out/`.
-
-The docs build is independent of the main app build — there is no shared output directory. Both can be deployed at the same time without conflict.
+The public documentation site lives in its own repository ([cognia-labs/cognia-docs](https://github.com/cognia-labs/cognia-docs)) and exports a static site to `out/` via `pnpm build` (Cloudflare Pages + compressed-search Worker for oversized Orama indexes). Inside `cognia-next`, `pnpm docs:build` still validates the internal `docs/` Fumadocs workspace into `docs/out/`.
 
 ### Search index
 
-Fumadocs uses Orama for in-browser full-text search. The index is generated at build time from the MDX content and shipped as static assets — no route handler, no external service.
+Fumadocs uses Orama for in-browser full-text search. When the static search index exceeds Cloudflare Pages' 25 MiB single-asset limit, `scripts/build/prepare-docs-pages.mjs` gzips (and chunks if needed) `api/search` alongside `_worker.js` and `_routes.json` so full bilingual search runs without a runtime Next.js server.
 
 ## Self-hosting the cloud services (ADR-0059)
 
@@ -334,18 +325,18 @@ One browser account can retain multiple encrypted Companion targets, but only on
 
 ## CI/CD
 
-`.github/workflows/` as it actually exists:
+`.github/workflows/` in `cognia-next` (signaling/share service workflows live in [cognia-labs/cognia-services](https://github.com/cognia-labs/cognia-services)):
 
-| Workflow               | Triggers                                        | What it does                                                                                         |
-| ---------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `ci.yml`               | push/PR on `master`/`develop`                   | Orchestrates `quality.yml` + `test.yml` (lint, typecheck, Jest shards, coverage gate, E2E)           |
-| `build-tauri.yml`      | `workflow_call` / manual                        | Desktop build matrix; updater signing via `TAURI_SIGNING_*` secrets                                  |
-| `release.yml`          | tag `v*`                                        | Calls `build-tauri.yml` with inherited secrets → draft release + signed `latest.json`                |
-| `images.yml`           | tag `v*` / manual / PR on container inputs      | Builds+publishes the GHCR images above; PRs get a `cargo check` compile gate for `cognia-server`     |
-| `deploy.yml`           | **manual dispatch** / `workflow_call` only      | Gated by GitHub Environments + `DEPLOY_ENABLED`: Workers (`wrangler`), Fly axum twins, docs Pages    |
-| `compose-e2e.yml`      | PR on `deploy/compose/**`, services, smoke      | Boots the compose suite in CI and runs the tiered smoke                                              |
-| `signaling-server.yml` | push `master`/`dev` + PR on the service         | Service CI: clippy + tests + coverage + worker-build parity                                          |
-| `share-server.yml`     | push `master`/`dev` + PR on the service         | Service CI: clippy + tests + core↔Worker constants parity                                            |
+| Workflow                       | Triggers                                   | What it does                                                                                             |
+| ------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `ci.yml`                       | push/PR on `master`/`dev`                  | Orchestrates `quality.yml` + `test.yml` (133 gates via `check-all.mjs`, Jest shards, Rust, E2E)          |
+| `build-tauri.yml`              | `workflow_call` / manual                   | Desktop build matrix; updater signing via `TAURI_SIGNING_*` secrets                                      |
+| `release.yml`                  | tag `v*`                                   | Calls `build-tauri.yml` with inherited secrets → draft release + signed `latest.json`                    |
+| `images.yml`                   | tag `v*` / manual / PR on container inputs | Builds+publishes GHCR images; PRs run `cargo check` compile gate for `cognia-server`                     |
+| `deploy.yml`                   | **manual dispatch** / `workflow_call` only | Gated by GitHub Environments + `DEPLOY_ENABLED`                                                          |
+| `compose-e2e.yml`              | PR on `deploy/compose/**`, services, smoke | Boots the compose suite in CI and runs tiered smoke                                                      |
+| `dual-host.yml`, `bot-e2e.yml` | scheduled / PR / manual                    | Dual-host sync/pairing E2E and connector bot E2E suites                                                  |
+| `nightly.yml`, `storybook.yml` | nightly / PR / manual                      | Extended nightly regression, Storybook quality checks, model catalog sync (`sync-model-catalog.yml`)     |
 
 Nothing deploys on plain pushes — `deploy.yml` is deliberately opt-in (forks stay green with no secrets).
 

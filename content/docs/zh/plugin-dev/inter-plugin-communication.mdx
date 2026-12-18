@@ -25,7 +25,7 @@ description: 插件之间及插件与宿主的通信方式，包括受权限管�
 }
 ```
 
-接收（`ctx.events.ipc.on`）、服务发现（`getExposedMethods` / `describeExposedMethods`）以及整个事件总线（`ctx.events.bus.*`）**不**受管控——只有出站 IPC 动作需要权限。
+接收（`ctx.events.ipc.on`）与全局事件总线（`ctx.events.bus.*`）**不**受权限管控。出站 IPC 动作（`send`、`broadcast`、`call`、`callStream`）与方法枚举（`getExposedMethods`、`describeExposedMethods`）需要 `ipc:call`；暴露一元或流式处理器（`expose`、`exposeStream`）需要 `ipc:expose`。
 
 > 若 manifest 未声明 `ipc:call` / `ipc:expose`，对应调用会以清晰的“requires the … permission”错误被拒绝。
 
@@ -61,6 +61,26 @@ const sum = await ctx.events.ipc.call<number>("other-plugin", "add", [2, 3], {
 ```
 
 每个 `(目标插件, 方法)` 对都有独立的**熔断器**（30s 窗口，≥5 次事件中失败率达 50% 时打开，30s 冷却）。打开的熔断器会同步以 `CircuitOpenError` 拒绝。中止以 `AbortError` 拒绝，且**不**计入熔断器失败。
+
+## 流式 RPC
+
+使用 `ctx.events.ipc.exposeStream` 注册异步可迭代流式处理器（需要 `ipc:expose`）。服务发现会在描述符中标记 `streaming: true`；同一方法名可同时存在一元与流式处理器。调用方使用 `for await` 消费流：
+
+- `ctx.events.ipc.callStream(providerId, method, args, { signal })`（需要 `ipc:call`），
+- 对已声明库依赖使用 `ctx.libraries.callStream(providerId, method, args, { signal })`，或
+- 对已声明服务使用 `ctx.services.callStream(serviceId, method, args, { signal })`。
+
+```ts
+ctx.events.ipc.exposeStream({
+  async *chars(text: unknown) {
+    for (const ch of String(text)) yield ch
+  },
+})
+
+for await (const ch of ctx.events.ipc.callStream<string>("other-plugin", "chars", ["hi"])) {
+  console.log(ch)
+}
+```
 
 ## 服务发现
 

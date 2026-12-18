@@ -1,41 +1,41 @@
 ---
 title: Architecture
-description: A layered view of Cognia — frontend, IPC bridge, Rust backend, and Node sidecar — and how they communicate.
+description: A layered view of Cognia — frontend module kernel, IPC/Companion transport, 6-layer Rust workspace, and 12-layer Node sidecar — and how they communicate.
 ---
 
 # Architecture
 
-Cognia has four collaborating layers. Choose the layer that owns the behavior before changing the code.
+Cognia is organized into four collaborating layers, with machine-checked architecture boundaries at every seam (`pnpm audit:modules`, `pnpm audit:rust-architecture`, `pnpm audit:sidecar-architecture`, and `pnpm audit:public-entry`).
 
 ```mermaid
 flowchart TB
-  subgraph Browser["🌐 Browser layer · Next.js 16 / React 19 (inside Tauri webview)"]
+  subgraph Browser["🌐 Browser / Shell layer · Next.js 16 / React 19 (static export out/)"]
     direction TB
-    Routes["app/, components/, hooks/, lib/{ai,chat,claude,data,twin,...}"]
-    Providers["Provider chain (app/layout.tsx):<br/>Theme → LocaleGate → SettingsSync → Tauri → Tooltip → Logger →<br/>ExternalAgent → Scheduler → BackupScheduler → CanvasBridge → A2UI → DataAdapter"]
-    Routes -.- Providers
+    Routes["app/(app)/ · AppFrame → AppRuntime + PlatformShell<br/>app/(public)/ · PublicFrame (zero runtime imports)"]
+    Modules["Module kernel (ADR-0250): 39 lib/*/module.ts + 14 components/*/module.ui.ts<br/>foundation → kernel → module → shell"]
+    Routes -.- Modules
   end
 
-  subgraph Storage["🗄️ Browser-only storage"]
-    Dexie["Dexie schema v54 (lib/db/)<br/>sessions · messages · characters · skills · teams<br/>twin* · plugins · a2ui* · canvas* · workflows · ocr · …"]
+  subgraph Storage["🗄️ Browser-side storage"]
+    Dexie["Dexie collapsed schema v278 (lib/db/schema.ts)<br/>399 cataloged core tables in lib/data-governance/table-catalog.ts"]
   end
 
-  subgraph Rust["🦀 Rust layer · src-tauri/src/ — cognia-next crate"]
+  subgraph Rust["🦀 Rust Host workspace (ADR-0196) · 71 members · 6 layers"]
     direction TB
-    RustMods["claude · scheduler · vector (sqlite-vec) · automation · ocr · workflow<br/>connectors · companion_api (axum) · mcp_server · perf · terminal · subscription<br/>tts · hooks · agents · external_agent · a2ui_bridge · plugin_api (wasmtime)<br/>canvas · skills · files · shell · settings · api_key · crash · logging · tray · menu"]
+    RustLayers["foundation (14) → platform (19) → domain (25) → companion (2) → service (9) → app (2)<br/>src-tauri/ (cognia-next desktop shell) · crates/cognia-server (headless Host)"]
   end
 
-  subgraph Sidecar["📦 Node sidecar · sidecar/ (Tauri resource, Node ≥ 20)"]
+  subgraph Sidecar["📦 Node 26 sidecar (ADR-0197) · sidecar/src/ (12 layers, unbuilt TS)"]
     direction TB
-    Host["claude-host.mjs — wraps @anthropic-ai/claude-agent-sdk"]
-    A2UI["a2ui-mcp.mjs — local MCP server for A2UI tool surface"]
-    Tools["builtin-tools/ — first-party tool implementations"]
+    Host["agent-host.mjs / claude-host.mjs → sidecar/src/entry/agent-host.ts"]
+    Rails["Dual built-in rails: runtimes/claude-agent-sdk (0.3.336) · runtimes/ai-sdk (7.0.163)"]
+    Tools["tools/ (builtin + plugin + a2ui MCP) · hooks/ · mcp/ · vscode-ext-host/ · webclone/"]
   end
 
-  Browser -- "invoke() · lib/tauri.ts" --> Rust
+  Browser -- "lib/tauri.ts (Tauri IPC) or Companion HTTP/WS/WebRTC" --> Rust
   Browser <-- "live queries / writes" --> Storage
-  Rust -- "stdio · JSON-lines" --> Sidecar
-  Sidecar -- "deltas / tool_use" --> Rust
+  Rust -- "stdio · JSON-lines (crates/cognia-sidecar)" --> Sidecar
+  Sidecar -- "events / permission_request / tool_use" --> Rust
 
   classDef layer fill:#1e293b,stroke:#475569,color:#e2e8f0
   classDef storage fill:#0f172a,stroke:#475569,color:#e2e8f0
@@ -43,121 +43,93 @@ flowchart TB
   class Storage storage
 ```
 
-## Layer 1 — Browser / React
+## Layer 1 — Frontend & Module Kernel (ADR-0250)
 
-Everything in `app/`, `components/`, `hooks/`, and most of `lib/` runs inside the webview. This includes:
+Everything under `app/`, `components/`, `hooks/`, `lib/`, `stores/`, and `types/` compiles into one Next.js 16 static export (`out/`, `output: "export"`). There is no runtime `app/api/` server.
 
-- **Routes** (`app/`) — Chat workspace, twin workbench, scheduler, agent teams, A2UI, canvas, skills, logs.
-- **State** — Zustand stores for ephemeral UI state; Dexie (IndexedDB) for persistent data; `lib/settings/` for user preferences.
-- **AI orchestration** — `lib/ai/`, `lib/claude/build-options.ts`, `lib/twin/runtime/apply-twin-context.ts`.
-- **Domain logic** — `lib/character/` (via `lib/claude/types.ts`), `lib/skills/`, `lib/data/` (backup), …
+### Route groups and shell split
 
-The browser layer has **no direct access** to OS resources — all native operations go through Layer 2.
+- **`app/layout.tsx`** stays lean: HTML document, self-hosted Geist fonts, inline startup-recovery and theme boot scripts (`lib/appearance/boot-script.ts`, `lib/boot/startup-recovery.ts`), and `WebVitalsReporter`. It never imports the application runtime.
+- **`app/(public)/`** (`/share/view`, `/status`, OAuth callbacks) renders inside `PublicFrame` and is statically barred from reaching the app runtime (`pnpm audit:public-entry`).
+- **`app/(app)/`** wraps every application route in `AppFrame` (`app/(app)/app-frame.tsx`), which composes `AppRuntime` (`components/runtime/app-runtime.tsx`) with `PlatformShell` (`components/shell/platform-shell.tsx`, plus a `.mobile.tsx` variant on Capacitor). `AppRuntime` owns the provider and initializer tree (`ThemeProvider`, `LocaleGate`, `SettingsSyncProvider`, `TauriProvider`, `TooltipProvider`, `LoggerProvider`, `AccountGate`, `ModuleRuntimeHost`, `PluginRuntimeInitializer`, `AccountSyncHost`, etc.) and never imports a shell.
 
-### Provider chain in `app/layout.tsx`
+### Feature modules and directional gates
 
-The order of providers in `app/layout.tsx` matters:
+Every non-test file under `app/`, `components/`, `hooks/`, `lib/`, `stores/`, and `types/` belongs to one owner classified as **foundation**, **kernel**, **module**, or **shell** (`scripts/gates/check-modules.mjs`):
 
-1. `ThemeProvider` (next-themes) — class-based dark mode driver.
-2. `LocaleGate` — waits for `next-intl` translations before rendering.
-3. `SettingsSyncProvider` — reads/writes the `settings` Dexie table.
-4. `TauriProvider` — supplies `isTauri()` context, OS info, deep-link events.
-5. `TooltipProvider` — Radix; mounted once globally.
-6. `LoggerProvider` — wires the browser logger into the Rust logging bridge.
-7. `ExternalAgentInitializer`, `SchedulerInitializer` — boot subsystems on first paint.
-8. `BackupSchedulerProvider` — schedules encrypted auto-backups (Tauri only).
-9. `CanvasBridgeProvider`, `A2UIDispatchProvider` — surface routers for Claude responses.
-10. `DataAdapterProvider` — injects the Dexie adapter into the data-hooks layer.
+- **Manifests**: 39 host manifests (`lib/<id>/module.ts`, via `defineHostModule`) and 14 UI manifests (`components/<id>/module.ui.ts`, via `defineUiModule`).
+- **Direction (G2)**: Foundation imports nothing above it; kernel imports no module or shell; modules import no shell.
+- **Public API (G3)**: Cross-module imports may reach only `types/**` or files listed in the target's `api` array.
+- **Generated registries**: Settings sections, search providers, slash commands, nav items, slots, effects, runtimes, ports, settings keys, prompts, agent tools, system-prompt context, capability grants, built-in skills, workflow nodes, scheduled task executors, sync handlers, host write commands, and plugin APIs are declared in module manifests and compiled into gitignored registries under `lib/modules/generated/` and `components/modules/generated/ui.ts` by `scripts/build/gen-module-registry.mjs`.
 
-Adding a provider that depends on locale → put it inside `LocaleGate`. Depends on Tauri → inside `TauriProvider`. The chain is intentionally deep; do not collapse it.
+Shared workspace libraries live under `packages/*` (`@cognia/*` path aliases, 57 directories including `agent-*`, `plugin-sdk`, `provider-*`, `rag`, `redact`, `memory`, `document`, `logging`, `agent-trace`, `ocr`, `vector`, `tts`, `companion-client`).
 
-## Layer 2 — IPC bridge (`lib/tauri.ts`)
+## Layer 2 — Transport & IPC Bridge (`lib/tauri.ts`, `lib/tauri/`)
 
-`lib/tauri.ts` is the **single point** that calls Tauri's `invoke()`. Every Rust command has a typed wrapper here. Business code imports named functions from `@/lib/tauri`, never `invoke()` directly.
+`lib/tauri.ts` and `lib/tauri/` form the unified transport facade across all three shells:
 
-```ts
-import { greet, isTauri } from "@/lib/tauri"
-if (isTauri()) {
-  greet("World").then(console.log)
-}
-```
+- **Desktop (Tauri)** — `lib/tauri/transport-tauri.ts` invokes Rust commands via `@tauri-apps/api/core`. `isTauri()` returns `true` only when `window.__TAURI_INTERNALS__` is present.
+- **Paired browser / mobile** — `lib/tauri/transport-companion.ts` and `lib/tauri/transport-rtc.ts` route commands over Companion HTTPS/WebSocket or WebRTC DataChannel to a paired desktop or headless `cognia-server` Host, using generated command descriptors (`lib/tauri/command-descriptors.ts`).
+- **Unpaired web / standalone mobile** — `lib/tauri/transport-web.ts` degrades cleanly behind capability checks.
 
-`isTauri()` lets the same component work in both web mode and desktop mode. It returns `true` only when `window.__TAURI_INTERNALS__` is present.
+Business code imports typed wrappers from `@/lib/tauri` or feature transports rather than calling raw `invoke()`.
 
-The wrappers re-export from `lib/tauri/index.ts`, which groups by plugin (clipboard, dialog, fs, notification, opener, os, process, store, …). Adding a new wrapper is described in [Runtime & Tauri](./runtime-and-tauri).
+## Layer 3 — Layered Rust Host Workspace (ADR-0196)
 
-## Layer 3 — Rust backend (`src-tauri/src/`)
+Rust code lives in a 71-member Cargo workspace (`Cargo.toml`, Rust 1.99 pinned in `rust-toolchain.toml`, MSRV 1.96) governed by `scripts/gates/rust-architecture.json` and `pnpm audit:rust-architecture`:
 
-The `cognia-next` crate hosts roughly thirty submodules. The biggest:
+| Layer          | Count | Representative crates                                                                                                                                      |
+| -------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **foundation** | 14    | `cognia-core`, `cognia-secrets`, `cognia-net`, `cognia-problem`, `cognia-canonical-json`, `cognia-companion-contract`, `cognia-tenant-auth`, `cognia-power` |
+| **platform**   | 19    | `cognia-sidecar`, `cognia-exec-sandbox`, `cognia-hooks`, `cognia-files`, `cognia-media`, `cognia-environment`, `cognia-desktop-entries`, `cognia-companion-{connectivity,bus,security}` |
+| **domain**     | 25    | `cognia-git`, `cognia-vector`, `cognia-ocr`, `cognia-automation`, `cognia-scheduling`, `cognia-terminal`, `cognia-connectors`, `cognia-plugin-runtime`, `cognia-skills`, `cognia-tts`, `cognia-mcp-server`, `cognia-external-agent`, `cognia-sandbox-pool`, `cognia-codeserver`, `cognia-local-browser`, `cognia-observability` |
+| **companion**  | 2     | `cognia-companion`, `cognia-companion-rpc` (axum HTTP/WS server, cgnp3, DPoP, WebRTC/signaling, A2A, ACP)                                                   |
+| **service**    | 9     | `cognia-cli`, `cognia-collab-server`, `cognia-ops-controller`, `cognia-deploy-agent`, `cognia-docker-proxy`, `cognia-sandbox-runner`, `cognia-bootstrap-agent`, `cognia-host-installer`, `cognia-elevated-setup` |
+| **app**        | 2     | `cognia-next` (`src-tauri/`, desktop shell assembly), `cognia-server` (`crates/cognia-server`, headless Host binary)                                       |
 
-| Module                                             | Purpose                                                                                                                                                        |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `claude`                                           | Spawns and supervises the Node sidecar; restarts on key change.                                                                                                |
-| `scheduler`                                        | Native scheduler — Task Scheduler (Win), launchd (macOS), systemd (Linux), sqlite metadata store.                                                              |
-| `vector`                                           | sqlite-vec backend; loads the FFI extension before any connection opens.                                                                                       |
-| `automation`                                       | Computer Use (Win UIA, macOS AX, Linux AT-SPI) with the 3-tier permission model.                                                                               |
-| `ocr`                                              | OCR dispatch table (Tesseract / Windows.Media.Ocr / Apple Vision / ocrs / Paddle).                                                                             |
-| `workflow`                                         | Visual workflow runtime (cron daemon + execution shards).                                                                                                      |
-| `connectors`                                       | Platform connector adapters (Lark long-conn, WeCom WS, …).                                                                                                    |
-| `companion_api`                                    | axum HTTP/WS server for mobile + remote clients (`/api/*`, `/ws/*`) with cgnp3, DPoP, and socket tickets.                                                        |
-| `mcp_server`                                       | MCP HTTP server for external clients (External Bridge).                                                                                                        |
-| `plugin_api`                                       | WASM plugin runtime (wasmtime 26 + WIT bindings).                                                                                                              |
-| `signaling`, `webrtc`                              | WAN transport peer for the mobile shell.                                                                                                                       |
-| `terminal`                                         | PTY-backed integrated terminal (portable-pty / ConPTY).                                                                                                        |
-| `subscription`                                     | Claude Code OAuth + unified subscription module.                                                                                                               |
-| `perf`                                             | Streamed perf samples for the Rust performance dashboard (ADR-0035).                                                                                           |
-| `tts`, `hooks`, `agents`, `external_agent`, `a2ui_bridge`, `canvas`, `skills`, `files`, `shell`, `settings`, `api_key`, `crash`, `logging`, `tray`, `menu` | Smaller leaf modules.                                                                                                                                          |
+**Key rule**: New Rust logic goes into the lowest-layer crate under `crates/` that can own it. Library crates stay Tauri-free by default; `#[tauri::command]` shells and `AppHandle` adapters sit behind an optional `tauri-host` feature enabled only by `src-tauri/`. `src-tauri/src/` assembles the desktop app (`lib.rs`, `startup/`, `shutdown.rs`, tray, windows, shortcuts, and `AppHandle` adapters).
 
-Plus the Tauri plugins registered in `lib.rs`: `single-instance`, `deep-link`, `autostart`, `global-shortcut`, `cli`, `store`, `updater`, `dialog`, `fs`, `notification`, `clipboard-manager`, `opener`, `os`, `process`, `shell`, `positioner`, `upload`, `persisted-scope`, `log`, `window-state`.
+## Layer 4 — Node 26 Sidecar (ADR-0197)
 
-Native-only modules are gated by `cfg(desktop)` and `cfg(not(any(target_os = "android", target_os = "ios")))`.
+`sidecar/` is an independent Node 26 project (its own `pnpm-lock.yaml`, shipped as a Tauri resource) written in strict, erasable TypeScript run unbuilt by Node's type stripping and gated by `pnpm sidecar:typecheck` and `pnpm audit:sidecar-architecture`.
 
-## Layer 4 — Node sidecar (`sidecar/`)
-
-The sidecar is a small Node process spawned by Tauri at app start. It hosts:
-
-- `claude-host.mjs` — the official `@anthropic-ai/claude-agent-sdk`, exposed via a JSON-lines protocol on stdio.
-- `a2ui-mcp.mjs` — a local MCP server for the A2UI tool surface (`builtin-tools/`).
-
-Why a separate process?
-
-- The Claude Agent SDK has Node-only dependencies that can't run in the webview.
-- Process isolation lets the host kill / restart the sidecar without bringing the app down (e.g., on API key change).
-- The sidecar can fork its own subprocesses for shell-tool execution.
-
-The Rust side (`src-tauri/src/claude/sidecar.rs`) owns the child process handle in `SidecarState` and exposes commands like `claude_send`, `claude_set_api_key`, `claude_restart_sidecar`.
+- **Launchers**: `sidecar/agent-host.mjs` and `sidecar/claude-host.mjs` both install `sidecar/src/platform/net/install-fetch-interceptor.ts` and invoke `runAgentHostEntry` in `sidecar/src/entry/agent-host.ts`.
+- **12 layers under `sidecar/src/`**: `shared` → `platform` → `policy` / `services` / `context` / `providers` → `tools` / `hooks` → `mcp` → `runtimes` → `host` → `entry`.
+- **Dual built-in rails**: `sidecar/src/runtimes/claude-agent-sdk/` (`@anthropic-ai/claude-agent-sdk` `0.3.336`) and `sidecar/src/runtimes/ai-sdk/` (`ai` `7.0.163`) never import each other directly; shared code lives in `sidecar/src/runtimes/common/`.
+- **Nested runtimes**: `sidecar/vscode-ext-host/`, `sidecar/webclone/`, `sidecar/codeserver-agent-ext/`, `sidecar/codex-app-control/`, and `sidecar/pi-extension/`.
+- **Rust supervision**: `crates/cognia-sidecar/src/supervisor.rs` and `src-tauri/src/claude/sidecar.rs` own lifecycle, credentials, and JSON-lines stdio framing.
 
 ## Cross-cutting concerns
 
 ### Storage strategy
 
-| Data                                                  | Where                                                                     | Why                                                                                                                   |
-| ----------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Chat sessions, characters, skills, teams, twin tables | Dexie (IndexedDB)                                                         | Webview-local, low-latency, indexed. Schema versions are append-only; never mutate an old `version().stores()` block. |
-| Vector embeddings                                     | `<app_data>/cognia/vectors.sqlite` (desktop) or remote (web)              | Native fixed-vector index needs sqlite-vec; web falls back to cloud backends.                                         |
-| Backup snapshots                                      | User-chosen folder via Tauri dialog                                       | Encrypted by default with AES-GCM.                                                                                    |
-| Scheduler metadata                                    | sqlite (Rust side, `metadata_store.rs`)                                   | Survives app restarts; cross-references native task IDs.                                                              |
-| Settings                                              | Dexie `settings` table (single row keyed `"singleton"`) + `lib/settings/` | Synced from Rust at boot via `SettingsSyncProvider`.                                                                  |
-| API keys                                              | OS keyring via `keyring` crate                                            | Never written to disk in plaintext.                                                                                   |
+| Data                                                       | Where                                                             | Why                                                                                                                         |
+| ---------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| App domain tables (sessions, messages, characters, skills, Squads, workflows, twin, plugins, A2UI, canvas, sync, etc.) | Dexie IndexedDB (`lib/db/schema.ts`, `CURRENT_SCHEMA_VERSION = 278`, 399 cataloged core tables) | Collapsed `CURRENT_SCHEMA` declaration over frozen baselines; governed by `lib/data-governance/table-catalog.ts`. Drop tables by setting keys to `null`. |
+| Vector embeddings                                          | `<app_data>/cognia/vectors.sqlite` (`crates/cognia-vector`) or cloud backends | Native `sqlite-vec` on desktop/Host; web mode uses cloud backends.                                                          |
+| Backup snapshots                                           | User-chosen directory via Tauri dialog (`lib/data/`)              | AES-GCM encrypted schema v3 snapshots.                                                                                      |
+| Scheduler & Host execution state                           | SQLite in Rust crates (`crates/cognia-scheduling`, `crates/cognia-agent-state`) | Survives app restarts and runs headlessly on `cognia-server`.                                                               |
+| Settings                                                   | Dexie `settings` singleton + module settings keys (`stores/settings/view.ts`) | Mirrored asymmetrically to paired devices via Companion sync; credentials never live in the settings row (ADR-0256).         |
+| API keys & secrets                                         | OS keyring via `crates/cognia-secrets`                            | Never written to disk in plaintext; injected into processes at spawn time.                                                  |
 
-### Logging
+### PII redaction, capability grants, and variants
 
-Browser logger (`lib/logging/`) is mirrored into Rust via the `tauri-log-bridge`. Rust uses `fern` to dispatch into:
+- **PII redaction**: Outbound locally derived LLM/embedding text passes through `hasNoLeakingPii` (`packages/redact/src/index.ts`).
+- **Capability grants (ADR-0198)**: Runs customize tools, skills, MCP servers, and permissions through `AgentCapabilityGrantV1` passed as `capabilityGrants` into `resolveSendOptions` (`lib/claude/build-options.ts`).
+- **Agent variants (ADR-0199)**: Runtime consumers read characters through `resolveCharacterById` / `listCharactersByIds` so variant overlays apply consistently.
 
-- The Tauri log plugin (file + console).
-- The native platform logger (Windows Event Log, macOS `os_log`, Linux `systemd-journald` / `syslog`).
+### Logging & observability
 
-This means a single `logger.error(...)` call from React reaches the OS-native log viewer without any extra wiring.
-
-### Observability
-
-`lib/observability/` is a thin shim over `@opentelemetry/api`. AI providers, twin pipelines, and the scheduler emit spans that surface in dev console.
+- Frontend logging bridges `@cognia/logging` and `lib/logging/` into Rust (`crates/cognia-observability/`) and OS-native log sinks.
+- Agent tracing (`packages/agent-trace/`, `lib/agent-trace/`, `lib/observability/`) emits OpenTelemetry / Langfuse spans across renderer, Rust Host, and Node sidecar (`traceparent` propagation in `crates/cognia-sidecar/src/commands.rs`).
 
 ## Next
 
 <Cards>
-  <Card title="Runtime & Tauri" href="./runtime-and-tauri" description="How the IPC bridge actually works." />
-  <Card title="Sidecar & Claude Agent SDK" href="./sidecar-and-claude-sdk" description="The JSON-lines stdio protocol." />
-  <Card title="Storage" href="../data/storage" description="Dexie schema in detail." />
-  <Card title="Plugin system" href="../subsystems/plugin-system" description="Sandbox + permissions model." />
+  <Card title="Frontend Module Kernel & Ports" href="./module-kernel" description="ADR-0250 manifests, ports, stateful topics, and gates G1–G8." />
+  <Card title="Rust Workspace Layering" href="./rust-workspace" description="ADR-0196 6-layer 71-crate workspace and headless cognia-server." />
+  <Card title="Runtime & Tauri" href="./runtime-and-tauri" description="How the IPC bridge, shells, and capabilities work." />
+  <Card title="Sidecar & Claude Agent SDK" href="./sidecar-and-claude-sdk" description="The 12-layer Node 26 sidecar and JSON-lines protocol." />
+  <Card title="Storage" href="../data/storage" description="Dexie v278 schema and data governance in detail." />
+  <Card title="Plugin system" href="../subsystems/plugin-system" description="Sandbox, IPC, and permissions model." />
 </Cards>

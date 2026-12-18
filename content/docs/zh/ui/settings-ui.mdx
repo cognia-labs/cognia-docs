@@ -254,15 +254,16 @@ export const SETTINGS_SEARCH_KEYWORDS: Record<SettingsSectionId, string[]> = {
 - 按 ADR-0056 D3，纯 settings-store 驱动的桌面分区**直接内嵌**进 `/me/*` 的 `SubPageShell`，而不是重写一份 —— `/me/appearance`、`/me/canvas`、`/me/eval` 都是这么做的。需要 Tauri 的分区在 `SETTINGS_NAV` 里标 `desktopOnly`，由 `settings-sidebar.tsx` 在非桌面环境过滤掉。
 - 移动 chrome（statusbar/safe-area/tab bar）由 `mobile-shell-wrapper` 顶层处理；`/me` 各页不重复关心。
 
-> `components/mobile/settings/mobile-settings-panel.tsx` 曾是 Wave 2.7 的遗留物，**不是**移动端设置外壳。它的内容早已拆进 `components/mobile/me/`，本体零消费者，现已连同 `scripts/gates/unreachable-component-baseline.json` 里的登记项一并删除。移动端设置面就是 `components/mobile/me/`。
+- **模块自有设置分区（ADR-0250）**：功能模块通过 `components/<id>/module.ui.ts` 中的 `settingsSections`（由 `components/settings/module-sections.ts` 加载）注册新设置页，不再手改 `settings-nav-config.ts` 或 `settings-shell.tsx`。
+- **移动端设置面**：移动端使用 `/me`（`components/mobile/me/me-entries.ts`），不渲染 `/settings`。
 
 ## SettingsSyncProvider
 
 设置数据本身走 `lib/settings/` + Dexie：
 
 - **Dexie 表**：`settings`，单行，主键 `"singleton"`。schema 见 [storage](../data/storage)。
-- **TypeScript 类型**：`types/settings/index.ts` 的 `AppSettings`，每个子系统拥有自己的命名空间（`AppSettings.externalBridge`、`AppSettings.connectors`……）。
-- **Provider**：`SettingsSyncProvider`（`app/layout.tsx` Provider 链的第 3 个），启动时从 Rust 调 `settings_load`，反向写入由 Dexie live query 自动镜像。
+- **TypeScript 类型**：来自 `@cognia/agent-config-types` 的 `AppSettings`（以及各模块清单经 `stores/settings/view.ts` 汇总的设置键）；提供商凭证存入 OS keyring 而非设置行（ADR-0256）。
+- **Provider**：`SettingsSyncProvider`（挂在 `components/runtime/app-runtime.tsx` 中），启动时从 Rust 调 `settings_load`，反向写入由 Dexie live query 自动镜像。
 - **Store**：Zustand `useSettingsStore`，section 组件直接 `useSettingsStore((s) => s.settings?.something)`，更新走 `useSettingsStore.getState().setSettings(...)`。
 
 每个 section 的写路径都是：本地表单 state → 校验 → `setSettings({ …partial })` → Dexie patch → live query 通知所有订阅者。Rust 侧不直接持有完整设置；只有少数命令（如 `external_bridge_set_scopes`）从 store 读快照后落 sqlite。

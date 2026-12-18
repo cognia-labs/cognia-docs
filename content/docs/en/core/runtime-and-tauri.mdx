@@ -1,95 +1,92 @@
 ---
 title: Runtime model & Tauri integration
-description: How the dual web/desktop runtime works, how to add new IPC commands, and the security boundaries that protect users.
+description: How the web, desktop, and mobile shells share one frontend, how to add IPC commands across crates and Tauri, and the security boundaries that protect users.
 ---
 
 # Runtime model & Tauri integration
 
-Cognia ships a single React codebase that runs in two modes:
+Cognia compiles one Next.js 16 static export (`out/`) that runs in three shells:
 
-- **Web mode** — `pnpm dev` opens the app at [http://localhost:3000](http://localhost:3000) in your browser.
-- **Desktop mode** — `pnpm tauri dev` opens it inside a Tauri webview with full OS access.
+- **Web mode** — `pnpm dev` opens the app at [http://localhost:3000](http://localhost:3000); pairs with a desktop or headless `cognia-server` Host over the Companion protocol.
+- **Desktop mode** — `pnpm tauri:dev` opens the app inside a Tauri 2.12 webview with full local OS and Rust Host access.
+- **Mobile mode** — `pnpm mobile:sync` wraps `out/` in Capacitor 8 for iOS and Android (Standalone BYOK or Paired Companion mode).
 
-Most components work identically in both modes. The few that don't go through `lib/tauri.ts`.
+Platform detection and Host calls flow through `lib/platform/detect.ts` and the transport layer in `lib/tauri.ts` / `lib/tauri/`.
 
-## The `isTauri()` gate
+## The `isTauri()` and `isCapacitor()` guards
+
+`lib/tauri.ts` re-exports the framework-free guards from `lib/platform/detect.ts`:
 
 ```ts
-// lib/tauri.ts
+// lib/platform/detect.ts (re-exported from @/lib/tauri)
 export function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
 }
-```
 
-Use it to guard any code path that calls a Rust command:
-
-```tsx
-import { isTauri, openExternal } from "@/lib/tauri"
-
-function ExternalLink({ href, children }: Props) {
-  if (isTauri()) {
-    return <button onClick={() => openExternal(href)}>{children}</button>
-  }
+export function isCapacitor(): boolean {
   return (
-    <a href={href} target="_blank" rel="noreferrer">
-      {children}
-    </a>
+    typeof window !== "undefined" &&
+    (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() === true
   )
 }
 ```
 
-In SSR (Next.js server components), `isTauri()` always returns `false` because `window` is undefined. Wrap Tauri-dependent UI in a client component (`"use client"`).
+| Check           | Desktop (Tauri) | Mobile (Capacitor) | Web   | SSR   |
+| --------------- | --------------- | ------------------ | ----- | ----- |
+| `isTauri()`     | `true`          | `false`            | `false` | `false` |
+| `isCapacitor()` | `false`         | `true`             | `false` | `false` |
 
-## How `isTauri()` and the IPC bridge fit together
+Wrap Tauri- or Capacitor-dependent UI in a Client Component (`"use client"`). For mobile shell differences, see [Mobile architecture](../ui/mobile-architecture).
+
+## Transport routing across all three shells
 
 ```mermaid
 flowchart LR
-  Comp[React component] --> Gate{isTauri()?}
-  Gate -->|true| Wrap[lib/tauri.ts wrapper]
-  Gate -->|false| Web[web fallback path]
-  Wrap --> Inv[invoke 'cmd_name', args]
-  Inv -->|stdio| Rust[#[tauri::command]<br/>Rust handler]
-  Rust --> Wrap
-  Wrap --> Comp
+  Comp[React / lib caller] --> Facade[lib/tauri.ts · transport.call]
+  Facade --> Router[lib/tauri/transport-routing.ts]
+  Router -->|local desktop| Tauri[transport-tauri.ts<br/>invoke Rust command]
+  Router -->|paired browser / mobile| Companion[transport-companion.ts / transport-rtc.ts<br/>Companion HTTPS/WS or WebRTC]
+  Router -->|unpaired web| Web[transport-web.ts<br/>graceful degradation]
+  Tauri --> Rust["#[tauri::command]<br/>crate tauri-host / src-tauri"]
+  Companion --> Host[cognia-companion-rpc<br/>Desktop or cognia-server Host]
 
   classDef comp fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
-  classDef gate fill:#312e81,stroke:#a78bfa,color:#ede9fe
   classDef wrap fill:#064e3b,stroke:#10b981,color:#a7f3d0
   classDef rust fill:#7c2d12,stroke:#fb923c,color:#fed7aa
   class Comp,Web comp
-  class Gate gate
-  class Wrap,Inv wrap
-  class Rust rust
+  class Facade,Router,Tauri,Companion wrap
+  class Rust,Host rust
 ```
 
-## The single-invoke rule
+## The single-transport rule
 
-**Only `lib/tauri.ts` and its sub-modules under `lib/tauri/` may call `invoke()`.** Every Rust command gets a typed wrapper:
+**Business code never calls `@tauri-apps/api/core`'s `invoke()` directly.** Calls go through `transport.call(...)` (`lib/tauri/transport-instance.ts`), wrapped as typed helpers in `lib/tauri.ts`, `lib/tauri/*.ts`, or the owning subsystem module:
 
 ```ts
 // lib/tauri.ts
 export async function greet(name: string): Promise<string> {
-  return invoke<string>("greet", { name })
+  return transport.call<string>("greet", { name })
 }
 ```
 
-Why this rule:
+Why this seam exists:
 
-- One place to add request validation, error mapping, and telemetry.
-- Business code stays portable — easy to mock in tests.
-- Refactors of the Rust API only touch `lib/tauri.ts`.
+- Paired browsers, mobile clients, and the `cognia-agent` CLI (`setTransport`) reuse the exact same call sites without branching on Tauri everywhere.
+- Request validation, error normalization (`lib/tauri/command-error.ts`, RFC 9457 `companion-problem.ts`), and Companion command descriptors (`lib/tauri/command-descriptors.ts`) live in one layer.
+- Unit tests mock `transport` or the wrapper instead of mocking Tauri internals.
 
-If you find a stray `invoke()` outside this folder during code review, move it.
+## Adding a new Host / IPC command (ADR-0196)
 
-## Adding a new IPC command
+Under ADR-0196 (`scripts/gates/rust-architecture.json`), new Rust logic belongs in the lowest-layer crate under `crates/` that can own it — **not** as a new top-level module in `src-tauri/src/`.
 
 <Steps>
   <Step>
-    ### Define the command in Rust
+    ### Implement logic in a crate and gate the Tauri shell
 
-    Add it to `src-tauri/src/commands.rs` (or a domain-specific module like `src-tauri/src/scheduler/commands.rs`):
+    Keep business logic Tauri-free in `crates/<crate>/src/` (for example `crates/cognia-scheduling/src/scheduler/commands.rs`), and put `#[tauri::command]` wrappers and `AppHandle` adapters behind the crate's optional `tauri-host` feature (enabled only by `src-tauri/`):
 
     ```rust
+    #[cfg(feature = "tauri-host")]
     #[tauri::command]
     pub async fn my_command(arg: String) -> Result<String, String> {
         Ok(format!("got {arg}"))
@@ -97,75 +94,41 @@ If you find a stray `invoke()` outside this folder during code review, move it.
     ```
 
     <Callout type="info" title="Conventions">
-      - Return `Result<T, E>` so Tauri serialises errors as a string the JS side can `catch`.
-      - Use `String` not `&str` for arguments — Tauri owns its own buffers.
-      - For long-running work, take `tauri::Window` and emit progress events.
+      - Return `Result<T, String>` (or a serializable error) so Tauri and Companion RPC propagate errors cleanly.
+      - Take owned arguments (`String`, structs) rather than `&str`.
+      - If paired clients should call the command too, register it in `protocol/companion-commands.json` and regenerate Companion contracts (`pnpm companion-api:gen`).
     </Callout>
 
   </Step>
   <Step>
-    ### Register it in `lib.rs`
+    ### Register the command in `src-tauri/src/lib.rs`
 
-    ```rust
-    .invoke_handler(tauri::generate_handler![
-        commands::greet,
-        commands::my_command,
-        // ...
-    ])
-    ```
+    Add the handler to `tauri::generate_handler![...]` inside `src-tauri/src/lib.rs`. Keep `src-tauri/src/` focused on desktop assembly (`startup/`, `shutdown.rs`, windows, tray, shortcuts, and `AppHandle` adapters).
 
   </Step>
   <Step>
-    ### Add a typed wrapper in `lib/tauri.ts`
+    ### Add a typed wrapper in `lib/tauri.ts` or `lib/tauri/`
 
     ```ts
     export async function myCommand(arg: string): Promise<string> {
-      return invoke<string>("my_command", { arg })
+      return transport.call<string>("my_command", { arg })
     }
     ```
 
-    Or place it in a sub-module under `lib/tauri/` if the surface is large
-    (e.g., everything scheduler-related lives in `lib/tauri/scheduler.ts`).
-
   </Step>
   <Step>
-    ### Write the test
+    ### Add co-located tests and run architecture gates
 
-    <Tabs groupId="lang" persist items={["TypeScript", "Rust"]}>
-      <Tab value="TypeScript">
-        Sibling `lib/tauri.test.ts`. Mock `@tauri-apps/api/core`:
-
-        ```ts
-        jest.mock("@tauri-apps/api/core", () => ({
-          invoke: jest.fn(),
-        }))
-        ```
-
-        Then assert the wrapper passes the right command name + args.
-      </Tab>
-      <Tab value="Rust">
-        Inline `#[cfg(test)] mod tests {}` block:
-
-        ```rust
-        #[cfg(test)]
-        mod tests {
-            use super::*;
-            #[tokio::test]
-            async fn handles_basic_input() {
-                let r = my_command("hello".into()).await.unwrap();
-                assert_eq!(r, "got hello");
-            }
-        }
-        ```
-      </Tab>
-    </Tabs>
+    - TypeScript: sibling `*.test.ts` testing command name, arguments, and error mapping.
+    - Rust: inline `#[cfg(test)] mod tests {}` in the crate (run `cargo test -p <crate>` and with `--features tauri-host` where applicable).
+    - Verify `pnpm audit:rust-architecture` and `pnpm audit:command-parity`.
 
   </Step>
 </Steps>
 
 ## Tauri configuration (`src-tauri/tauri.conf.json`)
 
-Key fields:
+Key fields at HEAD:
 
 ```jsonc
 {
@@ -173,12 +136,13 @@ Key fields:
   "version": "0.1.0",
   "identifier": "com.cognia.desktop",
   "build": {
-    "frontendDist": "../out",
+    "frontendDist": "resources/frontend-dist",
     "devUrl": "http://localhost:3000",
-    "beforeDevCommand": "pnpm dev",
-    "beforeBuildCommand": "pnpm build",
+    "beforeDevCommand": "pnpm agent-desktop:prepare && pnpm terminal-host:prepare:dev && ... && pnpm dev",
+    "beforeBuildCommand": "... && pnpm build && pnpm sidecar:tauri:stage && pnpm tauri:frontend:check && pnpm tauri:frontend:stage",
   },
   "app": {
+    "macOSPrivateApi": true,
     "windows": [
       {
         "title": "Cognia",
@@ -188,114 +152,105 @@ Key fields:
         "minWidth": 800,
         "minHeight": 600,
         "decorations": false,
+        "visible": false,
+        "backgroundColor": "#0a0a0a",
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
+        "dragDropEnabled": false,
       },
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; ...",
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; ...",
+    },
+  },
+  "bundle": {
+    "createUpdaterArtifacts": true,
+    "externalBin": [
+      "binaries/cognia-server",
+      "binaries/cognia-external-agent-launcher",
+      "binaries/cognia-bootstrap",
+    ],
+    "macOS": {
+      "hardenedRuntime": true,
+      "minimumSystemVersion": "14.4",
     },
   },
   "plugins": {
-    "deep-link": { "desktop": { "schemes": ["cognia"] } },
-    "cli": {
-      /* CLI args definition */
+    "updater": {
+      "endpoints": [
+        "https://update.cognia.cn/v1/tauri/{{target}}/{{arch}}/{{current_version}}",
+        "https://github.com/cognia-labs/cognia/releases/latest/download/latest.json",
+      ],
+      "pubkey": "...",
     },
-    "updater": { "active": false },
   },
 }
 ```
 
+Note that `frontendDist` points to `resources/frontend-dist`, populated from the Next.js static export `out/` by `pnpm tauri:frontend:stage` after `pnpm tauri:frontend:check` verifies the build identity.
+
 ### About the bundle identifier
 
 <Callout type="error" title="Don't rename without a migration">
-  `identifier` is `com.cognia.desktop` — a legacy value carried over
-  from the original starter. Tauri uses this string to derive the **per-user app
-  data directory**. Changing it would orphan every existing installation's
-  settings, vector store, and chat history.
+  `identifier` is `com.cognia.desktop`. Tauri derives the **per-user app data directory** from this string.
+  Changing it orphans every existing installation's settings, `sqlite-vec` vector store, and local state.
 
-**For 99% of contributors, leave `identifier` alone.**
-
+  **Leave `identifier` alone.**
 </Callout>
 
 Tauri-derived per-user data directory by platform:
 
-| Platform | Path                                                           |
-| -------- | -------------------------------------------------------------- |
-| Windows  | `%APPDATA%\com.cognia.desktop\`                     |
+| Platform | Path                                               |
+| -------- | -------------------------------------------------- |
+| Windows  | `%APPDATA%\com.cognia.desktop\`                    |
 | macOS    | `~/Library/Application Support/com.cognia.desktop/` |
-| Linux    | `~/.local/share/com.cognia.desktop/`                |
-
-If you must rename it, plan a migration:
-
-<Steps>
-  <Step>### Read from both old and new identifiers on first run</Step>
-  <Step>### Copy data to the new path</Step>
-  <Step>### Tag the migration in `settings` so it only runs once</Step>
-</Steps>
+| Linux    | `~/.local/share/com.cognia.desktop/`               |
 
 ### Content Security Policy
 
-The CSP in `app.security.csp` controls what the webview is allowed to load. The shipped policy permits `'self'`, `wasm-unsafe-eval` (Monaco), `blob:` (workers + iframes), and inline styles (Tailwind).
-
-When you add a feature that calls a new HTTPS origin from the browser (e.g., a model provider, telemetry endpoint, OAuth provider), add the origin to `connect-src`. Otherwise the request is blocked silently in production builds.
-
-```jsonc
-"csp": "... connect-src 'self' ipc: http://ipc.localhost ws: wss: https://api.example.com; ..."
-```
+`app.security.csp` allows `'self'`, `'wasm-unsafe-eval'` (Monaco / WASM), `blob:` (workers & iframes), `'unsafe-inline'` styles (Tailwind), `ipc:` / `http://ipc.localhost` / `ws:` / `wss:`, plus pinned download hosts (`api.github.com`, Hugging Face). Adding a new browser-side HTTPS origin requires updating `connect-src`, or production webview builds block the request.
 
 ### Window chrome
 
-`decorations: false` + `titleBarStyle: "Overlay"` + `hiddenTitle: true` give Cognia a custom-drawn title bar. The drag region is set in CSS (`-webkit-app-region: drag`) and the close/min/max buttons are drawn in React (see `components/desktop/`).
+`decorations: false` + `titleBarStyle: "Overlay"` + `hiddenTitle: true` render a custom title bar in React (`components/shell/`). Secondary windows (selection toolbar, region picker, pet overlay, tray panel, recorder controller) are created dynamically with narrow capability labels.
 
 ## Tauri plugins in use
 
-Registered in `src-tauri/src/lib.rs`. Each has corresponding `tauri-allowlist` entries in `src-tauri/capabilities/default.json` that limit what the JS side can do.
+Registered in `src-tauri/src/lib.rs` and constrained by `src-tauri/capabilities/*.json`:
 
 | Plugin                                                                         | Used for                                                                                                          |
 | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `single-instance`                                                              | Second launches focus the existing window and forward args (CLI workspace path, deep-link URL).                   |
-| `deep-link`                                                                    | Registers `cognia://` URL scheme. Mac/Linux receive URLs as launch args; Windows uses single-instance forwarding. |
-| `autostart`                                                                    | Optional "launch on login". Off by default.                                                                       |
-| `global-shortcut`                                                              | Registers system-wide shortcuts; user-configurable.                                                               |
-| `cli`                                                                          | Parses `--workspace <path>` and `-n` (new chat) flags from launch args.                                           |
-| `store`                                                                        | Persists settings the Rust side cares about (the JS side uses Dexie).                                             |
-| `updater`                                                                      | Disabled by default (see `src-tauri/UPDATER.md`).                                                                 |
-| `dialog`, `fs`, `notification`, `clipboard-manager`, `opener`, `os`, `process` | Standard OS access.                                                                                               |
-| `log`, `window-state`                                                          | Logging, persistent window position/size.                                                                         |
-
-The first second-instance hook is set up **before** any other plugin, per Tauri docs:
-
-```rust
-builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
-    // focus existing window, forward args
-}));
-```
+| `single-instance`                                                              | Registered first; focuses the existing window and forwards CLI workspace paths and deep-link URLs.                |
+| `deep-link`                                                                    | Registers the `cognia://` URL scheme.                                                                             |
+| `autostart`                                                                    | Optional "launch on login" (off by default).                                                                      |
+| `global-shortcut`                                                              | User-configurable system-wide shortcuts.                                                                          |
+| `cli`                                                                          | Parses launch flags (`--workspace`, `-n`, etc.).                                                                  |
+| `store`                                                                        | Persists Rust-side settings alongside Dexie.                                                                      |
+| `updater`                                                                      | **Enabled** (`createUpdaterArtifacts: true`); consumed via `lib/tauri/updater.ts` (`allow-check`, `allow-download`, `allow-install`, restart). |
+| `dialog`, `fs`, `notification`, `clipboard-manager`, `opener`, `os`, `process` | Scoped OS access.                                                                                                 |
+| `log`, `window-state`, `positioner`, `upload`, `persisted-scope`               | Logging, persistent window bounds, overlay placement, file upload, and persisted FS scopes.                       |
 
 ## Lifecycle and shutdown
 
-`src-tauri/src/lib.rs` wires:
+`src-tauri/src/startup/` and `src-tauri/src/shutdown.rs` coordinate desktop lifecycle:
 
-- **App ready** — initialise `SidecarState` (lazy, started on first `claude_send`), register hooks, schedule the readiness ping.
-- **Window close** — kill the sidecar (`kill_sidecar`) before exiting so we don't orphan a Node process.
-- **Single-instance second launch** — focus the existing window, forward `args` and `cwd`.
-
-If you add a long-running native task, register it in `lib.rs` and clean it up on `RunEvent::ExitRequested`.
+- **Startup** — initializes `SidecarState` (`crates/cognia-sidecar/src/supervisor.rs`, lazy-started on demand or via recovery), Companion server (`crates/cognia-companion`), terminal host bridge, tray, and webview watchdog (`src-tauri/src/webview_watchdog.rs`).
+- **Shutdown** — `src-tauri/src/shutdown.rs` terminates the Node sidecar, child agents, and background hosts cleanly on exit so no orphan processes survive.
 
 ## Permission model
 
-Cognia ships a **default-allow-list** stance (Tauri 2 capabilities). The capability files under `src-tauri/capabilities/` define which APIs are accessible from which window labels. The default policy:
+Cognia enforces narrow Tauri 2 capabilities under `src-tauri/capabilities/`:
 
-- Only the `main` window has Tauri API access.
-- Filesystem ops are scoped to specific roots (`$APPDATA`, `$DOWNLOADS`, …); raw paths are rejected.
-- Shell exec is gated through `lib/native/local-runtime.ts` + `src-tauri/src/shell.rs`, which whitelists trusted workspaces (`lib/db/trusted-workspaces.ts`).
+- Capabilities are scoped by window label; secondary overlays only receive the permissions they need.
+- Filesystem access is bounded by explicit scopes; raw arbitrary paths are rejected by Rust path guards.
+- Shell and tool execution run through `lib/native/local-runtime.ts`, `crates/cognia-exec-sandbox/`, and Host-side folder trust (`crates/cognia-hooks/src/trust.rs`) paired with the Dexie `workspaceApprovals` table (which replaced the removed `trustedWorkspaces` table in schema v265).
 
-Plugins request additional capabilities through the plugin manifest (see [Plugin system](../subsystems/plugin-system)).
+Plugins declare additional capabilities in their manifest (see [Plugin system](../subsystems/plugin-system)).
 
 ## Next
 
 <Cards>
-  <Card title="Sidecar & Claude SDK" href="./sidecar-and-claude-sdk" description="The Node sidecar protocol." />
-  <Card title="Plugin system" href="../subsystems/plugin-system" description="How third-party plugins request permissions." />
-  <Card title="Architecture" href="./architecture" description="The four-layer view." />
+  <Card title="Sidecar & Claude SDK" href="./sidecar-and-claude-sdk" description="The 12-layer Node 26 sidecar protocol." />
+  <Card title="Plugin system" href="../subsystems/plugin-system" description="How plugins request permissions and run safely." />
+  <Card title="Architecture" href="./architecture" description="The four-layer architecture and Rust crate map." />
 </Cards>

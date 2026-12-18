@@ -22,7 +22,7 @@ DevTools 安装对话框会从 [GitHub Releases](https://github.com/cognia-labs/
 
 ### 从源码构建
 
-需要 [Rust](https://rustup.rs/) 1.82 或更高版本：
+需要 [Rust](https://rustup.rs/) 1.96 或更高版本（工作区 `rust-toolchain.toml` 固定为 1.99）：
 
 ```bash
 cargo install --locked --git https://github.com/cognia-labs/cognia cognia-cli
@@ -39,7 +39,7 @@ cognia --help
 
 ### Node.js（≥ 26）
 
-仅轻量 `system-node` 桌面模式在运行时需要。默认内置模式会随应用提供经过校验的 Node 26.3.1。从 [nodejs.org](https://nodejs.org/) 或版本管理器安装后，请完整重启 Cognia，以便从 GUI 启动的应用刷新可执行文件搜索路径。
+仅轻量 `system-node` 桌面模式在运行时需要。默认内置模式会随应用提供经过校验的 Node 26.12.1。从 [nodejs.org](https://nodejs.org/) 或版本管理器安装后，请完整重启 Cognia，以便从 GUI 启动的应用刷新可执行文件搜索路径。
 
 import { Tab, Tabs } from "fumadocs-ui/components/tabs"
 

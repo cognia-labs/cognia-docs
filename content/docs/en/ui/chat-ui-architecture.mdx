@@ -212,7 +212,7 @@ All three are GPU-friendly (only `opacity` + `transform` / animated height, no `
 
 ### a2ui / subagent / agent_team_dispatch
 
-These three are cognia-next's own extended part types, defined in `lib/claude/parts-extensions.ts`:
+These three are cognia-next's own extended part types, projected and described in `lib/chat/parts/descriptors.ts`:
 
 - **A2UIPart** — "submission forms" or "action buttons" declared by the A2UI MCP server, rendered as interactive controls directly in the chat; on submission, writes back as a new message.
 - **SubagentPart** — subagent conversation snapshot: title, status, nested `parts[]`.
@@ -227,7 +227,7 @@ sequenceDiagram
   participant U as User
   participant C as Composer
   participant S as useChatStore
-  participant H as useClaudeChat<br/>(hook)
+  participant H as useAgentChat<br/>(hooks/chat/use-agent-chat.ts)
   participant T as transport.call<br/>(lib/tauri)
   participant R as Rust → Sidecar
   participant E as sidecar event stream
@@ -319,7 +319,7 @@ Candidate lists are ranked by a shared fuzzy matcher (`lib/chat/completion/fuzzy
 
 ### Ghost text (inline autocomplete)
 
-When enabled (`Settings → Conversation → Composer assistance`), the composer shows a dim single-line continuation of the current draft (`hooks/chat/use-composer-ghost-text.ts` → `lib/chat/completion/ghost-controller.ts`). `Tab` accepts, `Esc` dismisses. Suggestions are debounced, cached, PII-gated before the utility-LLM call, and suppressed while a trigger popover is open, while streaming, or when the caret isn't at the end of the input.
+When enabled (`Settings → Conversation → Composer assistance`), the composer shows a dim single-line continuation of the current draft (`hooks/chat/use-composer-ghost-text.ts` → `lib/chat/completion/inline/engine.ts`). `Tab` accepts, `Esc` dismisses. Suggestions are debounced, cached, PII-gated before the utility-LLM call, and suppressed while a trigger popover is open, while streaming, or when the caret isn't at the end of the input.
 
 ### Responsive composer (narrow side panels)
 
@@ -336,11 +336,12 @@ The attachment button supports:
 
 The same `+` trigger opens `ComposerAttachMenu`, a three-group popover: ATTACH (the entries above plus folder references, cloud docs, and record mentions), THIS TURN (plan mode, `/goal`, and the injected turn capabilities — **WebSearchToggle**, the skill picker, and the room-target picker — each rendered as a `CapabilityRow` menu row), and EXTEND (slash commands, external services). On mobile the same groups render as rows in `ComposerPlusMenu`'s bottom drawer.
 
-## Empty / Error / Welcome
+## Home, Welcome, Live Band, and Three Doors (ADR-0270)
 
-- **EmptyChatState** (`components/chat/empty-state.tsx`): shown when a session is newly created with no messages sent, providing "try these examples" cards; clicking calls `onUseSample(text)` to prefill the Composer.
-- **InlineError** (`components/chat/inline-error.tsx`): top red bar with error message + "retry" + "view details". Details link jumps to `?section=logs`.
-- **Welcome flow** (`components/chat/welcome/`): onboarding card deck for first-time users, introducing API key, characters, and skills.
+- **Cold start & Welcome** (`components/chat/empty-state.tsx`, `components/chat/welcome/`): a cold start lands on the new-conversation welcome. One minimal layout is the default (with an optional rich layout for Glance modules), with no legacy Continue list; the welcome composer keeps four controls in view and places secondary controls inside `More`, surfaces a clear notice when no model is connected, and applies picked character, project, and branch choices to the conversation started by the first message.
+- **Three doors for new conversations**: starting a new conversation offers three distinct doors (ordinary chat, group chat / Room, and Squad) rather than overloading one modal.
+- **Live Band & Conversation list** (`lib/chat/conversation-attention.ts`, `hooks/chat/use-conversation-attention.ts`, `lib/chat/conversation-list-model.ts`, `components/desktop/channel-list.tsx`, `components/mobile/shell/mobile-channel-list.tsx`): a live band lifts conversations that need user attention or are actively working above **Pinned**, supporting per-row snooze and **Mark handled** synced via `session_set_attention`. Conversations group by group chat everywhere by default, while the desktop icon rail (`components/shell/guild-rail.tsx`) stays present on every route with one Conversations entry.
+- **Inline error banner**: displays actionable error messages with retry and log inspection links (`?section=logs`).
 
 ## Approval Dialog
 
@@ -397,7 +398,7 @@ All copy goes through `useTranslations(...)`:
 
 | Goal                                   | File                                                                                      |
 | -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| New message part type                  | Define in `lib/claude/parts-extensions.ts` + `components/chat/message-parts/<x>-part.tsx` |
+| New message part type                  | Register in `lib/chat/parts/descriptors.ts` + `components/chat/message-parts/<x>-part.tsx` |
 | Add Composer toolbar button            | Horizontal toolbar area in `components/chat/composer.tsx`                                 |
 | Add BottomToolbar metadata             | `components/chat/composer/bottom-toolbar.tsx`                                             |
 | New slash command                      | Add registration in `lib/slash-commands/registry.ts`                                  |

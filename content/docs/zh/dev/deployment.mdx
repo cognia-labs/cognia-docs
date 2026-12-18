@@ -164,20 +164,26 @@ Tauri 跨编译需要可观的搭建（Docker 镜像、sysroot）。日常做法
 
 ### 资源
 
-`tauri.conf.json` → `bundle.resources` 列出要拷到包里的文件（节选 —— 实际约 17 项，还包括 `vscode-ext-host/`、`webclone/`、终端 shell-integration 脚本和 `hooks/builtin/`）：
+`tauri.conf.json` → `bundle.resources` 列出随安装包分发的暂存目录与共享数据（当前共 16 项），`bundle.externalBin` 同时打包 `cognia-server`、`cognia-external-agent-launcher` 与 `cognia-bootstrap`：
 
 ```jsonc title="src-tauri/tauri.conf.json"
 "resources": [
-  "../sidecar/claude-host.mjs",
-  "../sidecar/a2ui-mcp.mjs",
-  "../sidecar/package.json",
-  "../sidecar/node_modules/**/*",
-  "../sidecar/webclone/package.json",
-  // …完整列表见 tauri.conf.json
+  "resources/sidecar/**/*",
+  "resources/terminal/shell-integration.*",
+  "resources/plugin-node/**/*",
+  "resources/plugins/**/*",
+  "resources/browser-runtime/**/*",
+  "resources/agent-desktop/**/*",
+  "resources/managed-desktop/*",
+  "../hooks/builtin/*.mjs",
+  "../packages/agent-dsh/runtime/*",
+  "../lib/ai/code-mode/limits.json",
+  "../lib/ai/providers/models-dev-capabilities.json",
+  "../lib/settings/builtin-tools-data.json"
 ]
 ```
 
-两种模式都会打包 Sidecar 的整个 `node_modules/`，因为 sidecar 作为独立 Node 进程运行，需要这些依赖。内置模式不会回退到系统 Node，轻量模式也不会回退到包内 runtime；Agent、MCP helper、webclone、OAuth helper 与 JavaScript 插件会在同一进程内统一使用一个经过校验的 runtime。
+`beforeBuildCommand` 会先将 `sidecar/` 暂存到 `src-tauri/resources/sidecar/`（`pnpm sidecar:tauri:stage`），再把 `out/` 同步至 `src-tauri/resources/frontend-dist/`（`pnpm tauri:frontend:stage`）。两种模式都会打包 Sidecar 完整的 `node_modules/`，因为 sidecar 作为独立 Node 26 进程运行（内置模式固定打包 Node `26.12.1`）。内置模式不回退到系统 Node，轻量模式也不回退到包内 runtime；Agent、MCP helper、webclone、OAuth helper 与 JavaScript 插件统一使用经校验的运行时。
 
 <Callout type="warn" title="tauri-build 在编译期校验这些路径">
   `bundle.resources` 里每个普通文件路径在任何编译 Rust crate 的地方都必须存在 —— 包括 headless 的 `Dockerfile.cognia-server` 构建。新增资源但不同步扩 Dockerfile 的 COPY 集会弄坏容器镜像；`images.yml` 的 PR paths 已覆盖编译输入，让它在 CI 就失败而不是拖到打 tag。
@@ -261,22 +267,11 @@ Fork 的话：用 `pnpm tauri signer generate -w ~/.tauri/cognia-next.key` 生�
 
 ## 文档站点构建
 
-```bash
-pnpm docs:build
-```
-
-输出：`docs/out/` —— 文档站和主应用一样是**静态导出**（`docs/next.config.ts` → `output: "export"`）。没有需要运行的 Node 服务；`docs/package.json` 的 `next start` 对导出产物不适用。
-
-部署到：
-
-- **Cloudflare Pages**（已接线的路径）—— `deploy.yml` 的 `deploy-docs` job 执行 `wrangler pages deploy docs/out`。
-- **任意静态托管** —— 指向 `docs/out/`。
-
-文档构建独立于主应用 —— 没有共享输出目录。两者可同时部署而不冲突。
+公开文档站现已独立至 [cognia-labs/cognia-docs](https://github.com/cognia-labs/cognia-docs)，在独立仓库中通过 `pnpm build` 输出静态站点 `out/` 并部署到 Cloudflare Pages（配合压缩搜索 Worker 处理超限 Orama 索引）。在 `cognia-next` 内部仍可运行 `pnpm docs:build` 校验内部 `docs/` 工作区输出到 `docs/out/`。
 
 ### 搜索索引
 
-Fumadocs 用 Orama 在浏览器内做全文搜索。索引在构建期由 MDX 内容生成、随静态资产发布 —— 没有路由处理器，也无需外部服务。
+Fumadocs 使用 Orama 在浏览器内做全文搜索。当静态搜索索引超过 Cloudflare Pages 单文件 25 MiB 上限时，`scripts/build/prepare-docs-pages.mjs` 会对 `api/search` 执行 gzip 压缩（必要时分片）并配套输出 `_worker.js` 与 `_routes.json`，无需运行时 Next.js 服务即可完成双语全文检索。
 
 ## 自托管云服务（ADR-0059）
 
@@ -321,18 +316,18 @@ Web Origin 必须按完整 HTTPS Origin（`scheme://host[:port]`）精确授权�
 
 ## CI/CD
 
-`.github/workflows/` 的真实清单：
+`cognia-next` 中 `.github/workflows/` 的真实清单（signaling / share 等云服务 CI 位于 [cognia-labs/cognia-services](https://github.com/cognia-labs/cognia-services)）：
 
-| Workflow               | 触发                                     | 内容                                                                             |
-| ---------------------- | ---------------------------------------- | -------------------------------------------------------------------------------- |
-| `ci.yml`               | `master`/`develop` 的 push/PR            | 编排 `quality.yml` + `test.yml`（lint、typecheck、Jest 分片、覆盖率门禁、E2E）   |
-| `build-tauri.yml`      | `workflow_call` / 手动                   | 桌面构建矩阵；updater 签名走 `TAURI_SIGNING_*` secrets                           |
-| `release.yml`          | `v*` tag                                 | 继承 secrets 调用 `build-tauri.yml` → draft release + 签名 `latest.json`         |
-| `images.yml`           | `v*` tag / 手动 / 容器输入相关 PR        | 构建并发布上面列出的 GHCR 镜像；PR 上对 `cognia-server` 跑 `cargo check` 编译门禁      |
-| `deploy.yml`           | **仅手动 dispatch** / `workflow_call`    | GitHub Environments + `DEPLOY_ENABLED` 双门禁：Workers（wrangler）、Fly、docs Pages |
-| `compose-e2e.yml`      | `deploy/compose/**`、services、smoke 的 PR | 在 CI 里拉起 compose 套件并跑分层冒烟                                            |
-| `signaling-server.yml` | `master`/`dev` push + 服务相关 PR        | 服务 CI：clippy + 测试 + 覆盖率 + worker-build 校验                              |
-| `share-server.yml`     | `master`/`dev` push + 服务相关 PR        | 服务 CI：clippy + 测试 + core↔Worker 常量一致性                                  |
+| Workflow                       | 触发                                     | 内容                                                                                    |
+| ------------------------------ | ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| `ci.yml`                       | `master`/`dev` 的 push/PR                | 编排 `quality.yml` + `test.yml`（`check-all.mjs` 133 项门禁、Jest 分片、Rust、E2E）     |
+| `build-tauri.yml`              | `workflow_call` / 手动                   | 桌面构建矩阵；updater 签名走 `TAURI_SIGNING_*` secrets                                  |
+| `release.yml`                  | `v*` tag                                 | 继承 secrets 调用 `build-tauri.yml` → draft release + 签名 `latest.json`                |
+| `images.yml`                   | `v*` tag / 手动 / 容器输入相关 PR        | 构建并发布 GHCR 镜像；PR 上对 `cognia-server` 跑 `cargo check` 编译门禁                 |
+| `deploy.yml`                   | **仅手动 dispatch** / `workflow_call`    | GitHub Environments + `DEPLOY_ENABLED` 双门禁                                           |
+| `compose-e2e.yml`              | `deploy/compose/**`、services、smoke 的 PR | 在 CI 里拉起 compose 套件并跑分层冒烟                                                   |
+| `dual-host.yml`、`bot-e2e.yml` | 定时 / PR / 手动                         | 双宿主配对同步 E2E 与连接器 Bot E2E 套件                                                |
+| `nightly.yml`、`storybook.yml` | 夜间 / PR / 手动                         | 夜间扩展回归、Storybook 质量检查、模型目录同步（`sync-model-catalog.yml`）              |
 
 普通 push 不会部署任何东西 —— `deploy.yml` 是刻意 opt-in 的（fork 无 secrets 也保持绿色）。
 

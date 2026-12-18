@@ -8,16 +8,17 @@ description: Daily-loop scripts, code conventions, testing standards, commit hyg
 <Status variant="stable" />
 
 <TLDR>
-  Use **pnpm** from the repo root. <Kbd>pnpm dev</Kbd> for web,
-  <Kbd>pnpm tauri dev</Kbd> for desktop. Tests live next to source with a ≥90% coverage gate.
-  Pre-commit hooks (Husky + lint-staged + commitlint) keep the tree clean.
+  Use **pnpm 11** from the repo root (Node ≥ 26, Rust 1.99). <Kbd>pnpm dev</Kbd> for web,
+  <Kbd>pnpm tauri:dev</Kbd> for desktop. Every source file ships with a co-located test (`pnpm audit:colocated-tests`),
+  architecture gates enforce module/crate/sidecar boundaries (`pnpm check:all`), and Husky runs
+  lint-staged + i18n checks + commitlint.
 </TLDR>
 
 <StatGrid>
-  <Stat label="Coverage gate" value="90%" hint="lines · branches · functions" />
-  <Stat label="shadcn/ui components" value="60" hint="all pre-installed" />
-  <Stat label="Path aliases" value="6" hint="@/components, @/lib, @/ui, …" />
-  <Stat label="Locales" value="2" hint="en + zh-CN" />
+  <Stat label="Deterministic gates" value="133" hint="scripts/gates/check-all.mjs" />
+  <Stat label="shadcn/ui files" value="86" hint="vendored in components/ui/" />
+  <Stat label="Rust workspace" value="71" hint="6 layers · ADR-0196" />
+  <Stat label="Locales" value="2" hint="en + zh-CN (split sources)" />
 </StatGrid>
 
 This page describes daily scripts, conventions, hooks, and tests for work in the Cognia codebase.
@@ -35,22 +36,28 @@ pnpm format           # Prettier write
 pnpm format:check     # Prettier check (no write)
 pnpm typecheck        # TypeScript --noEmit (strict mode)
 
-# Testing
-pnpm test             # Jest
-pnpm test:watch       # Jest watch mode
-pnpm test:coverage    # Jest with coverage report (≥90% gate)
-pnpm sidecar:test     # Node test runner for sidecar/builtin-tools/
+# Testing & gates
+pnpm test -- path/to/file.test.ts  # Narrow Jest run
+pnpm test:changed                  # Suites affected by your diff vs origin/dev
+pnpm test:coverage                 # Opt-in coverage report (PR full-mode CI checks changed files at 90%)
+pnpm sidecar:test                  # Node test runner for sidecar/
+pnpm sidecar:typecheck             # Type-check unbuilt TS under sidecar/src/
+pnpm audit:colocated-tests         # Enforce co-located unit tests
+pnpm audit:modules                 # ADR-0250 module ownership & boundaries
+pnpm audit:rust-architecture       # ADR-0196 Rust 6-layer crate boundaries
+pnpm audit:sidecar-architecture    # ADR-0197 sidecar 12-layer boundaries
+pnpm audit:public-entry            # app/(public) and root layout stay runtime-free
+pnpm i18n:build && pnpm i18n:build:check && pnpm lint:i18n
 
 # Desktop (Tauri)
-pnpm tauri dev        # Hot-reload desktop dev mode
-pnpm tauri build      # Production installer for current platform
+pnpm tauri:dev        # Hot-reload desktop dev mode (builds native helpers first)
+pnpm tauri:dev:nowatch # Frontend hot reload without auto-restarting Rust on edits
+pnpm tauri:build:bundled # Production installer with bundled Node 26.12.1
 pnpm tauri info       # Toolchain diagnosis
-pnpm tauri icon       # Generate desktop icons from a source PNG
 
-# Docs site (port 3001)
-pnpm docs:dev         # Fumadocs dev (also generates docs/.source/)
-pnpm docs:build       # Build docs for production
-pnpm docs:start       # Docs production server
+# Docs site (port 3001 — public site lives in cognia-docs)
+pnpm docs:dev         # Fumadocs dev (generates docs/.source/)
+pnpm docs:build       # Build docs static export (docs/out/)
 
 # Monaco editor (auto-runs via predev / prebuild)
 pnpm monaco:copy      # Copy Monaco assets into public/
@@ -58,9 +65,9 @@ pnpm monaco:copy      # Copy Monaco assets into public/
 
 ### What runs implicitly
 
-- `predev` and `prebuild` invoke `node scripts/copy-monaco-assets.mjs` so Monaco is ready before Next.js starts.
+- `predev` and `prebuild` run `scripts/build/*` to generate module registries (`gen-module-registry.mjs`), stage Monaco and OCR assets, build the workflow embed, artifact runtime, built-in skills, and support docs corpus.
 - `prepare` (run after `pnpm install`) installs Husky git hooks.
-- `tauri build`'s `beforeBuildCommand` runs `pnpm build` so you don't have to run them in sequence.
+- `tauri:build:bundled`'s `beforeBuildCommand` prepares native helpers, runs `pnpm build`, stages the sidecar, and stages `out/` into `src-tauri/resources/frontend-dist`.
 
 ### The desktop dev loop
 
@@ -76,24 +83,16 @@ pnpm monaco:copy      # Copy Monaco assets into public/
 <Files>
   <Folder name="cognia-next" defaultOpen>
     <Folder name="app">
-      <File name="layout.tsx" />
-      <File name="page.tsx" />
+      <File name="layout.tsx">— lean root layout (no runtime imports)</File>
       <File name="globals.css" />
-      <Folder name="twin">
-        <File name="page.tsx" />
-      </Folder>
-      <Folder name="scheduler">
-        <File name="page.tsx" />
-      </Folder>
-      <Folder name="agent-teams" />
-      <Folder name="canvas" />
-      <Folder name="skills" />
-      <Folder name="a2ui" />
-      <Folder name="logs" />
+      <Folder name="(app)">— AppFrame (AppRuntime + PlatformShell) + app routes</Folder>
+      <Folder name="(public)">— PublicFrame (share viewer, /status, OAuth callbacks)</Folder>
     </Folder>
     <Folder name="components">
-      <Folder name="ui">— vendored shadcn (no tests)</Folder>
-      <Folder name="ai-elements">— vendored (no tests)</Folder>
+      <Folder name="ui">— vendored shadcn (86 files, no new tests)</Folder>
+      <Folder name="ai-elements">— vendored AI Elements (no new tests)</Folder>
+      <Folder name="runtime">— AppRuntime & platform initializers</Folder>
+      <Folder name="shell">— PlatformShell (desktop/web + mobile)</Folder>
       <Folder name="chat" />
       <Folder name="twin" />
       <Folder name="settings" />
@@ -102,45 +101,52 @@ pnpm monaco:copy      # Copy Monaco assets into public/
       <Folder name="providers" />
     </Folder>
     <Folder name="lib">
-      <File name="tauri.ts">— single invoke() point</File>
-      <File name="utils.ts" />
-      <Folder name="claude">— Agent SDK glue</Folder>
+      <File name="tauri.ts">— transport facade (transport.call)</File>
+      <Folder name="utils">— cn() and shared helpers</Folder>
+      <Folder name="modules">— ADR-0250 module kernel & ports</Folder>
+      <Folder name="claude">— resolveSendOptions & bridge glue</Folder>
       <Folder name="twin">— ingest / distill / runtime</Folder>
-      <Folder name="vector">— sqlite-vec + 5 cloud backends</Folder>
+      <Folder name="vector">— sqlite-vec + cloud backends</Folder>
       <Folder name="data">— backup schema v3</Folder>
       <Folder name="scheduler" />
       <Folder name="plugin" />
-      <Folder name="db">— Dexie schema (v149)</Folder>
+      <Folder name="db">— Dexie collapsed schema (v278)</Folder>
       <Folder name="ai" />
       <Folder name="i18n" />
       <Folder name="themes" />
     </Folder>
     <Folder name="hooks">— shared React hooks</Folder>
+    <Folder name="stores">— Zustand stores</Folder>
+    <Folder name="packages">— 57 workspace packages (@cognia/*)</Folder>
     <Folder name="i18n">
       <Folder name="messages">
-        <File name="en.json" />
-        <File name="zh-CN.json" />
+        <Folder name="en">— split English sources</Folder>
+        <Folder name="zh-CN">— split Simplified Chinese sources</Folder>
+        <File name="en.json">— generated (never hand-edit)</File>
+        <File name="zh-CN.json">— generated (never hand-edit)</File>
       </Folder>
     </Folder>
     <Folder name="types" />
     <Folder name="sidecar">
-      <File name="claude-host.mjs" />
-      <File name="a2ui-mcp.mjs" />
-      <Folder name="builtin-tools" />
+      <File name="agent-host.mjs">— canonical launcher</File>
+      <File name="claude-host.mjs">— alias launcher</File>
+      <File name="a2ui-mcp.mjs">— standalone A2UI MCP</File>
+      <Folder name="src">— 12-layer unbuilt TS (ADR-0197)</Folder>
     </Folder>
+    <Folder name="crates">— 70 workspace crates across 6 layers (ADR-0196)</Folder>
     <Folder name="src-tauri">
       <Folder name="src">
-        <File name="lib.rs" />
+        <File name="lib.rs">— desktop shell assembly</File>
         <File name="commands.rs" />
-        <Folder name="claude" />
-        <Folder name="scheduler" />
-        <Folder name="vector" />
-        <Folder name="tts" />
+        <Folder name="startup" />
+        <File name="shutdown.rs" />
       </Folder>
       <File name="tauri.conf.json" />
       <File name="Cargo.toml" />
     </Folder>
-    <Folder name="docs">— Fumadocs site (this site)</Folder>
+    <Folder name="cli">— cognia-agent standalone CLI</Folder>
+    <Folder name="mobile">— Capacitor 8 iOS/Android shell</Folder>
+    <Folder name="docs">— ADRs, plans, development guides, evidence ledgers</Folder>
     <File name="package.json" />
     <File name="pnpm-workspace.yaml" />
     <File name="next.config.ts" />
@@ -152,16 +158,13 @@ pnpm monaco:copy      # Copy Monaco assets into public/
 
 ## Path aliases
 
-| Alias          | Maps to          | Common use                               |
-| -------------- | ---------------- | ---------------------------------------- |
-| `@/*`          | repo root        | catch-all (e.g., `@/types/index`, `@/scripts`) |
-| `@/components` | `components/`    | UI                                       |
-| `@/lib`        | `lib/`           | logic                                    |
-| `@/ui`         | `components/ui/` | shadcn primitives                        |
-| `@/hooks`      | `hooks/`         | shared hooks                             |
-| `@/utils`      | `lib/utils.ts`   | the `cn()` helper                        |
+| Alias          | Maps to          | Common use                                    |
+| -------------- | ---------------- | --------------------------------------------- |
+| `@/*`          | repo root        | catch-all (`@/components/...`, `@/lib/...`)   |
+| `@cognia/*`    | `packages/*/src` | shared workspace packages                     |
+| `@/lib/utils`  | `lib/utils/`     | the `cn()` helper (referenced in `components.json`) |
 
-Configured in `tsconfig.json` and `components.json`. Add a new alias in **both** files when introducing one.
+Configured in `tsconfig.json` and `components.json`. Source-only packages outside the pnpm workspace (`packages/a2ui-core/`, `packages/feishu-protocol/`) are imported by file path through their `@cognia/*` alias.
 
 In docs (`docs/`):
 
@@ -183,7 +186,7 @@ In docs (`docs/`):
 
 - Function components only.
 - Hooks at the top, never conditional.
-- Co-locate types with components: `components/foo/foo.tsx` defines `FooProps` next to `Foo`.
+- Co-locate types with components (for example, `FooProps` alongside its component file).
 - For RSC vs client: prefer server components for routes; opt into `"use client"` only when needed (state, effects, browser APIs, Tauri).
 
 ### Naming
@@ -268,19 +271,13 @@ flowchart LR
 
 ### Coverage gate
 
-Every source file must reach **≥90% coverage** (lines, branches, functions). Run:
-
-```bash
-pnpm test:coverage
-```
-
-The Jest config (`jest.config.ts`) enforces the threshold per file with `coverageThreshold`. CI rejects PRs below the bar.
+Coverage collection is **opt-in locally** (`pnpm test:coverage`). Full-mode PR CI checks changed files at **≥90%** per metric (lines, branches, functions), and `scripts/test/coverage-thresholds.json` maintains per-path Jest thresholds.
 
 ### Where tests live
 
-- **TypeScript / TSX** — co-located as `xxx.test.ts(x)` next to the source. `lib/avatar.ts` ↔ `lib/avatar.test.ts`. **No** `__tests__/` or `tests/` folders.
-- **Rust** — inline `#[cfg(test)] mod tests {}` at the bottom of the same `.rs` file. Integration tests are still allowed under `src-tauri/tests/`.
-- **Sidecar** — `sidecar/builtin-tools/__tests__/*.test.mjs`, run with `pnpm sidecar:test` (Node test runner).
+- **TypeScript / TSX** — co-located as `<name>.test.ts(x)` next to the source (enforced by `pnpm audit:colocated-tests`). **No** `__tests__/` or `tests/` unit-test folders.
+- **Rust** — inline `#[cfg(test)] mod tests {}` in the `.rs` file (run `cargo test -p <crate>`). Integration tests may live under `src-tauri/tests/`.
+- **Sidecar** — co-located `*.test.ts` / `*.test.mjs` run via `pnpm sidecar:test` (Node test runner).
 
 ### Excluded from coverage
 
@@ -340,16 +337,16 @@ mod tests {
 
 ## shadcn/ui usage
 
-All 57 components are pre-installed under `components/ui/`. Import them directly:
+86 vendored component files are installed under `components/ui/`. Import them directly:
 
 ```tsx
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog"
 ```
 
-**Do not** run `pnpm dlx shadcn@latest add <name>` for components already in the list (it overwrites local edits).
+**Do not** run `pnpm dlx shadcn@latest add <name>` for components already in `components/ui/` (it overwrites local edits).
 
-`TooltipProvider` is already mounted in `app/layout.tsx` — no extra wrapping needed.
+`TooltipProvider` is already mounted in `components/runtime/app-runtime.tsx` — do not add another.
 
 When you need a brand-new component (not in shadcn's catalog), build it under `components/<feature>/` rather than adding it to `components/ui/`.
 

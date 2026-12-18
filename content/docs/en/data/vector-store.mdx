@@ -68,17 +68,21 @@ ADR-0004 picked sqlite-vec because:
 - **Bundled in Tauri** — `sqlite-vec = "0.1"` is loaded as a SQLite **auto-extension** before any connection opens. The crate has no rusqlite dependency, so the only constraint is that the host SQLite supports loadable extensions (Tauri's bundled SQLite via `rusqlite` with `bundled` feature does).
 - **Fast enough** — for the scale of one user's twin (typically < 100k chunks), sqlite-vec's brute-force scan with SIMD is fine and avoids the complexity of HNSW maintenance.
 
-## Native backend internals
+## Native and Rust-backed internals (`crates/cognia-vector/`)
 
-```
-src-tauri/src/vector/
-  mod.rs          # Public API: register_extension, open_store, etc.
-  db.rs           # Connection pool, migration runner
-  schema.rs       # Table definitions (vectors + metadata)
-  filters.rs      # WHERE clause builder for metadata filters
-  types.rs        # Insert / Query / Result structs
-  commands.rs     # #[tauri::command] wrappers
-  error.rs        # Vector-specific error type
+```text
+crates/cognia-vector/src/
+  lib.rs              # Crate entry & public exports
+  db.rs               # Connection pool, sqlite-vec auto-extension load, migrations
+  schema.rs           # Table definitions (vectors + metadata)
+  filters.rs          # WHERE clause builder for metadata filters
+  types.rs            # Insert / Query / Result structs
+  backend.rs          # Unified backend trait
+  backends/           # Rust cloud backends: chroma, milvus, pinecone, qdrant, weaviate
+  registry.rs         # Backend registry & credential lookup
+  credential_store.rs # Credential persistence via cognia-secrets
+  commands.rs         # #[tauri::command] wrappers (behind tauri-host feature)
+  error.rs            # Vector-specific error type
 ```
 
 ### Schema
@@ -127,21 +131,12 @@ flowchart TB
   Caller --> Store[packages/vector/src/store.ts<br/>VectorStore interface]
   Store --> Settings{settings.vector.backend}
 
-  Settings -->|sqlite-vec| Native[lib/tauri.ts wrapper]
-  Settings -->|Pinecone| Pine[lib/vector/pinecone-client.ts]
-  Settings -->|Qdrant| Qd[lib/vector/qdrant-client.ts]
-  Settings -->|Weaviate| We[lib/vector/weaviate-client.ts]
-  Settings -->|Chroma| Ch[lib/vector/chroma-client.ts]
-  Settings -->|Milvus| Mi[lib/vector/milvus-client.ts]
+  Settings -->|sqlite-vec| Native[packages/vector/src/invoke.ts]
+  Settings -->|Pinecone · Qdrant · Weaviate · Chroma · Milvus| Cloud[packages/vector/src/store.ts<br/>or crates/cognia-vector/src/backends/]
 
-  Native -->|invoke 'vector_query' / 'vector_upsert'| Rust[src-tauri/src/vector/<br/>commands.rs]
+  Native -->|transport.call vector_query / vector_upsert| Rust[crates/cognia-vector/src/<br/>commands.rs]
   Rust --> SQL[(vectors.sqlite<br/>+ vec0 virtual table)]
-
-  Pine --> Cloud1[(Pinecone)]
-  Qd --> Cloud2[(Qdrant)]
-  We --> Cloud3[(Weaviate)]
-  Ch --> Cloud4[(Chroma)]
-  Mi --> Cloud5[(Milvus)]
+  Cloud --> CloudDB[(Pinecone / Qdrant / Weaviate / Chroma / Milvus)]
 
   classDef caller fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
   classDef abstr fill:#064e3b,stroke:#10b981,color:#a7f3d0
@@ -151,26 +146,29 @@ flowchart TB
   class Caller caller
   class Store abstr
   class Settings gate
-  class Native,Pine,Qd,We,Ch,Mi,Rust impl
-  class SQL,Cloud1,Cloud2,Cloud3,Cloud4,Cloud5 store
+  class Native,Cloud,Rust impl
+  class SQL,CloudDB store
 ```
 
-## Frontend abstraction (`lib/vector/`)
+## Frontend abstraction (`packages/vector/` & `lib/vector/`)
 
-```
+```text
+packages/vector/src/
+  index.ts             # Public @cognia/vector exports
+  store.ts             # IVectorStore interface & backend dispatch
+  embedding.ts         # Embedding client helpers
+  readiness.ts         # Backend readiness verification
+  backend-readiness.ts # Structured readiness checks
+  dimension-guard.ts   # Dimension mismatch protection
+  invoke.ts            # Host command transport bridge
+  runtime-adapters.ts  # Runtime adapter wiring
+
 lib/vector/
-  index.ts            # Public API (createStore, fromSettings)
-  store.ts            # Implementation switch
-  embedding.ts        # Embedding client (also used by twin ingest)
-  readiness.ts        # Health check (used by SettingsSyncProvider)
-  pinecone-client.ts  # Cloud client implementations
-  qdrant-client.ts
-  weaviate-client.ts
-  chroma-client.ts
-  milvus-client.ts
+  module.ts            # ADR-0250 host module manifest
+  runtime-adapters.ts  # App-side runtime adapter registration
 ```
 
-`store.ts` exposes a single `VectorStore` interface:
+`packages/vector/src/store.ts` exposes the unified `IVectorStore` interface:
 
 ```ts
 interface VectorStore {
@@ -182,7 +180,7 @@ interface VectorStore {
 }
 ```
 
-Each backend has its own implementation; `fromSettings(settings)` reads the user's vector settings from Dexie and returns the right one. The native backend goes through `lib/tauri.ts` (commands defined in `src-tauri/src/vector/commands.rs`); cloud backends call their respective SDKs directly.
+Each backend has its own implementation; desktop native operations route through `packages/vector/src/invoke.ts` into `crates/cognia-vector/src/commands.rs`, and desktop cloud credentials register with `crates/cognia-vector/src/backends/`.
 
 ## Settings
 
@@ -267,18 +265,17 @@ The twin member calls `rebuildTwinIndex` (`lib/twin/lifecycle.ts`): it cancels t
 
 ## Where to start contributing
 
-| Goal                      | Files                                                                      |
-| ------------------------- | -------------------------------------------------------------------------- |
-| Add a new cloud backend   | `lib/vector/<provider>-client.ts`, register in `store.ts`, add settings UI |
-| Tweak sqlite-vec schema   | `src-tauri/src/vector/schema.rs` (bump migration version)                  |
-| Add a new metadata filter | `src-tauri/src/vector/filters.rs` and `packages/vector/src/store.ts` types          |
-| Improve readiness checks  | `lib/vector/readiness.ts`                                                  |
+| Goal                      | Files                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| Add a new cloud backend   | `crates/cognia-vector/src/backends/`, `packages/vector/src/store.ts`, retrieval settings UI |
+| Tweak sqlite-vec schema   | `crates/cognia-vector/src/schema.rs` (bump migration version)                             |
+| Add a new metadata filter | `crates/cognia-vector/src/filters.rs` and `packages/vector/src/store.ts` types            |
+| Improve readiness checks  | `packages/vector/src/readiness.ts` and `packages/vector/src/backend-readiness.ts`         |
 
 ## Tests
 
-- Unit tests per cloud client mock the SDK (`*-client.test.ts`).
-- `lib/vector/store.test.ts` covers the dispatch logic.
-- Native backend has a Rust integration test in `src-tauri/tests/` that creates a temp DB, upserts vectors, and queries.
+- Co-located TypeScript tests live in `packages/vector/src/*.test.ts` (including `packages/vector/src/store.test.ts` and `packages/vector/src/readiness.test.ts`).
+- Rust unit and integration tests live in `crates/cognia-vector/src/` (`cargo test -p cognia-vector`).
 
 ## Next
 

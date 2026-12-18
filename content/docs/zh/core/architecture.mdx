@@ -1,41 +1,41 @@
 ---
 title: 架构
-description: Cognia 的分层视图 —— 前端、IPC 桥、Rust 后端、Node sidecar，以及它们之间如何通信。
+description: Cognia 的分层视图 —— 前端模块微内核、IPC/Companion 传输层、6 层 Rust 工作区与 12 层 Node sidecar，以及它们之间如何通信。
 ---
 
 # 架构
 
-Cognia 由四个相互协作的层组成。参与代码库开发时，应先确定改动所属的架构层。
+Cognia 由四个相互协作的架构层组成，每一道边界都有自动化门禁守护（`pnpm audit:modules`、`pnpm audit:rust-architecture`、`pnpm audit:sidecar-architecture`、`pnpm audit:public-entry`）。
 
 ```mermaid
 flowchart TB
-  subgraph Browser["🌐 浏览器层 · Next.js 16 / React 19（Tauri webview 内）"]
+  subgraph Browser["🌐 浏览器 / 外壳层 · Next.js 16 / React 19（静态导出 out/）"]
     direction TB
-    Routes["app/、components/、hooks/、lib/{ai,chat,claude,data,twin,...}"]
-    Providers["Provider 链（app/layout.tsx）：<br/>Theme → LocaleGate → SettingsSync → Tauri → Tooltip → Logger →<br/>ExternalAgent → Scheduler → BackupScheduler → CanvasBridge → A2UI → DataAdapter"]
-    Routes -.- Providers
+    Routes["app/(app)/ · AppFrame → AppRuntime + PlatformShell<br/>app/(public)/ · PublicFrame（禁止静态引入应用运行时）"]
+    Modules["模块微内核（ADR-0250）：39 个 lib/*/module.ts + 14 个 components/*/module.ui.ts<br/>foundation → kernel → module → shell"]
+    Routes -.- Modules
   end
 
   subgraph Storage["🗄️ 浏览器侧存储"]
-    Dexie["Dexie schema v54（lib/db/）<br/>sessions · messages · characters · skills · teams<br/>twin* · plugins · a2ui* · canvas* · workflows · ocr · …"]
+    Dexie["Dexie 折叠式 schema v278（lib/db/schema.ts）<br/>lib/data-governance/table-catalog.ts 登记 399 张核心治理表"]
   end
 
-  subgraph Rust["🦀 Rust 层 · src-tauri/src/ — cognia-next crate"]
+  subgraph Rust["🦀 Rust 宿主工作区（ADR-0196）· 71 个成员 · 6 层架构"]
     direction TB
-    RustMods["claude · scheduler · vector（sqlite-vec）· automation · ocr · workflow<br/>connectors · companion_api（axum）· mcp_server · perf · terminal · subscription<br/>tts · hooks · agents · external_agent · a2ui_bridge · plugin_api（wasmtime）<br/>canvas · skills · files · shell · settings · api_key · crash · logging · tray · menu"]
+    RustLayers["foundation (14) → platform (19) → domain (25) → companion (2) → service (9) → app (2)<br/>src-tauri/（cognia-next 桌面壳）· crates/cognia-server（无头宿主）"]
   end
 
-  subgraph Sidecar["📦 Node sidecar · sidecar/（Tauri 资源，Node ≥ 20）"]
+  subgraph Sidecar["📦 Node 26 sidecar（ADR-0197）· sidecar/src/（12 层无构建 TS）"]
     direction TB
-    Host["claude-host.mjs —— 包装 @anthropic-ai/claude-agent-sdk"]
-    A2UI["a2ui-mcp.mjs —— 本地 MCP 服务器，承载 A2UI 工具面"]
-    Tools["builtin-tools/ —— 一方工具实现"]
+    Host["agent-host.mjs / claude-host.mjs → sidecar/src/entry/agent-host.ts"]
+    Rails["内置双轨：runtimes/claude-agent-sdk (0.3.336) · runtimes/ai-sdk (7.0.163)"]
+    Tools["tools/（内置 + 插件 + A2UI MCP）· hooks/ · mcp/ · vscode-ext-host/ · webclone/"]
   end
 
-  Browser -- "invoke() · lib/tauri.ts" --> Rust
+  Browser -- "lib/tauri.ts（Tauri IPC）或 Companion HTTP/WS/WebRTC" --> Rust
   Browser <-- "live queries / writes" --> Storage
-  Rust -- "stdio · JSON-lines" --> Sidecar
-  Sidecar -- "deltas / tool_use" --> Rust
+  Rust -- "stdio · JSON-lines（crates/cognia-sidecar）" --> Sidecar
+  Sidecar -- "events / permission_request / tool_use" --> Rust
 
   classDef layer fill:#1e293b,stroke:#475569,color:#e2e8f0
   classDef storage fill:#0f172a,stroke:#475569,color:#e2e8f0
@@ -43,121 +43,93 @@ flowchart TB
   class Storage storage
 ```
 
-## 第 1 层 —— 浏览器 / React
+## 第 1 层 —— 前端与模块微内核（ADR-0250）
 
-`app/`、`components/`、`hooks/` 以及 `lib/` 的大部分都在 webview 内运行，包括：
+`app/`、`components/`、`hooks/`、`lib/`、`stores/` 与 `types/` 编译为同一份 Next.js 16 静态导出（`out/`，`output: "export"`）。运行时不存在 `app/api/`。
 
-- **路由**（`app/`）—— 聊天工作台、孪生工作台、调度器、agent-teams、A2UI、画板、技能、日志。
-- **状态** —— Zustand store 用于短暂 UI 状态；Dexie（IndexedDB）持久化数据；`lib/settings/` 存放用户偏好。
-- **AI 编排** —— `lib/ai/`、`lib/claude/build-options.ts`、`lib/twin/runtime/apply-twin-context.ts`。
-- **领域逻辑** —— `lib/character/`（经 `lib/claude/types.ts`）、`lib/skills/`、`lib/data/`（备份）……
+### 路由分组与外壳解耦
 
-浏览器层**不直接访问** OS 资源 —— 所有原生操作必须经由第 2 层。
+- **`app/layout.tsx`** 保持精简：HTML 骨架、本地托管 Geist 字体、内联启动恢复与主题脚本（`lib/appearance/boot-script.ts`、`lib/boot/startup-recovery.ts`）以及 `WebVitalsReporter`。根布局绝不导入应用运行时。
+- **`app/(public)/`**（`/share/view`、`/status`、OAuth 回调）渲染在 `PublicFrame` 中，受 `pnpm audit:public-entry` 静态约束，严禁触达应用运行时。
+- **`app/(app)/`** 通过 `AppFrame`（`app/(app)/app-frame.tsx`）把 `AppRuntime`（`components/runtime/app-runtime.tsx`）与 `PlatformShell`（`components/shell/platform-shell.tsx`，Capacitor 下有 `.mobile.tsx` 变体）组合起来。`AppRuntime` 持有 Provider 与初始化器树（`ThemeProvider`、`LocaleGate`、`SettingsSyncProvider`、`TauriProvider`、`TooltipProvider`、`LoggerProvider`、`AccountGate`、`ModuleRuntimeHost`、`PluginRuntimeInitializer`、`AccountSyncHost` 等），自身绝不反向导入 Shell。
 
-### `app/layout.tsx` 的 Provider 顺序
+### 功能模块与单向依赖门禁
 
-`app/layout.tsx` 中 Provider 的顺序是有讲究的：
+`app/`、`components/`、`hooks/`、`lib/`、`stores/`、`types/` 下的每个非测试文件都有唯一归属，分为 **foundation**、**kernel**、**module** 或 **shell**（`scripts/gates/check-modules.mjs`）：
 
-1. `ThemeProvider`（next-themes）—— 类策略暗色模式驱动。
-2. `LocaleGate` —— 等待 `next-intl` 翻译加载完毕。
-3. `SettingsSyncProvider` —— 读写 Dexie `settings` 表。
-4. `TauriProvider` —— 提供 `isTauri()` 上下文、OS 信息、深链事件。
-5. `TooltipProvider` —— Radix；全局只挂一次。
-6. `LoggerProvider` —— 浏览器 logger 接入 Rust 日志桥。
-7. `ExternalAgentInitializer`、`SchedulerInitializer` —— 首屏即启动子系统。
-8. `BackupSchedulerProvider` —— 定时加密自动备份（仅桌面）。
-9. `CanvasBridgeProvider`、`A2UIDispatchProvider` —— 把 Claude 响应路由到对应表面。
-10. `DataAdapterProvider` —— 把 Dexie 适配器注入 data-hooks。
+- **清单**：39 个宿主清单（`lib/<id>/module.ts`，`defineHostModule`）与 14 个 UI 清单（`components/<id>/module.ui.ts`，`defineUiModule`）。
+- **方向（G2）**：foundation 不依赖上层；kernel 不依赖 module 或 shell；module 不依赖 shell。
+- **公共 API（G3）**：跨模块导入只能访问 `types/**` 或目标模块 `api` 白名单声明的文件。
+- **自动生成注册表**：设置分区、搜索源、斜杠命令、导航入口、插槽、副作用、运行时、端口、设置键、提示词、Agent 工具、系统提示上下文、能力授权、内置技能、工作流节点、定时任务执行器、同步处理器、宿主写命令与插件 API 均在模块清单中声明，由 `scripts/build/gen-module-registry.mjs` 生成到 `lib/modules/generated/` 与 `components/modules/generated/ui.ts`（已 gitignore）。
 
-新 Provider 依赖 locale → 放进 `LocaleGate`；依赖 Tauri → 放进 `TauriProvider`。这条链是有意分层的，不要折叠。
+共享工作区包位于 `packages/*`（`@cognia/*` 路径别名，共 57 个目录，包括 `agent-*`、`plugin-sdk`、`provider-*`、`rag`、`redact`、`memory`、`document`、`logging`、`agent-trace`、`ocr`、`vector`、`tts`、`companion-client`）。
 
-## 第 2 层 —— IPC 桥（`lib/tauri.ts`）
+## 第 2 层 —— 传输与 IPC 桥（`lib/tauri.ts`、`lib/tauri/`）
 
-`lib/tauri.ts` 是**唯一**调用 Tauri `invoke()` 的位置。每个 Rust 命令都有一个类型化封装。业务代码从 `@/lib/tauri` 导入命名函数，**永远不要**直接 `invoke()`。
+`lib/tauri.ts` 与 `lib/tauri/` 构成三端统一的传输门面：
 
-```ts
-import { greet, isTauri } from "@/lib/tauri"
-if (isTauri()) {
-  greet("World").then(console.log)
-}
-```
+- **桌面端（Tauri）** —— `lib/tauri/transport-tauri.ts` 通过 `@tauri-apps/api/core` 调用 Rust 命令；`isTauri()` 仅在 `window.__TAURI_INTERNALS__` 存在时返回 `true`。
+- **配对浏览器 / 移动端** —— `lib/tauri/transport-companion.ts` 与 `lib/tauri/transport-rtc.ts` 依据生成的命令描述符（`lib/tauri/command-descriptors.ts`），通过 Companion HTTPS/WebSocket 或 WebRTC DataChannel 将请求路由至配对的桌面端或无头 `cognia-server` 宿主。
+- **未配对 Web / 独立移动端** —— `lib/tauri/transport-web.ts` 按能力守卫优雅降级。
 
-`isTauri()` 让同一组件在 Web 与桌面下都能工作 —— 仅在 `window.__TAURI_INTERNALS__` 存在时返回 `true`。
+业务代码统一调用 `@/lib/tauri` 或领域传输封装，不直接散落调用原始 `invoke()`。
 
-封装在 `lib/tauri/index.ts` 集中导出，按插件分组（clipboard、dialog、fs、notification、opener、os、process、store…）。新增封装的方式见 [运行时 & Tauri](./runtime-and-tauri)。
+## 第 3 层 —— 6 层 Rust 宿主工作区（ADR-0196）
 
-## 第 3 层 —— Rust 后端（`src-tauri/src/`）
+Rust 代码组织在 71 个成员组成的 Cargo 工作区中（`Cargo.toml`，`rust-toolchain.toml` 固定 Rust 1.99，MSRV 1.96），受 `scripts/gates/rust-architecture.json` 与 `pnpm audit:rust-architecture` 约束：
 
-`cognia-next` crate 由约三十个子模块组成。主要的几块：
+| 层级           | 数量 | 代表性 crate                                                                                                                                             |
+| -------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **foundation** | 14   | `cognia-core`、`cognia-secrets`、`cognia-net`、`cognia-problem`、`cognia-canonical-json`、`cognia-companion-contract`、`cognia-tenant-auth`、`cognia-power` |
+| **platform**   | 19   | `cognia-sidecar`、`cognia-exec-sandbox`、`cognia-hooks`、`cognia-files`、`cognia-media`、`cognia-environment`、`cognia-desktop-entries`、`cognia-companion-{connectivity,bus,security}` |
+| **domain**     | 25   | `cognia-git`、`cognia-vector`、`cognia-ocr`、`cognia-automation`、`cognia-scheduling`、`cognia-terminal`、`cognia-connectors`、`cognia-plugin-runtime`、`cognia-skills`、`cognia-tts`、`cognia-mcp-server`、`cognia-external-agent`、`cognia-sandbox-pool`、`cognia-codeserver`、`cognia-local-browser`、`cognia-observability` |
+| **companion**  | 2    | `cognia-companion`、`cognia-companion-rpc`（axum HTTP/WS 服务、cgnp3、DPoP、WebRTC/信令、A2A、ACP）                                                     |
+| **service**    | 9    | `cognia-cli`、`cognia-collab-server`、`cognia-ops-controller`、`cognia-deploy-agent`、`cognia-docker-proxy`、`cognia-sandbox-runner`、`cognia-bootstrap-agent`、`cognia-host-installer`、`cognia-elevated-setup` |
+| **app**        | 2    | `cognia-next`（`src-tauri/` 桌面外壳装配）、`cognia-server`（`crates/cognia-server` 无头宿主二进制）                                                    |
 
-| 模块                                                                                                                                                       | 用途                                                                                       |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `claude`                                                                                                                                                   | 派生并监督 Node sidecar；API key 变更时重启。                                              |
-| `scheduler`                                                                                                                                                | 跨平台原生调度器 —— Task Scheduler（Win）、launchd（macOS）、systemd（Linux）+ sqlite 元数据。 |
-| `vector`                                                                                                                                                   | sqlite-vec 后端；在任何连接打开前加载 FFI 扩展。                                           |
-| `automation`                                                                                                                                               | Computer Use（Win UIA、macOS AX、Linux AT-SPI）+ 三级权限模型。                            |
-| `ocr`                                                                                                                                                      | OCR 派发表（Tesseract / Windows.Media.Ocr / Apple Vision / ocrs / Paddle）。               |
-| `workflow`                                                                                                                                                 | 可视化工作流运行时（cron 守护进程 + 执行分片）。                                           |
-| `connectors`                                                                                                                                               | 平台连接器适配器（Lark 长连接、WeCom WS …）。                                              |
-| `companion_api`                                                                                                                                            | 面向移动端 + 远程客户端的 axum HTTP/WS 服务器（`/api/*`、`/ws/*`），使用 cgnp3、DPoP 与 socket ticket。 |
-| `mcp_server`                                                                                                                                               | 面向外部客户端的 MCP HTTP 服务器（External Bridge）。                                      |
-| `plugin_api`                                                                                                                                               | WASM 插件运行时（wasmtime 26 + WIT 绑定）。                                                |
-| `signaling`、`webrtc`                                                                                                                                      | 移动外壳的广域网传输 peer。                                                                |
-| `terminal`                                                                                                                                                 | PTY 内置终端（portable-pty / ConPTY）。                                                    |
-| `subscription`                                                                                                                                             | Claude Code OAuth + 统一订阅模块。                                                         |
-| `perf`                                                                                                                                                     | 推送给 Rust 性能仪表盘的样本流（ADR-0035）。                                               |
-| `tts`、`hooks`、`agents`、`external_agent`、`a2ui_bridge`、`canvas`、`skills`、`files`、`shell`、`settings`、`api_key`、`crash`、`logging`、`tray`、`menu` | 较小的叶子模块。                                                                           |
+**核心约束**：新 Rust 逻辑写入 `crates/` 下能承接它的最低层 crate。库 crate 默认不依赖 Tauri；`#[tauri::command]` 壳与 `AppHandle` 适配器放在可选的 `tauri-host` feature 后，仅由 `src-tauri/` 开启。`src-tauri/src/` 只负责桌面端装配（`lib.rs`、`startup/`、`shutdown.rs`、托盘、窗口、快捷键与 `AppHandle` 适配器）。
 
-外加在 `lib.rs` 注册的 Tauri 插件：`single-instance`、`deep-link`、`autostart`、`global-shortcut`、`cli`、`store`、`updater`、`dialog`、`fs`、`notification`、`clipboard-manager`、`opener`、`os`、`process`、`shell`、`positioner`、`upload`、`persisted-scope`、`log`、`window-state`。
+## 第 4 层 —— Node 26 Sidecar（ADR-0197）
 
-桌面专属模块由 `cfg(desktop)` 与 `cfg(not(any(target_os = "android", target_os = "ios")))` 守护。
+`sidecar/` 是独立的 Node 26 项目（独立 `pnpm-lock.yaml`，作为 Tauri 资源打包），使用严格可擦除 TypeScript 由 Node 原生类型剥离直接运行，受 `pnpm sidecar:typecheck` 与 `pnpm audit:sidecar-architecture` 守护：
 
-## 第 4 层 —— Node sidecar（`sidecar/`）
-
-Sidecar 是 Tauri 启动时拉起的小型 Node 进程，承载：
-
-- `claude-host.mjs` —— 官方 `@anthropic-ai/claude-agent-sdk`，通过 stdio 上的 JSON-lines 协议暴露。
-- `a2ui-mcp.mjs` —— 本地 MCP 服务器，承载 A2UI 工具面（`builtin-tools/`）。
-
-为什么独立进程？
-
-- Claude Agent SDK 有 Node-only 依赖，无法在 webview 中运行。
-- 进程隔离让宿主可以杀死/重启 sidecar 而不影响主应用（例如 API key 变更）。
-- Sidecar 可以 fork 自己的子进程来执行 shell 工具。
-
-Rust 侧（`src-tauri/src/claude/sidecar.rs`）通过 `SidecarState` 持有子进程句柄，并暴露 `claude_send`、`claude_set_api_key`、`claude_restart_sidecar` 等命令。
+- **启动器**：`sidecar/agent-host.mjs` 与 `sidecar/claude-host.mjs` 均先挂载 `sidecar/src/platform/net/install-fetch-interceptor.ts`，再调用 `sidecar/src/entry/agent-host.ts` 中的 `runAgentHostEntry`。
+- **`sidecar/src/` 12 层架构**：`shared` → `platform` → `policy` / `services` / `context` / `providers` → `tools` / `hooks` → `mcp` → `runtimes` → `host` → `entry`。
+- **内置双轨**：`sidecar/src/runtimes/claude-agent-sdk/`（`@anthropic-ai/claude-agent-sdk` `0.3.336`）与 `sidecar/src/runtimes/ai-sdk/`（`ai` `7.0.163`）禁止直接互引，公共逻辑统一在 `sidecar/src/runtimes/common/`。
+- **嵌套子运行时**：`sidecar/vscode-ext-host/`、`sidecar/webclone/`、`sidecar/codeserver-agent-ext/`、`sidecar/codex-app-control/` 与 `sidecar/pi-extension/`。
+- **Rust 监督**：`crates/cognia-sidecar/src/supervisor.rs` 与 `src-tauri/src/claude/sidecar.rs` 负责生命周期、凭证注入与 stdio JSON-lines 协议封装。
 
 ## 横切关注点
 
 ### 存储策略
 
-| 数据                                            | 位置                                                              | 原因                                                                            |
-| ----------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 聊天会话、角色、技能、团队、孪生表              | Dexie（IndexedDB）                                                | webview 本地、低延迟、可建索引。Schema 版本只增不改，不要修改旧 `version().stores()` 块。 |
-| 向量嵌入                                        | `<app_data>/cognia/vectors.sqlite`（桌面）或远程（Web）           | 原生定长向量索引需要 sqlite-vec；Web 退回云端后端。                             |
-| 备份快照                                        | 用户通过 Tauri 对话框选择的文件夹                                 | 默认 AES-GCM 加密。                                                             |
-| 调度器元数据                                    | sqlite（Rust 侧 `metadata_store.rs`）                             | 跨重启保留；交叉引用原生 task ID。                                              |
-| 设置                                            | Dexie `settings` 表（单行 key 为 `"singleton"`）+ `lib/settings/` | 启动时由 `SettingsSyncProvider` 从 Rust 同步。                                  |
-| API key                                         | OS keyring（`keyring` crate）                                     | 永不以明文落盘。                                                                |
+| 数据                                                                                     | 位置                                                                                 | 原因                                                                                                             |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| 应用域表（会话、消息、角色、技能、Squads、工作流、数字孪生、插件、A2UI、画板、同步等）   | Dexie IndexedDB（`lib/db/schema.ts`，`CURRENT_SCHEMA_VERSION = 278`，399 张核心治理表） | 折叠式 `CURRENT_SCHEMA` 单一声明，由 `lib/data-governance/table-catalog.ts` 治理；删表通过置 `null` 而非删键。  |
+| 向量嵌入                                                                                 | `<app_data>/cognia/vectors.sqlite`（`crates/cognia-vector`）或云端后端               | 桌面/宿主默认原生 `sqlite-vec`；Web 模式使用云端后端。                                                           |
+| 备份快照                                                                                 | 用户经 Tauri 对话框选定的目录（`lib/data/`）                                         | 默认 AES-GCM 加密的 schema v3 快照。                                                                             |
+| 调度器与宿主执行状态                                                                     | Rust crate 管理的 SQLite（`crates/cognia-scheduling`、`crates/cognia-agent-state`）  | 跨重启持久保留，并支持无头 `cognia-server`。                                                                     |
+| 设置                                                                                     | Dexie `settings` 单例 + 模块声明设置键（`stores/settings/view.ts`）                  | 通过 Companion 同步非对称镜像到配对设备；凭证绝不存入设置行（ADR-0256）。                                        |
+| API 密钥与凭证                                                                           | OS keyring（`crates/cognia-secrets`）                                                | 永不明文落盘，仅在拉起子进程时按需注入。                                                                         |
 
-### 日志
+### PII 脱敏、能力授权与变体
 
-浏览器 logger（`lib/logging/`）通过 `tauri-log-bridge` 镜像到 Rust。Rust 用 `fern` 分发到：
+- **PII 脱敏**：所有发往 LLM / Embedding 的本地派生文本必须经过 `packages/redact/src/index.ts` 的 `hasNoLeakingPii` 检查。
+- **单次运行能力授权（ADR-0198）**：发起运行方通过向 `resolveSendOptions`（`lib/claude/build-options.ts`）传入 `capabilityGrants`（`AgentCapabilityGrantV1`）定制工具、技能、MCP 与权限，禁止事后拼改 `SendOptions`。
+- **智能体变体（ADR-0199）**：运行时统一通过 `resolveCharacterById` / `listCharactersByIds` 读取角色，确保变体覆盖层生效。
 
-- Tauri 日志插件（文件 + 控制台）。
-- 原生平台日志（Windows Event Log、macOS `os_log`、Linux `systemd-journald` / `syslog`）。
+### 日志与可观测性
 
-也就是说，React 中的一次 `logger.error(...)` 直接出现在 OS 原生日志查看器里，无需额外接线。
-
-### 可观测性
-
-`lib/observability/` 是 `@opentelemetry/api` 的薄壳。AI 供应商、孪生流水线、调度器都会发 span，dev 控制台可见。
+- 前端通过 `@cognia/logging` 与 `lib/logging/` 将日志桥接至 Rust（`crates/cognia-observability/`）与操作系统原生日志系统。
+- 智能体追踪（`packages/agent-trace/`、`lib/agent-trace/`、`lib/observability/`）经 `traceparent`（`crates/cognia-sidecar/src/commands.rs`）贯通渲染端、Rust 宿主与 Node sidecar，支持 OpenTelemetry 与 Langfuse。
 
 ## 下一篇
 
 <Cards>
-  <Card title="运行时 & Tauri" href="./runtime-and-tauri" description="IPC 桥的实际用法。" />
-  <Card title="Sidecar & Claude Agent SDK" href="./sidecar-and-claude-sdk" description="基于 stdio 的 JSON-lines 协议。" />
-  <Card title="存储" href="../data/storage" description="Dexie schema 细节。" />
-  <Card title="插件系统" href="../subsystems/plugin-system" description="沙箱 + 权限模型。" />
+  <Card title="前端模块微内核与端口" href="./module-kernel" description="ADR-0250 清单、31 个端口、有状态主题与 G1–G8 门禁。" />
+  <Card title="Rust 工作区分层" href="./rust-workspace" description="ADR-0196 6 层 71 成员工作区与无头 cognia-server 宿主。" />
+  <Card title="运行时 & Tauri" href="./runtime-and-tauri" description="IPC 桥、三端外壳与权限模型的实际实现。" />
+  <Card title="Sidecar & Claude Agent SDK" href="./sidecar-and-claude-sdk" description="12 层 Node 26 sidecar 与 JSON-lines 协议。" />
+  <Card title="存储" href="../data/storage" description="Dexie v278 schema 与数据治理细节。" />
+  <Card title="插件系统" href="../subsystems/plugin-system" description="沙箱、IPC 与权限模型。" />
 </Cards>

@@ -1,57 +1,63 @@
 ---
 title: 总览
-description: Cognia 是基于 Next.js 16 + Tauri 2.11 + Capacitor 8 的 Claude Code 桌面与移动客户端。
+description: Cognia 是基于 Next.js 16 + Tauri 2.12 + Capacitor 8 的跨端 AI 工作空间，覆盖桌面、浏览器、移动端与终端。
 ---
 
 # 总览
 
-**Cognia**（代码库 `cognia-next`）是 [Claude Code](https://claude.com/claude-code) 的 AI 客户端。同一份 Next.js 16 静态导出驱动三种外壳 —— 浏览器、Tauri 2.11 桌面、Capacitor 8 移动端，共享同一套 UI、同一份 i18n 词条、同一套业务逻辑。Rust 核心承载常驻服务（HTTP 服务器、调度器、向量存储、自动化、OCR、MCP），随包的 Node sidecar 托管官方 Claude Agent SDK。
+**Cognia**（代码库：`cognia-next`）是一个用于编程、知识工作与自动化的跨端 AI 工作空间。同一份 Next.js 16 静态导出驱动三种外壳 —— 浏览器、Tauri 2.12 桌面、Capacitor 8 移动端，共享同一套 UI、双语 i18n 词条和前端模块微内核（`lib/<id>/module.ts`）。分层 Rust 工作区（`crates/` + `src-tauri/`，以及无头宿主 `cognia-server`）承载常驻服务：Companion API、调度器、`sqlite-vec` 向量存储、桌面自动化、OCR、沙盒池、平台连接器与 MCP；随包的 Node 26 sidecar（`sidecar/src/`）运行内置双轨引擎（`@anthropic-ai/claude-agent-sdk` 与 Vercel AI SDK）、外部编程智能体与 MCP 服务；独立的 `cognia-agent` CLI（`cli/`）在终端复用同一套智能体执行循环。
 
-本文档反映**仓库中的实际实现**。每一页都对应 `lib/`、`components/`、`src-tauri/src/` 或 `sidecar/` 下可阅读、可修改的目录。
+本文档反映 `cognia-next` 的**实际实现**。每一页都对应 `app/`、`components/`、`lib/`、`packages/`、`crates/`、`src-tauri/` 或 `sidecar/` 下可阅读、可修改的源码。
 
 ## 一图速览
 
 ```mermaid
 flowchart LR
   Web[浏览器<br/>pnpm dev<br/>:3000]
-  Desktop[Tauri 2.11<br/>pnpm tauri dev]
+  Desktop[Tauri 2.12<br/>pnpm tauri:dev]
   Mobile[Capacitor 8<br/>mobile/]
-  Docs[文档站<br/>pnpm docs:dev<br/>:3001]
+  CLI[终端 CLI<br/>cognia-agent]
+  Docs[文档站<br/>cognia-docs<br/>:3001]
 
   subgraph Stack[技术栈]
-    Next[Next.js 16 + React 19]
-    Rust[Tauri Rust 核心<br/>axum + 调度器 + …]
-    Sidecar[Node sidecar<br/>Claude Agent SDK]
+    Next[Next.js 16 + React 19<br/>静态导出 out/]
+    Rust[Rust 宿主 · crates/ + src-tauri/<br/>cognia-next · cognia-server]
+    Sidecar[Node 26 sidecar · sidecar/src/<br/>Claude Agent SDK · AI SDK · MCP]
   end
 
   Web --> Next
   Desktop --> Next
   Desktop --> Rust
   Mobile --> Next
+  CLI --> Sidecar
   Rust --> Sidecar
   Docs --> Next
 ```
 
-云端与自托管服务位于 [cognia-labs/cognia-services](https://github.com/cognia-labs/cognia-services)，由 `integrations/cognia-services.json` 固定版本。其中包括：
+由 `integrations/*.json` 固定版本的外部配套仓库：
 
-- `services/signaling-server/` —— WebRTC 信令汇合（axum + workers-rs）。
-- `services/share-server/` —— Cloudflare Worker，承载零知识公共分享链。
+- [cognia-labs/cognia-services](https://github.com/cognia-labs/cognia-services) —— WebRTC 信令、零知识公开分享链接、状态页、身份、同步、更新、诊断与邮件服务（`integrations/cognia-services.json`）。主仓仅保留 `services/workspace-runtime/` 与 `services/devtunnel-helper/`。
+- [cognia-labs/cognia-plugins](https://github.com/cognia-labs/cognia-plugins) —— 第一方插件源码，镜像同步至 `plugins/`（`integrations/cognia-plugins.json`）。
+- [cognia-labs/cognia-browser-extension](https://github.com/cognia-labs/cognia-browser-extension) —— Chrome / Edge 伴侣浏览器扩展（`integrations/browser-companion.json`）。
+- [cognia-labs/cognia-docs](https://github.com/cognia-labs/cognia-docs) —— 你正在阅读的独立双语文档站。
 
 ## 快速导航
 
 <Cards>
   <Card title="快速开始" href="./getting-started" description="安装依赖、跑 Web、跑桌面。" />
-  <Card title="架构" href="./core/architecture" description="四层视图：前端、IPC、Rust、sidecar。" />
-  <Card title="运行时 & Tauri" href="./core/runtime-and-tauri" description="Web/桌面双运行时、IPC、CSP。" />
-  <Card title="Sidecar & Claude Agent SDK" href="./core/sidecar-and-claude-sdk" description="Node 主机协议、生命周期、hooks。" />
-  <Card title="聊天 & 技能" href="./chat/chat-and-skills" description="会话、角色、技能、团队、MCP。" />
-  <Card title="存储" href="./data/storage" description="Dexie schema（v54）、设置、迁移。" />
+  <Card title="架构" href="./core/architecture" description="四层视图：前端模块、IPC、Rust crate、Node sidecar。" />
+  <Card title="前端模块微内核" href="./core/module-kernel" description="ADR-0250：39 宿主清单、14 UI 清单、31 端口、Topics 与 G1–G8。" />
+  <Card title="Rust 工作区分层" href="./core/rust-workspace" description="ADR-0196：6 层 71 成员 crate、默认去 Tauri 与无头宿主。" />
+  <Card title="运行时 & Tauri" href="./core/runtime-and-tauri" description="Web/桌面/移动外壳、IPC、capability、CSP。" />
+  <Card title="Sidecar & Claude Agent SDK" href="./core/sidecar-and-claude-sdk" description="12 层 Node 26 sidecar、Claude Agent SDK 与 AI SDK 双轨。" />
+  <Card title="聊天 & 技能" href="./chat/chat-and-skills" description="会话、角色、技能、Squads、群聊、MCP。" />
+  <Card title="存储" href="./data/storage" description="Dexie schema（v278）、399 张核心治理表、快照恢复。" />
   <Card title="向量存储" href="./data/vector-store" description="原生 sqlite-vec + 云端后端。" />
   <Card title="备份与数据传输" href="./data/backup-and-data" description="Schema v3、定时写入、第三方导入。" />
-  <Card title="插件系统" href="./subsystems/plugin-system" description="清单、权限、市场、定时任务。" />
-  <Card title="主题与 i18n" href="./ui/theming-and-i18n" description="Tailwind v4、oklch token、语言切换。" />
-  <Card title="开发" href="./dev/development" description="工作流、脚本、约定、测试。" />
-  <Card title="部署" href="./dev/deployment" description="Web、桌面、移动、文档站构建。" />
+  <Card title="插件系统" href="./subsystems/plugin-system" description="清单、权限、WASM/TS/Python 运行时、市场。" />
+  <Card title="主题与 i18n" href="./ui/theming-and-i18n" description="Tailwind v4、oklch token、拆分式 next-intl 词条。" />
+  <Card title="开发" href="./dev/development" description="工作流、脚本、模块/crate 门禁、同位测试。" />
+  <Card title="部署" href="./dev/deployment" description="Web、桌面、移动、无头云端套件与文档站构建。" />
 </Cards>
 
 <Callout type="info" title="ADR（架构决策记录）">
@@ -61,20 +67,21 @@ flowchart LR
 
 ## 选择运行模式
 
-<Tabs items={["Web", "桌面", "移动", "文档站"]}>
+<Tabs items={["Web", "桌面", "移动", "CLI 与无头宿主"]}>
   <Tab value="Web">
     ```bash
     pnpm install
     pnpm dev    # → http://localhost:3000
     ```
-    仅浏览器。Tauri 专属能力（调度器、原生向量库、连接器、MCP 服务器、Computer Use）在 `isTauri()` 守卫后变 no-op。
+    运行在浏览器中。通过 Companion 协议与桌面端或无头宿主配对后，即可使用宿主的文件、工具与智能体；未配对时桌面专属能力由 `isTauri()` 与能力守卫优雅降级。
   </Tab>
   <Tab value="桌面">
     ```bash
     pnpm install
-    pnpm tauri dev
+    pnpm sidecars:install
+    pnpm tauri:dev
     ```
-    完整功能。Tauri 外壳启动 Next.js 开发服务器、派生 Node sidecar、注册 Rust 核心。
+    完整功能。Tauri 2.12 外壳启动 Next.js 开发服务器、运行 Rust 宿主与 Node 26 sidecar，并注册全部桌面能力。
   </Tab>
   <Tab value="移动">
     ```bash
@@ -82,13 +89,14 @@ flowchart LR
     pnpm mobile:sync
     pnpm mobile:open:ios       # 或 :android
     ```
-    Capacitor 8 包裹 `out/`，通过 LAN/HTTPS 或 WebRTC 与 headless `cognia-server` 通信。
+    Capacitor 8 包裹 `out/`。支持独立模式（BYOK 浏览器内直连模型对话）和配对模式（经局域网 HTTPS 或广域网 WebRTC 连接桌面端 / `cognia-server` 宿主）。
   </Tab>
-  <Tab value="文档站">
+  <Tab value="CLI 与无头宿主">
     ```bash
-    pnpm docs:dev   # → http://localhost:3001
+    pnpm cli:dev chat          # 独立终端编程智能体
+    pnpm dev:headless          # 无头 cognia-server 宿主
     ```
-    你正在阅读的站点。Fumadocs —— MDX 编辑秒级热重载。
+    `cognia-agent` 在终端复用 sidecar 智能体循环；`cognia-server` 以无窗口模式运行同一套 Rust 宿主。
   </Tab>
 </Tabs>
 
@@ -97,18 +105,18 @@ flowchart LR
 <Steps>
   <Step>
     ### 阅读架构总览
-    [架构](./core/architecture) 介绍四层模型（浏览器 → IPC → Rust → sidecar）以及每个子系统的位置。
+    [架构](./core/architecture) 介绍四层模型（前端模块微内核 → IPC / Companion 传输 → 6 层 Rust 工作区 → 12 层 Node sidecar）以及各子系统的归属位置。
   </Step>
   <Step>
     ### 选定子系统
-    每一页都指向 `lib/`、`components/` 或 `src-tauri/src/` 下的源码目录，并交叉引用对应 ADR。
+    每一页都指向 `lib/`、`components/`、`packages/`、`crates/`、`src-tauri/` 或 `sidecar/src/` 下的实际源码，并交叉引用对应 ADR。
   </Step>
   <Step>
     ### 热重载开发
-    `pnpm tauri dev` 让 React 秒级生效；Rust 改动保存即重新编译。
+    `pnpm tauri:dev` 让 React 秒级生效；`src-tauri/` 或工作区 crate 的 Rust 改动保存后自动重编（共享工作树可用 `pnpm tauri:dev:nowatch`）。
   </Step>
   <Step>
-    ### 补上测试
-    覆盖率门槛 ≥ 90 %。同位命名 `<file>.test.ts(x)`，跑 `pnpm test:coverage`。
+    ### 补上同位测试并跑门禁
+    `components/`、`hooks/`、`lib/`、`src-tauri/src/` 或 `crates/*/src/` 下的源码必须配同位 `*.test.ts(x)` 或文件内 `#[cfg(test)]` 模块（由 `pnpm audit:colocated-tests` 校验）。本地跑 `pnpm test:changed`、`pnpm lint`、`pnpm typecheck`；覆盖率采集（`pnpm test:coverage`）本地按需运行，完整模式 PR CI 对改动文件执行 90% 覆盖率门禁。
   </Step>
 </Steps>

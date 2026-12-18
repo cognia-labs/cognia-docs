@@ -47,7 +47,7 @@ flowchart TB
   S2 --> Norm
   S3 --> Norm
   Norm --> Out[/ProcessedDocument/]
-  Out --> Chunk["Optional chunkDocument<br/>lib/ai/embedding/chunking"]
+  Out --> Chunk["Optional chunkDocument<br/>packages/provider-embedding/src/chunking.ts"]
   Chunk --> Vector["Vector store / Twin ingest"]
 
   classDef step fill:#1e293b,stroke:#475569,color:#e2e8f0
@@ -231,7 +231,7 @@ The UI uses `parseSummary` to render the left-hand outline / paginator; when exp
 
 ## Chunk Generation
 
-When `ProcessingOptions.generateChunks === true`, `processDocument` calls `chunkDocument` (from `lib/ai/embedding/chunking`):
+When `ProcessingOptions.generateChunks === true`, `processDocument` calls `chunkDocument` (from `packages/provider-embedding/src/chunking.ts`):
 
 - Default `strategy = "semantic"` — splits by paragraph / heading / semantic boundary.
 - Supports `chunkingOptions` passthrough for chunk size / overlap / strategy.
@@ -277,6 +277,6 @@ UI entry: `components/document/document-format-toolbar.tsx` is the markdown edit
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Add a new file format            | Add extension in `support-matrix.ts` → write parser in `parsers/<name>-parser.ts` → add normalize in `parse-summary.ts` → add case in `document-processor.ts` async switch |
 | Change PDF pagination strategy   | `extractPDFEmbeddableContent` in `parsers/pdf-parser.ts`                                                                                                                   |
-| Adjust default chunking strategy | `ProcessingOptions.chunkingOptions` defaults + `lib/ai/embedding/chunking.ts`                                                                                              |
+| Adjust default chunking strategy | `ProcessingOptions.chunkingOptions` defaults + `packages/provider-embedding/src/chunking.ts` |
 | Add a new diagnostic type        | Extend `parse-diagnostics.ts:ParseDiagnostic.code` union + i18n strings                                                                                                    |
 | Table recognition rules          | `table-extractor.ts`                                                                                                                                                       |

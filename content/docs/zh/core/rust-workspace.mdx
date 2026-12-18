@@ -1,0 +1,114 @@
+---
+title: Rust 工作区分层与无头宿主
+description: Cognia 的 71 成员 6 层 Cargo 工作区如何强制库 crate 默认去 Tauri 化、将桌面外壳与无头 cognia-server 宿主解耦，并约束依赖特性膨胀（ADR-0067、ADR-0196）。
+---
+
+# Rust 工作区分层与无头宿主
+
+<Status variant="stable">ADR-0067 · ADR-0196 · Rust 1.99（MSRV 1.96）· 71 个工作区成员 · 6 层架构</Status>
+
+<TLDR>
+  Cognia 的 Rust 后端是一个由 71 个成员组成的统一 Cargo 工作区（根 `Cargo.toml`、共享 `Cargo.lock` 与
+  `target/`），严格划分为六层：**foundation (14) → platform (19) → domain (25) → companion (2) →
+  service (9) → app (2)**。新 Rust 逻辑必须写入 `crates/` 下能承接它的最低层 crate，严禁在
+  `src-tauri/src/` 新增顶层业务模块。库 crate 默认 **Tauri-free**（`#[tauri::command]` 壳位于可选
+  `tauri-host` feature 之后），使无头 `cognia-server`、`cognia-cli` 与静态 musl `cognia-sandboxd`
+  无需链接 WebKit、GTK 或 Tauri。由 `pnpm audit:rust-architecture` 强制把关。
+</TLDR>
+
+<StatGrid>
+  <Stat label="工作区成员" value="71" hint="70 个 crates/* + src-tauri/" />
+  <Stat label="严格分层" value="6" hint="foundation → platform → domain → companion → service → app" />
+  <Stat label="Rust 工具链" value="1.99" hint="rust-toolchain.toml（MSRV 1.96）" />
+  <Stat label="应用二进制" value="2" hint="cognia-next（桌面）· cognia-server（无头宿主）" />
+</StatGrid>
+
+架构决策记录：[ADR-0067](../adr/0067-src-tauri-crate-decomposition-and-build-speed) 与 [ADR-0196](../adr/0196-a-library-crate-links-tauri-only-when-asked)。
+
+## 六层架构图（`scripts/gates/rust-architecture.json`）
+
+```mermaid
+flowchart TB
+  App["6 · app (2)<br/>cognia-next (src-tauri/) · cognia-server (crates/cognia-server)"]
+  Service["5 · service (9)<br/>cognia-cli · cognia-collab-server · cognia-ops-controller · cognia-deploy-agent<br/>cognia-docker-proxy · cognia-bootstrap-agent · cognia-host-installer · cognia-sandbox-runner · cognia-elevated-setup"]
+  Companion["4 · companion (2)<br/>cognia-companion · cognia-companion-rpc"]
+  Domain["3 · domain (25)<br/>git · github-runner · ocr · vector · automation · scheduling · terminal · subscription<br/>connectors · plugin-runtime · skills · tts · gateway · ccswitch · mcp-server · external-agent<br/>task-workspace · task-workspace-host · fleet · observability · agent-state · sandbox-pool · codex-app · codeserver · local-browser"]
+  Platform["2 · platform (19)<br/>sidecar · exec-sandbox · hooks · files · file-share · media · jobs · environment · agents · sandboxd<br/>e2b · remote-desktop · desktop-guest · provider-diagnostics · browser-cookies · desktop-entries<br/>companion-connectivity · companion-bus · companion-security"]
+  Foundation["1 · foundation (14)<br/>core · secrets · net · problem · canonical-json · instrument · git-mirror · headless-contract<br/>tenant-auth · deployment · companion-contract · power · host-service · update-catalog"]
+
+  App --> Service
+  App --> Companion
+  App --> Domain
+  Service --> Companion
+  Service --> Domain
+  Companion --> Domain
+  Domain --> Platform
+  Platform --> Foundation
+
+  classDef app fill:#7c2d12,stroke:#fb923c,color:#fed7aa
+  classDef svc fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef mid fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef base fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class App app
+  class Service,Companion svc
+  class Domain,Platform mid
+  class Foundation base
+```
+
+每个 crate 只能依赖**更低层** crate；同层依赖默认禁止，除非在 `scripts/gates/rust-architecture.json` 的 `allowedSameLayer` 中显式列明（目前仅 24 条窄边，例如 `cognia-companion-rpc -> cognia-companion`、`cognia-secrets -> cognia-core`）。
+
+`crates/cognia-plugin-template*` 下的 7 个插件模板刻意排除在 `[workspace]` 之外，因为它们的 `wasm32-wasip2` / `opt-level = "s"` 构建配置与桌面工作区冲突。
+
+## 库 crate 默认去 Tauri 化与 `tauri-host` 特性隔离
+
+- 在默认特性下，**任何库 crate 都不得触达 `tauri` 或 `tauri-plugin-*`**。
+- 桌面命令壳（`#[tauri::command]`）与 `AppHandle` 适配器隔离在 crate 的可选 `tauri-host` feature 后（`cognia-observability` 为 `desktop-host`）。
+- 仅允许 `cognia-next`（`src-tauri/`）开启 `tauri-host`。
+- 因此，无头宿主 `crates/cognia-server`、`crates/cognia-cli` 与 `crates/cognia-collab-server` 可直接复用同一批 Rust 领域 crate，而完全不链接 WebKit、GTK、托盘或 Tauri。
+
+## 禁止可达闭包与特性预算
+
+`scripts/gates/check-rust-architecture.mjs` 基于 `cargo metadata` 执行 7 项门禁检查：
+
+1. **全量层级归属**：每个工作区成员必须在 `rust-architecture.json` 中声明层级。
+2. **向下依赖**：内部依赖边必须指向更低层或显式列于 `allowedSameLayer`。
+3. **禁止传递可达（`forbidden`）**：
+   - `foundation` 层禁止可达 `tauri`、`wry`、`rquickjs`、`wasmtime`、`matrix-sdk`、`uiautomation`、`webrtc`。
+   - `cognia-sandboxd`（沙盒内静态 musl 监督进程）禁止可达 `cognia-net`、`cognia-environment`、`reqwest`。
+   - `cognia-server`（无头宿主）禁止可达 `tauri`、`wry`、`webkit2gtk`、`gtk`、`muda`、`tray-icon`。
+4. **默认去 Tauri**：默认特性下库 crate 不得引入 `tauri`。
+5. **单一 `tauri-host` 开启者**：仅 `cognia-next` 允许开启其他 crate 的 `tauri-host`。
+6. **桌面外壳模块白名单（`src-tauri/src/`）**：在 `src-tauri/src/` 新增顶层模块会触发门禁失败，且行数上限随拆解持续收紧。
+7. **直接依赖特性预算**：
+   - `tokio`：禁止 `"full"`（必须按需声明 runtime / I/O / process 特性）。
+   - `wasmtime-wasi`：`default-features = false`，仅允许 `"p2"`。
+   - `reqwest`：禁止 `"rustls"`（使用 `rustls-no-provider` 复用 `cognia-net` 的 `ring` provider）。
+   - `keyring`：仅允许 `cognia-secrets` 与 `cognia-next` 直接依赖。
+   - `zip`：`default-features = false`，禁止 `deflate` / `deflate-zopfli`。
+
+## 桌面宿主与无头宿主对比（`cognia-next` vs. `cognia-server`）
+
+| 二进制 | Crate | 装配内容 |
+| --- | --- | --- |
+| `cognia-next` | `src-tauri/`（`app_lib`） | Tauri 2.12 桌面窗口、托盘、快捷键、浮层、`tauri-host` 命令适配器与内嵌宿主服务。 |
+| `cognia-server` | `crates/cognia-server/` | 无头常驻宿主（ADR-0059、ADR-0196 P9、ADR-0235），零 GUI/WebView 依赖，提供 Companion HTTP/WS/WebRTC、调度器、智能体运行、连接器与多租户分区。 |
+
+## 验证命令
+
+```bash
+pnpm audit:rust-architecture          # 工作区元数据分层门禁（7 项检查）
+pnpm audit:rust-architecture:deep     # 深度特性与依赖闭包校验
+cargo test -p <crate>                 # 单个库 crate 单元测试
+cargo test -p <crate> --features tauri-host
+cargo test --manifest-path src-tauri/Cargo.toml
+pnpm rust:fmt:check && pnpm rust:clippy
+```
+
+## 常见修改入口
+
+| 目标 | 位置 |
+| --- | --- |
+| 新增 Rust 领域逻辑 | `crates/cognia-*/src/` 下可承接的最低层 crate |
+| 向桌面 Tauri 暴露命令 | 用 `#[cfg(feature = "tauri-host")]` 包裹 `#[tauri::command]` 并在 `src-tauri/src/lib.rs` 注册 |
+| 工作区新增 crate | 加入根 `Cargo.toml` 并在 `scripts/gates/rust-architecture.json` 声明层级 |
+| 检查层级规则或收紧基线 | `scripts/gates/check-rust-architecture.mjs` 与 `scripts/gates/rust-architecture-baseline.json` |

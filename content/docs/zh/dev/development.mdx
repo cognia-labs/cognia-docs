@@ -19,26 +19,32 @@ pnpm format           # Prettier 写入
 pnpm format:check     # Prettier 检查（不写入）
 pnpm typecheck        # TypeScript --noEmit（严格模式）
 
-# 测试
-pnpm test             # Jest
-pnpm test:watch       # Jest watch
-pnpm test:coverage    # Jest 覆盖率（≥90% 阈值）
-pnpm sidecar:test     # Sidecar/builtin-tools 的 Node test runner
-pnpm audit:slots      # 扫描插件 slot 契约（contracts/plugin-points.ts）
+# 测试与门禁
+pnpm test -- path/to/file.test.ts  # 精准 Jest 单测
+pnpm test:changed                  # 仅跑当前改动影响的套件
+pnpm test:coverage                 # 按需覆盖率报告（完整模式 PR CI 对改动文件执行 90% 门槛）
+pnpm sidecar:test                  # Sidecar Node 测试运行器
+pnpm sidecar:typecheck             # 无构建 TS sidecar 类型检查
+pnpm audit:colocated-tests         # 强制同位单元测试
+pnpm audit:modules                 # ADR-0250 模块归属与边界门禁
+pnpm audit:rust-architecture       # ADR-0196 Rust 6 层 crate 边界门禁
+pnpm audit:sidecar-architecture    # ADR-0197 sidecar 12 层边界门禁
+pnpm audit:public-entry            # app/(public) 与根布局不引入应用运行时
+pnpm audit:slots                   # 扫描插件 slot 契约
+pnpm i18n:build && pnpm i18n:build:check && pnpm lint:i18n
 
 # 桌面（Tauri）
-pnpm tauri dev        # 桌面热重载
-pnpm tauri build      # 当前平台生产安装包
-pnpm tauri info       # 工具链诊断
-pnpm tauri icon       # 由源 PNG 生成桌面图标
+pnpm tauri:dev          # 桌面热重载（先准备原生辅助二进制）
+pnpm tauri:dev:nowatch  # 保持前端热更新，不因 Rust 变动自动重启
+pnpm tauri:build:bundled # 含内置 Node 26.12.1 的生产安装包
+pnpm tauri info         # 工具链诊断
 
-# 文档站点（端口 3001）
+# 文档站点（端口 3001 —— 公开站位于独立仓库 cognia-docs）
 pnpm docs:dev         # Fumadocs 开发（同时生成 docs/.source/）
-pnpm docs:build       # 文档生产构建
-pnpm docs:start       # 文档生产服务器
+pnpm docs:build       # 文档静态导出（docs/out/）
 
 # 移动端（Capacitor）
-pnpm mobile:sync      # next build + capacitor sync
+pnpm mobile:sync      # 需先执行 pnpm build，再 capacitor sync
 pnpm mobile:open:ios
 pnpm mobile:open:android
 
@@ -48,9 +54,9 @@ pnpm monaco:copy      # 把 Monaco 资源复制到 public/
 
 ### 隐式运行
 
-- `predev` 与 `prebuild` 调用 `node scripts/copy-monaco-assets.mjs`，让 Monaco 在 Next.js 启动前就绪。
+- `predev` 与 `prebuild` 执行 `scripts/build/*` 生成模块注册表（`gen-module-registry.mjs`）、拷贝 Monaco 与 OCR 资源、构建工作流嵌入包、产物运行时、内置技能与支持文档语料。
 - `prepare`（在 `pnpm install` 后运行）安装 Husky git hooks。
-- `tauri build` 的 `beforeBuildCommand` 会先跑 `pnpm build`，免去你手动连跑。
+- `tauri:build:bundled` 的 `beforeBuildCommand` 会先准备原生辅助二进制、执行 `pnpm build`、暂存 sidecar，并将 `out/` 同步至 `src-tauri/resources/frontend-dist`。
 
 ### 桌面端开发循环
 
@@ -66,24 +72,16 @@ pnpm monaco:copy      # 把 Monaco 资源复制到 public/
 <Files>
   <Folder name="cognia-next" defaultOpen>
     <Folder name="app">
-      <File name="layout.tsx" />
-      <File name="page.tsx" />
+      <File name="layout.tsx">— 精简根布局（不引入应用运行时）</File>
       <File name="globals.css" />
-      <Folder name="twin">
-        <File name="page.tsx" />
-      </Folder>
-      <Folder name="scheduler" />
-      <Folder name="agent-teams" />
-      <Folder name="canvas" />
-      <Folder name="skills" />
-      <Folder name="a2ui" />
-      <Folder name="workflows" />
-      <Folder name="inbox" />
-      <Folder name="logs" />
+      <Folder name="(app)">— AppFrame（AppRuntime + PlatformShell）与应用路由</Folder>
+      <Folder name="(public)">— PublicFrame（分享页、/status、OAuth 回调）</Folder>
     </Folder>
     <Folder name="components">
-      <Folder name="ui">— vendored shadcn（不写测试）</Folder>
-      <Folder name="ai-elements">— vendored（不写测试）</Folder>
+      <Folder name="ui">— vendored shadcn（86 个文件，不新增单测）</Folder>
+      <Folder name="ai-elements">— vendored AI Elements（不新增单测）</Folder>
+      <Folder name="runtime">— AppRuntime 与平台初始化器</Folder>
+      <Folder name="shell">— PlatformShell（桌面/Web + 移动端）</Folder>
       <Folder name="chat" />
       <Folder name="twin" />
       <Folder name="settings" />
@@ -94,52 +92,57 @@ pnpm monaco:copy      # 把 Monaco 资源复制到 public/
       <Folder name="providers" />
     </Folder>
     <Folder name="lib">
-      <File name="tauri.ts">— 唯一 invoke() 调用点</File>
-      <File name="utils.ts" />
-      <Folder name="claude">— Agent SDK 胶水</Folder>
+      <File name="tauri.ts">— 传输门面（transport.call）</File>
+      <Folder name="utils">— cn() 与通用工具</Folder>
+      <Folder name="modules">— ADR-0250 模块微内核与端口</Folder>
+      <Folder name="claude">— resolveSendOptions 与桥接胶水</Folder>
       <Folder name="twin">— ingest / distill / runtime</Folder>
-      <Folder name="vector">— sqlite-vec + 5 个云端后端</Folder>
-      <Folder name="data">— 备份 schema v3 + 20 个域</Folder>
+      <Folder name="vector">— sqlite-vec + 云端后端</Folder>
+      <Folder name="data">— 备份 schema v3</Folder>
       <Folder name="scheduler" />
       <Folder name="plugin" />
       <Folder name="connectors" />
       <Folder name="workflow" />
       <Folder name="external-bridge" />
-      <Folder name="anthropic-subscription" />
-      <Folder name="db">— Dexie schema v54</Folder>
+      <Folder name="subscription" />
+      <Folder name="db">— Dexie 折叠式 schema（v278）</Folder>
       <Folder name="ai" />
       <Folder name="appearance" />
       <Folder name="i18n" />
       <Folder name="themes" />
     </Folder>
     <Folder name="hooks">— 共享 React hooks</Folder>
+    <Folder name="stores">— Zustand 状态仓库</Folder>
+    <Folder name="packages">— 57 个工作区包（@cognia/*）</Folder>
     <Folder name="i18n">
       <Folder name="messages">
-        <File name="en.json" />
-        <File name="zh-CN.json" />
+        <Folder name="en">— 拆分式英文文案源</Folder>
+        <Folder name="zh-CN">— 拆分式中文文案源</Folder>
+        <File name="en.json">— 生成产物（禁止手改）</File>
+        <File name="zh-CN.json">— 生成产物（禁止手改）</File>
       </Folder>
     </Folder>
     <Folder name="types" />
     <Folder name="sidecar">
-      <File name="claude-host.mjs" />
-      <File name="a2ui-mcp.mjs" />
-      <Folder name="builtin-tools" />
+      <File name="agent-host.mjs">— 标准启动器</File>
+      <File name="claude-host.mjs">— 兼容别名启动器</File>
+      <File name="a2ui-mcp.mjs">— 独立 A2UI MCP</File>
+      <Folder name="src">— 12 层无构建 TS（ADR-0197）</Folder>
     </Folder>
+    <Folder name="crates">— 70 个工作区 crate，按 6 层组织（ADR-0196）</Folder>
     <Folder name="src-tauri">
       <Folder name="src">
-        <File name="lib.rs" />
+        <File name="lib.rs">— 桌面外壳装配</File>
         <File name="commands.rs" />
-        <Folder name="claude" />
-        <Folder name="scheduler" />
-        <Folder name="vector" />
-        <Folder name="workflow" />
-        <Folder name="connectors" />
-        <Folder name="tts" />
+        <Folder name="startup" />
+        <File name="shutdown.rs" />
       </Folder>
       <File name="tauri.conf.json" />
       <File name="Cargo.toml" />
     </Folder>
-    <Folder name="docs">— Fumadocs 文档站点（即本站）</Folder>
+    <Folder name="cli">— cognia-agent 独立终端 CLI</Folder>
+    <Folder name="mobile">— Capacitor 8 iOS/Android 外壳</Folder>
+    <Folder name="docs">— ADR、方案计划、开发指南与证据台账</Folder>
     <File name="package.json" />
     <File name="pnpm-workspace.yaml" />
     <File name="next.config.ts" />
@@ -151,16 +154,13 @@ pnpm monaco:copy      # 把 Monaco 资源复制到 public/
 
 ## 路径别名
 
-| 别名           | 映射到           | 常见用途                            |
-| -------------- | ---------------- | ----------------------------------- |
-| `@/*`          | 仓库根           | 通配（例如 `@/types/index`、`@/scripts`） |
-| `@/components` | `components/`    | UI                                  |
-| `@/lib`        | `lib/`           | 逻辑                                |
-| `@/ui`         | `components/ui/` | shadcn 原语                         |
-| `@/hooks`      | `hooks/`         | 共享 hooks                          |
-| `@/utils`      | `lib/utils.ts`   | `cn()`                              |
+| 别名          | 映射到           | 常见用途                                   |
+| ------------- | ---------------- | ------------------------------------------ |
+| `@/*`         | 仓库根           | 通配（`@/components/...`、`@/lib/...`）    |
+| `@cognia/*`   | `packages/*/src` | 共享工作区包                               |
+| `@/lib/utils` | `lib/utils/`     | `cn()` 辅助函数（`components.json` 引用）  |
 
-在 `tsconfig.json` 与 `components.json` 中配置。新增别名时**两处都要改**。
+在 `tsconfig.json` 与 `components.json` 中配置。不在 pnpm workspace 中的源码直引包（`packages/a2ui-core/`、`packages/feishu-protocol/`）按具体文件路径通过 `@cognia/*` 导入。
 
 文档包（`docs/`）：
 
@@ -182,7 +182,7 @@ pnpm monaco:copy      # 把 Monaco 资源复制到 public/
 
 - 仅函数组件。
 - Hooks 顶层调用，不可条件。
-- 类型与组件同放：`components/foo/foo.tsx` 的 `FooProps` 与 `Foo` 一起。
+- 类型与组件同放（例如 `FooProps` 与其组件定义在同一文件）。
 - RSC vs 客户端：路由优先 RSC；只在需要 state、effect、浏览器 API、Tauri 时加 `"use client"`。
 
 ### 命名
@@ -267,19 +267,13 @@ flowchart LR
 
 ### 覆盖率阈值
 
-每个源文件必须达到 **≥90% 覆盖率**（行、分支、函数）。
-
-```bash
-pnpm test:coverage
-```
-
-Jest 配置（`jest.config.ts`）通过 `coverageThreshold` 按文件强制阈值。CI 拒绝低于阈值的 PR。
+覆盖率采集本地**按需运行**（`pnpm test:coverage`）。完整模式 PR CI 对改动文件执行每项指标 **≥90%**（行、分支、函数）的门禁，`scripts/test/coverage-thresholds.json` 保存各路径的 Jest 覆盖率阈值。
 
 ### 测试位置
 
-- **TypeScript / TSX** —— 与源文件同目录的 `xxx.test.ts(x)`。`lib/avatar.ts` ↔ `lib/avatar.test.ts`。**不要**用 `__tests__/` 或 `tests/` 子目录。
-- **Rust** —— 同 `.rs` 文件底部 `#[cfg(test)] mod tests {}` 块。集成测试可放 `src-tauri/tests/`。
-- **Sidecar** —— `sidecar/builtin-tools/__tests__/*.test.mjs`，用 `pnpm sidecar:test` 运行（Node test runner）。
+- **TypeScript / TSX** —— 与源文件同目录的 `<name>.test.ts(x)`（由 `pnpm audit:colocated-tests` 强制）。**不要**用 `__tests__/` 或 `tests/` 存放单元测试。
+- **Rust** —— 同 `.rs` 文件底部 `#[cfg(test)] mod tests {}` 块（执行 `cargo test -p <crate>`）；集成测试可放 `src-tauri/tests/`。
+- **Sidecar** —— 同位 `*.test.ts` / `*.test.mjs`，由 `pnpm sidecar:test`（Node 测试运行器）运行。
 
 ### 排除覆盖
 
@@ -324,7 +318,7 @@ describe("Button", () => {
 
 Rust：
 
-```rust title="src-tauri/src/scheduler/mod.rs"
+```rust title="crates/cognia-scheduling/src/scheduler/mod.rs"
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -339,7 +333,7 @@ mod tests {
 
 ## shadcn/ui 用法
 
-57 个组件已预装在 `components/ui/`。直接 import：
+`components/ui/` 已预装 86 个 vendored 组件文件，直接导入即可：
 
 ```tsx
 import { Button } from "@/components/ui/button"
@@ -348,7 +342,7 @@ import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog"
 
 **不要**对已有组件再跑 `pnpm dlx shadcn@latest add <name>`（会覆盖本地修改）。
 
-`TooltipProvider` 已经挂在 `app/layout.tsx`，无需额外包裹。
+`TooltipProvider` 已经挂在 `components/runtime/app-runtime.tsx`，无需额外包裹。
 
 需要全新组件（不在 shadcn 目录中）时，写在 `components/<feature>/` 下，而不是塞进 `components/ui/`。
 
@@ -442,7 +436,7 @@ pnpm typecheck
 
 <Cards>
   <Card title="可观测性" href="../subsystems/observability" description="日志、追踪、Sentry 接线" />
-  <Card title="shadcn/ui 接入" href="../ui/shadcn-ui-setup" description="57 个组件的工程约定" />
+  <Card title="shadcn/ui 接入" href="../ui/shadcn-ui-setup" description="86 个组件文件的工程约定" />
   <Card title="部署" href="./deployment" description="Web、桌面、文档站点的构建" />
   <Card title="架构" href="../core/architecture" description="所有约定背后的分层设计" />
 </Cards>

@@ -1,4 +1,10 @@
 {
   "title": "Core Architecture",
-  "pages": ["architecture", "runtime-and-tauri", "sidecar-and-claude-sdk"]
+  "pages": [
+    "architecture",
+    "module-kernel",
+    "rust-workspace",
+    "runtime-and-tauri",
+    "sidecar-and-claude-sdk"
+  ]
 }

@@ -1,0 +1,116 @@
+---
+title: Rust Workspace Layering & Headless Host
+description: How Cognia's 71-member, 6-layer Cargo workspace enforces Tauri-free library crates, separates the desktop shell from the headless cognia-server Host, and gates compile-time feature creep (ADR-0067, ADR-0196).
+---
+
+# Rust Workspace Layering & Headless Host
+
+<Status variant="stable">ADR-0067 · ADR-0196 · Rust 1.99 (MSRV 1.96) · 71 workspace members · 6 layers</Status>
+
+<TLDR>
+  Cognia's Rust backend is a single 71-member Cargo workspace (`Cargo.toml`, shared `Cargo.lock` and
+  `target/`) partitioned into six strict dependency layers: **foundation (14) → platform (19) →
+  domain (25) → companion (2) → service (9) → app (2)**. New Rust logic always goes into the
+  lowest-layer crate under `crates/` that can own it, never as a new top-level module under
+  `src-tauri/src/`. Library crates are **Tauri-free by default** (`#[tauri::command]` shells live
+  behind an optional `tauri-host` feature), allowing the headless `cognia-server` binary,
+  `cognia-cli`, and the static musl `cognia-sandboxd` supervisor to compile without linking WebKit,
+  GTK, or Tauri. Enforced by `pnpm audit:rust-architecture`.
+</TLDR>
+
+<StatGrid>
+  <Stat label="Workspace members" value="71" hint="70 crates/* + src-tauri/" />
+  <Stat label="Strict layers" value="6" hint="foundation → platform → domain → companion → service → app" />
+  <Stat label="Rust toolchain" value="1.99" hint="rust-toolchain.toml (MSRV 1.96)" />
+  <Stat label="App binaries" value="2" hint="cognia-next (desktop) · cognia-server (headless)" />
+</StatGrid>
+
+Decision records: [ADR-0067](../adr/0067-src-tauri-crate-decomposition-and-build-speed) and [ADR-0196](../adr/0196-a-library-crate-links-tauri-only-when-asked).
+
+## The six layers (`scripts/gates/rust-architecture.json`)
+
+```mermaid
+flowchart TB
+  App["6 · app (2)<br/>cognia-next (src-tauri/) · cognia-server (crates/cognia-server)"]
+  Service["5 · service (9)<br/>cognia-cli · cognia-collab-server · cognia-ops-controller · cognia-deploy-agent<br/>cognia-docker-proxy · cognia-bootstrap-agent · cognia-host-installer · cognia-sandbox-runner · cognia-elevated-setup"]
+  Companion["4 · companion (2)<br/>cognia-companion · cognia-companion-rpc"]
+  Domain["3 · domain (25)<br/>git · github-runner · ocr · vector · automation · scheduling · terminal · subscription<br/>connectors · plugin-runtime · skills · tts · gateway · ccswitch · mcp-server · external-agent<br/>task-workspace · task-workspace-host · fleet · observability · agent-state · sandbox-pool · codex-app · codeserver · local-browser"]
+  Platform["2 · platform (19)<br/>sidecar · exec-sandbox · hooks · files · file-share · media · jobs · environment · agents · sandboxd<br/>e2b · remote-desktop · desktop-guest · provider-diagnostics · browser-cookies · desktop-entries<br/>companion-connectivity · companion-bus · companion-security"]
+  Foundation["1 · foundation (14)<br/>core · secrets · net · problem · canonical-json · instrument · git-mirror · headless-contract<br/>tenant-auth · deployment · companion-contract · power · host-service · update-catalog"]
+
+  App --> Service
+  App --> Companion
+  App --> Domain
+  Service --> Companion
+  Service --> Domain
+  Companion --> Domain
+  Domain --> Platform
+  Platform --> Foundation
+
+  classDef app fill:#7c2d12,stroke:#fb923c,color:#fed7aa
+  classDef svc fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef mid fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef base fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class App app
+  class Service,Companion svc
+  class Domain,Platform mid
+  class Foundation base
+```
+
+A crate may depend only on crates in **lower** layers. Same-layer dependencies are rejected unless explicitly listed in `allowedSameLayer` (24 narrow edges in `scripts/gates/rust-architecture.json`, e.g., `cognia-companion-rpc -> cognia-companion`, `cognia-secrets -> cognia-core`).
+
+Seven WASM/TS/Python plugin templates under `crates/cognia-plugin-template*` are intentionally excluded from `[workspace]` because their `wasm32-wasip2` / `opt-level = "s"` profiles conflict with the desktop workspace.
+
+## Tauri-free crates and `tauri-host` feature isolation
+
+- With default features, **no library crate may reach `tauri` or any `tauri-plugin-*`**.
+- Desktop command shells (`#[tauri::command]`) and `AppHandle` adapters live behind the crate's optional `tauri-host` feature (`desktop-host` for `cognia-observability`).
+- Only `cognia-next` (`src-tauri/`) is allowed to enable `tauri-host`.
+- Consequently, `crates/cognia-server` (the headless Host), `crates/cognia-cli`, and `crates/cognia-collab-server` share the exact same Rust domain crates without linking WebKit, GTK, tray icons, or Tauri.
+
+## Forbidden reach and dependency feature budgets
+
+`scripts/gates/check-rust-architecture.mjs` enforces seven checks against `cargo metadata`:
+
+1. **Complete layer mapping**: every workspace member has a declared layer.
+2. **Downward edges**: all internal edges point down or appear in `allowedSameLayer`.
+3. **Forbidden transitive reach**:
+   - `foundation` crates may never reach `tauri`, `wry`, `rquickjs`, `wasmtime`, `matrix-sdk`, `uiautomation`, or `webrtc`.
+   - `cognia-sandboxd` (static musl in-sandbox supervisor) may never reach `cognia-net`, `cognia-environment`, or `reqwest`.
+   - `cognia-server` (headless Host) may never reach `tauri`, `wry`, `webkit2gtk`, `gtk`, `muda`, or `tray-icon`.
+4. **Tauri-free defaults**: library crates never pull `tauri` under default features.
+5. **Single `tauri-host` enabler**: only `cognia-next` enables `tauri-host`.
+6. **App-shell allowlist (`src-tauri/src/`)**: new top-level modules under `src-tauri/src/` fail the gate; its module list and LOC ceiling shrink with each extraction.
+7. **Direct dependency feature budgets**:
+   - `tokio`: `"full"` is forbidden (declare exact features used).
+   - `wasmtime-wasi`: `default-features = false`, `"p2"` only.
+   - `reqwest`: `"rustls"` is forbidden (use `rustls-no-provider` with `cognia-net`'s `ring` provider).
+   - `keyring`: direct dependency allowed only in `cognia-secrets` and `cognia-next`.
+   - `zip`: `default-features = false`, no `deflate` / `deflate-zopfli`.
+
+## Desktop vs. Headless Host (`cognia-next` vs. `cognia-server`)
+
+| Binary | Crate | What it assembles |
+| --- | --- | --- |
+| `cognia-next` | `src-tauri/` (`app_lib`) | Desktop Tauri 2.12 window, tray, shortcuts, overlays, `tauri-host` command adapters, plus embedded Host services. |
+| `cognia-server` | `crates/cognia-server/` | Headless always-on Host (ADR-0059, ADR-0196 P9, ADR-0235) serving Companion HTTP/WS/WebRTC, scheduler, agent runs, connectors, and multi-tenant partitions with zero GUI/WebView dependencies. |
+
+## Verification commands
+
+```bash
+pnpm audit:rust-architecture          # Fast workspace metadata gate (7 checks)
+pnpm audit:rust-architecture:deep     # Deep feature/closure verification
+cargo test -p <crate>                 # Unit tests for a single library crate
+cargo test -p <crate> --features tauri-host
+cargo test --manifest-path src-tauri/Cargo.toml
+pnpm rust:fmt:check && pnpm rust:clippy
+```
+
+## Where to change
+
+| Goal | Location |
+| --- | --- |
+| Add new Rust domain logic | Lowest applicable crate under `crates/cognia-*/src/` |
+| Expose a crate command to desktop Tauri | Gate `#[tauri::command]` behind `#[cfg(feature = "tauri-host")]` and wire in `src-tauri/src/lib.rs` |
+| Add a new crate to the workspace | Add to root `Cargo.toml` AND assign its layer in `scripts/gates/rust-architecture.json` |
+| Check layer rules or shrink baseline | `scripts/gates/check-rust-architecture.mjs` & `scripts/gates/rust-architecture-baseline.json` |
