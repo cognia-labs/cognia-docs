@@ -5,6 +5,7 @@ import { baseOptions } from "@/lib/layout.shared"
 import { ReadingProgress } from "@/components/reading-progress"
 import { BackToTop } from "@/components/back-to-top"
 import { StaticDocsLayout } from "@/components/docs-layout"
+import { sidebarTree } from "@/lib/home-sections"
 
 export default async function Layout({
   params,
@@ -15,12 +16,13 @@ export default async function Layout({
 }) {
   const { lang } = await params
   const options = baseOptions(lang)
+  const tree = process.env.NODE_ENV === "development" ? source.getPageTree(lang) : undefined
 
   return (
     <>
       <ReadingProgress />
-      {process.env.NODE_ENV === "development" ? (
-        <DocsLayout {...options} tree={source.getPageTree(lang)}>
+      {tree ? (
+        <DocsLayout {...options} tree={sidebarTree(tree, lang)}>
           {children}
         </DocsLayout>
       ) : (

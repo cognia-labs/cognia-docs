@@ -75,6 +75,8 @@ describe("PageFooter", () => {
     )
 
     expect(screen.getByText("2026年7月22日")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "在 GitHub 上编辑此页" })).toBeInTheDocument()
+    expect(screen.getByText(/最后更新/)).toBeInTheDocument()
   })
 
   it("still dates a locale-shared page, which has no language segment", () => {

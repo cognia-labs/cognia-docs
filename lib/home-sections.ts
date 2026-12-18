@@ -11,6 +11,10 @@
  * module the Jest graph can load without fumadocs' ESM-only entry points.
  */
 
+import type { Root } from "fumadocs-core/page-tree"
+import en from "../messages/en.json"
+import zh from "../messages/zh-CN.json"
+
 export type TreeNode =
   | { type: "page"; name: unknown; url: string }
   | { type: "separator"; name?: unknown }
@@ -38,6 +42,27 @@ export interface HomeGroup {
 }
 
 const PREVIEW_LENGTH = 3
+
+/** Replace repeated folder labels with one directory heading in the sidebar.
+ * The original separators still organize the landing page. */
+export function sidebarTree(tree: Root, lang: string): Root {
+  const directory = (lang === "zh" ? zh : en).docsSite.home.browseEyebrow
+  let introduced = false
+  const children = tree.children.flatMap((node, index) => {
+    const next = tree.children[index + 1]
+    if (
+      node.type !== "separator" ||
+      next?.type !== "folder" ||
+      !text(node.name) ||
+      text(node.name).toLowerCase() !== text(next.name).toLowerCase()
+    )
+      return [node]
+    if (introduced) return []
+    introduced = true
+    return [{ ...node, name: directory }]
+  })
+  return { ...tree, children }
+}
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : ""

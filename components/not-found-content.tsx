@@ -59,7 +59,9 @@ function NotFoundBody({ locale }: { locale: Locale }) {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-6 px-6 text-center">
-      <p className="text-7xl font-semibold tracking-tight text-fd-muted-foreground/40">404</p>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/art/atlas.webp" alt="" width={280} height={158} />
+      <p className="font-mono text-xl tracking-widest text-fd-primary">404</p>
 
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold text-fd-foreground">{t("heading")}</h1>

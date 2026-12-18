@@ -57,6 +57,40 @@ beforeEach(() => {
 })
 
 describe("HomePage hero", () => {
+  it("adds the light projection only to a loaded illustration", () => {
+    const { container } = renderHome()
+    const art = container.querySelector(".archive-scene")!
+    expect(container.querySelector("canvas")).toBeNull()
+    fireEvent.load(art)
+    expect(container.querySelector("canvas")).toHaveAttribute("aria-hidden", "true")
+    fireEvent.error(art)
+    expect(container.querySelector("canvas")).toBeNull()
+  })
+
+  it("recognizes a completed image even without another load event", () => {
+    const done = jest.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true)
+    const width = jest.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(880)
+    try {
+      const { container } = renderHome()
+      expect(container.querySelector(".archive")).toHaveAttribute("data-state", "ready")
+    } finally {
+      width.mockRestore()
+      done.mockRestore()
+    }
+  })
+
+  it("keeps search usable while the archive loads and defers the export illustration", () => {
+    const { container } = renderHome()
+    const art = container.querySelector('img[src="/art/archive.webp"]')
+    expect(art).toHaveAttribute("fetchpriority", "high")
+    expect(art).toHaveAttribute("alt", "")
+    expect(container.querySelector('img[src="/art/atlas.webp"]')).toHaveAttribute("loading", "lazy")
+    fireEvent.click(screen.getByRole("button", { name: /searchHint/ }))
+    expect(setOpenSearch).toHaveBeenCalledWith(true)
+    fireEvent.load(art!)
+    expect(art).toHaveClass("is-ready")
+  })
+
   it("leads with the title and both calls to action", () => {
     renderHome()
     expect(screen.getByRole("heading", { level: 1, name: "title" })).toBeInTheDocument()

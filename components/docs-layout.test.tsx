@@ -1,6 +1,18 @@
 import { render, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { StaticDocsLayout } from "./docs-layout"
+import { sidebarTree } from "../lib/home-sections"
+
+it("localizes a directory folded from repeated category names", () => {
+  const tree = {
+    name: "Docs",
+    children: [
+      { type: "separator" as const, name: "聊天" },
+      { type: "folder" as const, name: "聊天", children: [] },
+    ],
+  }
+  expect(sidebarTree(tree, "zh").children[0].name).toBe("文档目录")
+})
 
 jest.mock("collections/docs-navigation.json", () => ({
   en: { name: "English docs", children: [] },

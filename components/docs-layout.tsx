@@ -5,6 +5,7 @@ import type { Root } from "fumadocs-core/page-tree"
 import { DocsLayout } from "fumadocs-ui/layouts/docs"
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared"
 import navigation from "collections/docs-navigation.json"
+import { sidebarTree } from "../lib/home-sections"
 
 export function StaticDocsLayout({
   lang,
@@ -19,7 +20,7 @@ export function StaticDocsLayout({
   const tree = (navigation as Record<string, Root>)[lang]
 
   return (
-    <DocsLayout {...options} tree={tree}>
+    <DocsLayout {...options} tree={sidebarTree(tree, lang)}>
       {children}
     </DocsLayout>
   )

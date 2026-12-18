@@ -1,38 +1,38 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef } from "react"
 
 export function ReadingProgress() {
-  const [progress, setProgress] = useState(0)
+  const bar = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    function compute() {
-      const doc = document.documentElement
-      const scrollTop = window.scrollY
-      const max = doc.scrollHeight - window.innerHeight
-      if (max <= 0) {
-        setProgress(0)
-        return
-      }
-      const pct = Math.min(100, Math.max(0, (scrollTop / max) * 100))
-      setProgress(pct)
-    }
+    if (window.CSS?.supports?.("animation-timeline: scroll(root)") || !bar.current) return
 
-    compute()
-    window.addEventListener("scroll", compute, { passive: true })
-    window.addEventListener("resize", compute)
+    // Browsers without native scroll timelines still follow content that grows
+    // after navigation (diagrams, disclosures, fonts) without a render per tick.
+    const element = bar.current
+    let frame = 0
+    function update() {
+      frame = 0
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+      element.style.transform = `scaleX(${progress})`
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    const observer = new ResizeObserver(schedule)
+    observer.observe(document.body)
+    update()
+    window.addEventListener("scroll", schedule, { passive: true })
+    window.addEventListener("resize", schedule)
     return () => {
-      window.removeEventListener("scroll", compute)
-      window.removeEventListener("resize", compute)
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      window.removeEventListener("scroll", schedule)
+      window.removeEventListener("resize", schedule)
     }
   }, [])
 
-  return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px]">
-      <div
-        className="h-full bg-gradient-to-r from-fuchsia-500 via-violet-500 to-sky-500 transition-[width] duration-150 ease-out"
-        style={{ width: `${progress}%` }}
-      />
-    </div>
-  )
+  return <div ref={bar} aria-hidden className="reading-progress" />
 }

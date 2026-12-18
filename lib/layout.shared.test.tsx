@@ -12,7 +12,7 @@ describe("docs layout branding", () => {
   it("uses the Cognia product name beside the brand mark in navigation", () => {
     const { container } = render(<>{baseOptions("en").nav?.title}</>)
     expect(screen.getByText("Cognia")).toBeInTheDocument()
-    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true")
+    expect(container.querySelector("img")).toHaveAttribute("aria-hidden", "true")
   })
 
   it("sends the brand link to the locale's landing page", () => {

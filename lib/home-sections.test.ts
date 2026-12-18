@@ -1,4 +1,23 @@
-import { findTopLevelPage, homeGroups, type TreeNode } from "./home-sections"
+import { findTopLevelPage, homeGroups, sidebarTree, type TreeNode } from "./home-sections"
+
+it("groups folders without repeating the same section label or dropping links", () => {
+  const nodes: Parameters<typeof sidebarTree>[0]["children"] = [
+    { type: "separator", name: "Core architecture" },
+    { type: "folder", name: "Core Architecture", children: [] },
+    { type: "separator", name: "聊天" },
+    { type: "folder", name: "聊天", children: [] },
+    { type: "separator", name: "Reference" },
+    { type: "folder", name: "ADR", children: [] },
+  ]
+  expect(sidebarTree({ name: "Docs", children: nodes }, "en").children.map((n) => n.name)).toEqual([
+    "Directory",
+    "Core Architecture",
+    "聊天",
+    "Reference",
+    "ADR",
+  ])
+  expect(nodes[0].name).toBe("Core architecture")
+})
 
 const page = (name: string, url: string): TreeNode => ({ type: "page", name, url })
 

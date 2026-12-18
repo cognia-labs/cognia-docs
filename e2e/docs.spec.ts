@@ -47,7 +47,8 @@ test("shared pages remain available in both languages", async ({ page }) => {
   for (const lang of ["en", "zh"]) {
     await page.goto(`/${lang}/docs/plugin-dev/api-overview`)
     await expect(page.getByRole("heading", { level: 1 }).first()).not.toBeEmpty()
-    await expect(page.getByRole("link", { name: "Edit this page on GitHub" })).toHaveAttribute(
+    const name = lang === "zh" ? "在 GitHub 上编辑此页" : "Edit this page on GitHub"
+    await expect(page.getByRole("link", { name, exact: true })).toHaveAttribute(
       "href",
       "https://github.com/cognia-labs/cognia-docs/edit/main/content/docs/plugin-dev/api-overview.mdx"
     )
@@ -72,10 +73,11 @@ test("404, preserved ADR redirects and machine-readable surfaces survive extract
   const missing = await page.goto("/en/docs/this-page-does-not-exist")
   expect(missing?.status()).toBe(404)
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
-  const old = await request.get("/en/docs/adr/0242-macos-screen-off-virtual-display", {
+  const old = await request.get("/en/docs/adr/0269-macos-screen-off-virtual-display", {
     maxRedirects: 0,
   })
   expect(old.status()).toBe(301)
+  expect(old.headers()["location"]).toBe("/en/docs/adr/0242-macos-screen-off-virtual-display")
   for (const route of [
     "/llms.txt",
     "/en/llms-full.txt",

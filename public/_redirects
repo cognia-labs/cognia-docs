@@ -16,8 +16,8 @@
 /en/docs/connectors/phase-1-ship-gate /en/docs/connectors/release-verification 301
 /md/en/connectors/phase-1-ship-gate.md /md/en/connectors/release-verification.md 301
 
-# Preserve the published URL of the renumbered historical decision.
-/en/docs/adr/0242-macos-screen-off-virtual-display /en/docs/adr/0269-macos-screen-off-virtual-display 301
-/md/en/adr/0242-macos-screen-off-virtual-display.md /md/en/adr/0269-macos-screen-off-virtual-display.md 301
-/zh/docs/adr/0242-macos-screen-off-virtual-display /zh/docs/adr/0269-macos-screen-off-virtual-display 301
-/md/zh/adr/0242-macos-screen-off-virtual-display.md /md/zh/adr/0269-macos-screen-off-virtual-display.md 301
+# Preserve the previously published URL of the virtual-display ADR after dev claimed ADR-0269 for sandbox capacity leases.
+/en/docs/adr/0269-macos-screen-off-virtual-display /en/docs/adr/0242-macos-screen-off-virtual-display 301
+/md/en/adr/0269-macos-screen-off-virtual-display.md /md/en/adr/0242-macos-screen-off-virtual-display.md 301
+/zh/docs/adr/0269-macos-screen-off-virtual-display /zh/docs/adr/0242-macos-screen-off-virtual-display 301
+/md/zh/adr/0269-macos-screen-off-virtual-display.md /md/zh/adr/0242-macos-screen-off-virtual-display.md 301

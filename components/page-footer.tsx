@@ -2,6 +2,8 @@
 // root, not to `docs/`, and this component has tests.
 import { formatDocsDate } from "../lib/time-zone"
 import type { PageOrigin } from "../lib/page-origin"
+import en from "../messages/en.json"
+import zh from "../messages/zh-CN.json"
 
 const DEFAULT_OWNER = { repository: "cognia-labs/cognia-docs", branch: "main" }
 type PageOwner = Pick<PageOrigin, "repository" | "branch" | "revision">
@@ -60,7 +62,7 @@ export function PageFooter({ slug, sourcePath, lastModified, origin }: Props) {
   const editHref = buildEditPath(sourcePath, origin)
   const altHref = buildAlternateHref(slug)
   const locale = detectLocale(slug)
-  const altLabel = locale === "en" ? "中文版本" : locale === "zh" ? "English version" : null
+  const copy = (locale === "zh" ? zh : en).docsSite.footer
   const lastModifiedLabel = lastModified ? formatDocsDate(lastModified, locale) : null
 
   return (
@@ -86,10 +88,10 @@ export function PageFooter({ slug, sourcePath, lastModified, origin }: Props) {
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
               <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
             </svg>
-            Edit this page on GitHub
+            {copy.edit}
           </a>
 
-          {altHref && altLabel ? (
+          {altHref ? (
             <a
               href={altHref}
               className="inline-flex items-center gap-1.5 rounded-md border border-fd-border bg-fd-card px-3 py-1.5 transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground"
@@ -108,28 +110,26 @@ export function PageFooter({ slug, sourcePath, lastModified, origin }: Props) {
                 <path d="M2 12h20" />
                 <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
               </svg>
-              {altLabel}
+              {copy.alternate}
             </a>
           ) : null}
         </div>
 
         {lastModified && lastModifiedLabel ? (
           <span className="text-xs">
-            Last updated: <time dateTime={lastModified}>{lastModifiedLabel}</time>
+            {copy.updated} <time dateTime={lastModified}>{lastModifiedLabel}</time>
           </span>
         ) : null}
       </div>
 
       <div className="flex items-center justify-between gap-3 rounded-lg border border-fd-border bg-fd-card/50 px-4 py-3">
-        <span className="text-sm">
-          {locale === "zh" ? "这页有用吗？" : "Was this page helpful?"}
-        </span>
+        <span className="text-sm">{copy.feedback}</span>
         <div className="flex gap-2">
           <a
             href={buildFeedbackHref(slug, sourcePath, true, origin)}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={locale === "zh" ? "有帮助" : "Helpful"}
+            aria-label={copy.yes}
             className="flex h-8 w-8 items-center justify-center rounded-md border border-fd-border transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground"
           >
             👍
@@ -138,7 +138,7 @@ export function PageFooter({ slug, sourcePath, lastModified, origin }: Props) {
             href={buildFeedbackHref(slug, sourcePath, false, origin)}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={locale === "zh" ? "没有帮助" : "Not helpful"}
+            aria-label={copy.no}
             className="flex h-8 w-8 items-center justify-center rounded-md border border-fd-border transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground"
           >
             👎

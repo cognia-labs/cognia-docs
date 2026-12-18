@@ -51,6 +51,7 @@ describe("NotFoundContent", () => {
 
     expect(screen.getByRole("heading", { name: "页面不存在" })).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "返回文档首页" })).toHaveAttribute("href", "/zh/docs")
+    expect(document.querySelector('img[src="/art/atlas.webp"]')).toHaveAttribute("alt", "")
   })
 
   it("pins the same global time zone as the docs root provider", () => {
