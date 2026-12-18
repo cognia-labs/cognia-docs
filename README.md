@@ -34,7 +34,7 @@ pnpm check
 
 The importer reads committed content only. It never copies arbitrary checkout files, follows symlinks, or imports uncommitted edits. `pnpm publication:check` detects edited, missing and injected snapshot files without accessing the product checkout. Normal install, test, build and deploy require no parent configuration, sibling checkout or source download.
 
-The original conflicting virtual-display ADR URL redirects to ADR-0251 in both HTML and Markdown. Keep these redirects when refreshing the source.
+The previously published `/adr/0269-macos-screen-off-virtual-display` URL redirects to `/adr/0242-macos-screen-off-virtual-display` in both HTML and Markdown (while ADR-0269 on `dev` is sandbox capacity leases). Keep these redirects when refreshing the source.
 
 ## Application help publication
 

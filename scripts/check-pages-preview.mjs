@@ -25,10 +25,11 @@ for (const route of [
 ])
   assert.equal((await fetch(origin + route)).status, 200, route)
 assert.equal((await fetch(origin + "/en/docs/this-page-does-not-exist")).status, 404)
-const old = await fetch(origin + "/en/docs/adr/0242-macos-screen-off-virtual-display", {
+const old = await fetch(origin + "/en/docs/adr/0269-macos-screen-off-virtual-display", {
   redirect: "manual",
 })
 assert.equal(old.status, 301)
+assert.equal(old.headers.get("location"), "/en/docs/adr/0242-macos-screen-off-virtual-display")
 const search = await fetch(origin + "/api/search")
 assert.equal(search.status, 200)
 assert.equal(search.headers.get("content-encoding"), "gzip")

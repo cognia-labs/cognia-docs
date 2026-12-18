@@ -14,7 +14,12 @@ test("explicitStatus requires a populated Status section", () => {
 })
 
 test("catalog audit accepts aligned locales and the historical duplicate allowlist", () => {
-  const files = ["0013-command-manifest.md", "0013-wasm-plugins.md"]
+  const files = [
+    "0013-command-manifest.md",
+    "0013-wasm-plugins.md",
+    "0242-macos-screen-off-virtual-display.md",
+    "0242-the-browser-companion-names-the-capabilities-it-adds.md",
+  ]
   const sources = Object.fromEntries(
     files.map((file) => [file, "# ADR\n\n## Status\n\nAccepted\n"])
   )
@@ -22,8 +27,20 @@ test("catalog audit accepts aligned locales and the historical duplicate allowli
     auditAdrCatalog({
       filesByLocale: { en: files, zh: files },
       pagesByLocale: {
-        en: ["index", "0013-command-manifest", "0013-wasm-plugins"],
-        zh: ["index", "0013-command-manifest", "0013-wasm-plugins"],
+        en: [
+          "index",
+          "0013-command-manifest",
+          "0013-wasm-plugins",
+          "0242-macos-screen-off-virtual-display",
+          "0242-the-browser-companion-names-the-capabilities-it-adds",
+        ],
+        zh: [
+          "index",
+          "0013-command-manifest",
+          "0013-wasm-plugins",
+          "0242-macos-screen-off-virtual-display",
+          "0242-the-browser-companion-names-the-capabilities-it-adds",
+        ],
       },
       sourcesByLocale: { en: sources, zh: sources },
     }),

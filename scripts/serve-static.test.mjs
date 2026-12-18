@@ -7,7 +7,7 @@ import { test } from "node:test"
 import { createStaticServer } from "./serve-static.mjs"
 async function fixture(t, worker = false) {
   const root = mkdtempSync(join(tmpdir(), "docs-preview-"))
-  for (const file of ["en/docs/guide.html", "404.html", "md/en/guide.md"]) {
+  for (const file of ["en/docs/guide.html", "404.html", "md/en/guide.md", "art/archive.webp"]) {
     mkdirSync(join(root, file, ".."), { recursive: true })
     writeFileSync(join(root, file), file)
   }
@@ -42,6 +42,12 @@ test("serves clean URLs, Markdown, 404s and Pages redirects", async (t) => {
   const redirect = await fetch(base + "/docs/guide?q=1", { redirect: "manual" })
   assert.equal(redirect.status, 302)
   assert.equal(redirect.headers.get("location"), "/zh/docs/guide?q=1")
+})
+test("serves WebP artwork as images with MIME sniffing disabled", async (t) => {
+  const base = await fixture(t)
+  const response = await fetch(base + "/art/archive.webp")
+  assert.equal(response.headers.get("content-type"), "image/webp")
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff")
 })
 test("runs the shipped compressed-search response through the Worker", async (t) => {
   const base = await fixture(t, true),
