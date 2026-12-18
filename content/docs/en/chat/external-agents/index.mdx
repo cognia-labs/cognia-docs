@@ -55,7 +55,7 @@ to satisfy three constraints:
    (`acp-client.ts:1796`). Cognia must answer those as a well-behaved ACP client.
 2. **Static export has no server.** `next.config.ts` forces `output: "export"`; spawning a child
    process needs a process host. The desktop's is a pure pass-through in
-   `src-tauri/src/external_agent/`; the `cognia` CLI and the headless Host spawn through Node. A
+   `crates/cognia-external-agent/src/`; the `cognia` CLI and the headless Host spawn through Node. A
    browser or phone paired with a Host runs its turns on that Host (`external_agent_run_turn`) and
    renders the frames the Host publishes; a shell with neither sees `transport_blocked`.
 3. **Every runtime must look identical downstream.** The chat renderer, the trace dashboard, and the
@@ -72,7 +72,7 @@ is annotated with the file and line where the work happens.
 flowchart TB
   subgraph ENTRY["Entry points"]
     direction LR
-    CHAT["chat turn<br/>use-claude-chat.ts:782"]
+    CHAT["chat turn<br/>use-agent-chat.ts:782"]
     TEAM["Agent Team mention<br/>workspace/page.tsx:137"]
     PLUG["plugin ctx.agent<br/>context.ts:702"]
   end
@@ -93,7 +93,7 @@ flowchart TB
     OC["OpenCodeClientAdapter<br/>opencode-client.ts:122"]
   end
 
-  subgraph PROC["Process / transport — src-tauri/src/external_agent"]
+  subgraph PROC["Process / transport — crates/cognia-external-agent/src"]
     direction LR
     SPAWN["spawn_external_agent<br/>commands.rs:34"]
     AGENT["the foreign CLI<br/>npx @zed-industries/codex-acp · …"]
@@ -169,7 +169,7 @@ Every external turn — whatever entry point fired it — flows through the same
 External agents are never the *default* — a chat turn only routes to one when the runtime store says
 so. The three dispatch edges:
 
-- **Chat** — `use-claude-chat.ts:744` reads `useAgentRuntimeStore.runtime`; if `"external"`, it
+- **Chat** — `use-agent-chat.ts:744` reads `useAgentRuntimeStore.runtime`; if `"external"`, it
   dynamically imports `executeOnExternalAgent` and calls it at `:782`, streaming events into a
   pre-allocated assistant message.
 - **Agent Team** — `app/(app)/agent-teams/workspace/page.tsx:137` wires the manager's `executeStreaming`

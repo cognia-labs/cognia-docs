@@ -11,7 +11,7 @@ description: 插件将角色打包为可移植角色包，并注册到内存覆�
 - 清单字段 `characterPacks: PluginCharacterPackDef[]` —— `types/plugin/plugin.ts:572`；能力 `"character-pack"` 在 `lib/plugin/contracts/capability-bridge-map.ts:228` 处分发。
 - 覆盖层注册表（内存中，永不进 Dexie）：`lib/plugin/registries/character-pack-registry.ts:37`。
 - 运行时 id `cognia-pack:<pluginId>:<packId>:<localId>` —— `buildOverlayCharacterId` 位于 `character-pack-registry.ts:162`。
-- SDK 作者辅助函数 `defineCharacterPack` —— `lib/plugin/sdk/define-character-pack.ts:46`（软上限 50，64 KB 头像警告）。
+- SDK 作者辅助函数 `defineCharacterPack` —— `packages/plugin-sdk/src/define/define-character-pack.ts:46`（软上限 50，64 KB 头像警告）。
 - `requires` 是警告而非阻断 —— `lib/plugin/character-pack/validate-requires.ts:56`。
 - 第一方内置角色也搭乘覆盖层 —— `plugins/cognia-builtin-characters/src/index.ts:32`。
 </TLDR>
@@ -68,7 +68,7 @@ export interface PluginCharacterDef {
   /** Required. The persona's system prompt. */
   systemPrompt: string
 
-  // ---- Optional Character subset (mirrors lib/claude/types.ts:Character) ----
+  // ---- Optional Character subset (mirrors packages/agent-config-types/src/index.ts:Character) ----
   model?: string
   providerId?: string
   permissionMode?: SendOptions["permissionMode"]
@@ -139,7 +139,7 @@ export interface PluginCharacterPackDef {
 `defineCharacterPack()` 是一个带类型的透传函数，同时在作者编写时强制结构规则：至少一个角色、`localId` 唯一、50 个角色的软上限，以及对未知语音提供方 / 超大头像的非阻断警告。
 
 ```ts
-// lib/plugin/sdk/define-character-pack.ts:46-69
+// packages/plugin-sdk/src/define/define-character-pack.ts:46-69
 export function defineCharacterPack(def: PluginCharacterPackDef): PluginCharacterPackDef {
   if (!def.characters || def.characters.length === 0) {
     throw new Error(`defineCharacterPack: pack "${def.id}" must declare at least one character`)

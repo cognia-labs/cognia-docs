@@ -39,7 +39,7 @@ flowchart TB
     Template["applyTemplate ($1..$9 · $ARGUMENTS)"]
   end
 
-  subgraph Rust["src-tauri/src/files.rs"]
+  subgraph Rust["crates/cognia-files/src/files.rs"]
     Scan["slash_commands_scan"]
     Memory["memory_append"]
   end
@@ -88,8 +88,8 @@ flowchart TB
 
 | 命令                                  | 文件                     | 作用                                                                                                                      |
 | ------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `slash_commands_scan(cwd?: string)`   | `src-tauri/src/files.rs` | 递归扫描 `<cwd>/.claude/commands/**/*.md` 与 `~/.claude/commands/**/*.md`，至多 8 层深度，解析 YAML frontmatter 与 body。 |
-| `memory_append(scope, content, cwd?)` | `src-tauri/src/files.rs` | 给 `/memory` 命令使用：追加一行到 project 或 user 的 `CLAUDE.md`。                                                        |
+| `slash_commands_scan(cwd?: string)`   | `crates/cognia-files/src/files.rs` | 递归扫描 `<cwd>/.claude/commands/**/*.md` 与 `~/.claude/commands/**/*.md`，至多 8 层深度，解析 YAML frontmatter 与 body。 |
+| `memory_append(scope, content, cwd?)` | `crates/cognia-files/src/files.rs` | 给 `/memory` 命令使用：追加一行到 project 或 user 的 `CLAUDE.md`。                                                        |
 
 ## 数据流 / 控制流
 
@@ -292,8 +292,8 @@ registerSlashCommand({
 
 frontmatter 支持的字段在 Rust 端 `SlashCommandFile` 与 TS 端 `SlashCommand` 之间手动对齐。新增字段需要同时改：
 
-1. `src-tauri/src/files.rs:SlashCommandFile`（serde）
-2. `src-tauri/src/files.rs:collect_command_files`（解析）
+1. `crates/cognia-files/src/files.rs:SlashCommandFile`（serde）
+2. `crates/cognia-files/src/files.rs:collect_command_files`（解析）
 3. `lib/slash-commands/custom.ts:RawCommand` + `toSlashCommand`
 4. `lib/slash-commands/builtin.ts:SlashCommand`（消费侧）
 5. `components/settings/slash-commands/command-editor-dialog.tsx`（编辑 UI）

@@ -10,18 +10,18 @@ description: Where the external-agent runtime connects to the rest of Cognia —
 <TLDR>
   The runtime in `lib/ai/agent/external/` is self-contained; this page is the map of every place it
   touches the rest of the app. A chat turn routes to it only when `useAgentRuntimeStore.runtime ===
-  "external"` — checked at `use-claude-chat.ts:744`, dispatched at `:782` via `executeOnExternalAgent`.
+  "external"` — checked at `use-agent-chat.ts:744`, dispatched at `:782` via `executeOnExternalAgent`.
   Agent Teams drive it through a composite streamer (`workspace/page.tsx:137`). Plugins reach it
   through `ctx.agent.runExternalAgent` (`context.ts:662`), gated by the `agent:dispatch-external`
   permission (`:668`). Execution runs wherever a process host does: on the desktop the Rust
   `external_agent` module spawns the CLI as a pure stdio pass-through, the `cognia` CLI and the
   headless Host spawn through Node, and a paired browser or phone runs its turns on its Host, and `run_agent_hook`
-  (`hooks/commands.rs:55`) runs settings.json hooks. Configs persist to **`localStorage`** (key
+  (`crates/cognia-hooks/src/commands.rs`) runs settings.json hooks. Configs persist to **`localStorage`** (key
   `cognia-external-agents`), not Dexie, and are rehydrated into the manager at startup.
 </TLDR>
 
 <StatGrid>
-  <Stat label="Chat chokepoint" value="use-claude-chat.ts:782" hint="executeOnExternalAgent, runtime==='external' :744" />
+  <Stat label="Chat chokepoint" value="use-agent-chat.ts:782" hint="executeOnExternalAgent, runtime==='external' :744" />
   <Stat label="Plugin API" value="ctx.agent.runExternalAgent" hint="context.ts:662 · gate :668" />
   <Stat label="Permission" value="agent:dispatch-external" hint="permission-api.ts:51 · Rust parity cmd_lint.rs:43" />
   <Stat label="Rust commands" value="2 surfaces" hint="external_agent/* spawn · hooks/run_agent_hook" />
@@ -34,7 +34,7 @@ description: Where the external-agent runtime connects to the rest of Cognia —
 ```mermaid
 flowchart TB
   subgraph FE["Frontend dispatch"]
-    CHATHK["use-claude-chat.ts:744<br/>runtime === external?"]
+    CHATHK["use-agent-chat.ts:744<br/>runtime === external?"]
     TEAM["workspace/page.tsx:137<br/>composite streamer"]
     PLUG["context.ts:702<br/>ctx.agent.runExternalAgent"]
     RUNSEL["runtime-selector.tsx<br/>useAgentRuntimeStore"]
@@ -96,7 +96,7 @@ so they cannot disagree — before it, selecting an agent in the manager changed
 chat actually dispatched. Selecting an agent deliberately does **not** switch the runtime lane; only
 the composer's runtime chip does that.
 
-The actual dispatch is in `hooks/chat/use-claude-chat.ts` — **not** `use-team-chat.ts`:
+The actual dispatch is in `hooks/chat/use-agent-chat.ts` — **not** `use-team-chat.ts`:
 
 1. `const agentRuntime = useAgentRuntimeStore.getState().runtime` (`:744`).
 2. `if (agentRuntime === "external")` (`:745`) → read `externalAgentId` (`:746`).
@@ -152,7 +152,7 @@ The permission is wired in five places (the standard plugin-permission recipe):
 | Guard registry (description + list) | `lib/plugin/security/permission-guard.ts` | 143 / 185 |
 | Valid-permission set | `lib/plugin/core/validation.ts` | 80 |
 | Type surface (`PluginAgentAPI.runExternalAgent`) | `types/plugin/plugin.ts` | 1825 |
-| Rust parity (lint mirror) | `crates/cognia-cli/src/cmd_lint.rs` | 43 |
+| Rust parity (lint mirror) | `crates/cognia-cli/src/commands/lint/` | 43 |
 
 Plugins can also **contribute presets** via the `externalAgentPresets` manifest field
 (`types/plugin/plugin.ts:564`) / `ctx.registerExternalAgentPreset` (`:1845`), bridged by the
@@ -225,7 +225,7 @@ hosts the runtime selector. The card component is
 On the desktop, agents execute through this bridge (the `cognia` CLI and the headless Host spawn
 through Node instead). There are **two** Rust surfaces:
 
-- **Process bridge** — `src-tauri/src/external_agent/` (`mod` at `lib.rs:14`), a pure stdio
+- **Process bridge** — `crates/cognia-external-agent/src/` (`mod` at `lib.rs:14`), a pure stdio
   pass-through that parses nothing. `spawn_external_agent` (`commands.rs`) starts the CLI;
   `send_to_external_agent` and `kill_external_agent` drive it. stdout/stderr/exit are forwarded
   **event-driven** through an `ExternalAgentEventSink` (per-process reader + supervisor tasks emit
@@ -262,7 +262,7 @@ why a restart re-spawns the agent fresh rather than restoring a transcript.
 
 | Seam | Edge | File:line |
 | --- | --- | --- |
-| Chat | `executeOnExternalAgent` | `use-claude-chat.ts:782` |
+| Chat | `executeOnExternalAgent` | `use-agent-chat.ts:782` |
 | Agent Team | composite streamer | `workspace/page.tsx:137` |
 | Plugin | `externalManager.execute` (gated) | `context.ts:702` (gate `:668`) |
 | Hooks | `run_agent_hook` | `agent-hooks.ts:54` → `commands.rs:55` |

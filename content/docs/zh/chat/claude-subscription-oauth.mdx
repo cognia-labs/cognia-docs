@@ -35,7 +35,7 @@ src-tauri/src/anthropic_subscription/
 
 src-tauri/src/api_key.rs           # ApiKeyState.oauth_bearer 字段
 src-tauri/src/claude/sidecar.rs    # spawn 时注入 CLAUDE_CODE_OAUTH_TOKEN
-sidecar/fetch-interceptor.mjs      # 包裹 globalThis.fetch 捕获用量
+sidecar/src/platform/net/install-fetch-interceptor.ts      # 包裹 globalThis.fetch 捕获用量
 
 components/settings/subscription/
   subscription-section.tsx
@@ -204,7 +204,7 @@ export const OAUTH_REQUEST_HEADERS = {
 
 <Steps>
 <Step>
-sidecar 进程启动时**最先**执行 `sidecar/fetch-interceptor.mjs`，把 `globalThis.fetch` 替换成包装版本。
+sidecar 进程启动时**最先**执行 `sidecar/src/platform/net/install-fetch-interceptor.ts`，把 `globalThis.fetch` 替换成包装版本。
 SDK 后续的所有 fetch 都经过这一层。
 </Step>
 <Step>

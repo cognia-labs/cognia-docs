@@ -12,10 +12,10 @@ The sidecar runs the SDK `query()` loop.
 Events return through one Tauri channel, and a **pure** reducer converts them into messages.
 
 <TLDR>
-  `send` (`use-claude-chat.ts:596`) builds options, optimistically appends the user message, and
+  `send` (`use-agent-chat.ts:596`) builds options, optimistically appends the user message, and
   calls `sendPrompt` (`ipc.ts:19`). The Rust sidecar (`sidecar.rs:198`) spawns `node
   claude-host.mjs`, writes a `{type:"send"}` JSON line to its stdin, and fans every sidecar stdout
-  line out on the `claude://message` Tauri event. A single subscription (`use-claude-chat.ts:543`)
+  line out on the `claude://message` Tauri event. A single subscription (`use-agent-chat.ts:543`)
   funnels events through a per-session serialized queue into `handleEvent` (`:1183`), whose `event`
   branch calls the pure reducer `applySdkEvent` (`adapter.ts:219`) and writes the result to a
   frame-coalesced mirror + the store. Streaming input/output is the SDK's
@@ -27,7 +27,7 @@ Events return through one Tauri channel, and a **pure** reducer converts them in
 ```mermaid
 flowchart LR
   subgraph FE["React (webview)"]
-    SEND["send()<br/>use-claude-chat.ts:596"]
+    SEND["send()<br/>use-agent-chat.ts:596"]
     SUB["onClaudeMessage<br/>:543"]
     HE["handleEvent<br/>:1183"]
     AD["applySdkEvent<br/>adapter.ts:219"]
@@ -60,7 +60,7 @@ flowchart LR
 
 ## Stage 1 — `send` (the React entry)
 
-`send` is a `useCallback` at `hooks/chat/use-claude-chat.ts:596-894`, signature `send(content, opts?, callOptions?)`. It is **fire-and-write**: it does not consume the stream (that is push-based, Stage 5).
+`send` is a `useCallback` at `hooks/chat/use-agent-chat.ts:596-894`, signature `send(content, opts?, callOptions?)`. It is **fire-and-write**: it does not consume the stream (that is push-based, Stage 5).
 
 | Step | What happens | Line |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ flowchart LR
 
 `sendRef.current = send` is kept fresh (`:898-903`) so module-scope event handling can fire silent goal-continuation sends.
 
-## Stage 2 — IPC wrapper (`lib/claude/ipc.ts`)
+## Stage 2 — IPC wrapper (`lib/ai/agent/execution/sidecar-client.ts`)
 
 `ipc.ts` is the **only** front↔back seam. Everything goes through `transport` from `@/lib/tauri`.
 
@@ -149,7 +149,7 @@ Each message is one JSON object per line. The dispatch table is the `switch(msg.
 
 `fetch-interceptor.mjs` **must** be the first import (`claude-host.mjs:24`) so the global `fetch` patch is in place before the SDK loads. At boot the host emits `{type:"ready", …}` (`:272`).
 
-## Stage 5 — The SDK pump (`sidecar/dispatch/anthropic.mjs`)
+## Stage 5 — The SDK pump (`sidecar/src/runtimes/claude-agent-sdk/engine.ts`)
 
 `dispatch()` (`dispatch/index.mjs:23`) routes by `sendOptions.provider`: `anthropic` → `dispatchAnthropic`, anything else → `dispatchAiSdk` (Vercel AI SDK, **no tools/MCP/A2UI** — P2 path).
 
@@ -179,7 +179,7 @@ Only an explicit allowlist of fields reaches `query()` (`:233-325`). The `canUse
 
 The non-Anthropic path (`dispatch/ai-sdk.mjs`) maps Vercel-AI-SDK events into SDK-message shape via `event-adapter.mjs` so the same renderer reducer works unchanged.
 
-## Stage 5′ — The pure reducer (`lib/claude/adapter.ts`)
+## Stage 5′ — The pure reducer (`lib/chat/sdk-message-adapter.ts`)
 
 `adapter.ts` has **zero** Tauri calls. It is a pure translation layer the renderer drives event-by-event.
 
@@ -208,7 +208,7 @@ A pure type/guard module (222 lines) defining the six non-text part kinds the re
 
 ## Stage 2′ — Event handling (`handleEvent`)
 
-Events are not consumed inside `send`. A single subscription (`use-claude-chat.ts:543-588`) funnels every event into a **per-session serialized promise queue** (`eventQueuesRef`, `:556-566`) so out-of-order writes can't interleave, then calls `handleEvent` (`:1183`). The `switch(evt.type)` (`:1205`):
+Events are not consumed inside `send`. A single subscription (`use-agent-chat.ts:543-588`) funnels every event into a **per-session serialized promise queue** (`eventQueuesRef`, `:556-566`) so out-of-order writes can't interleave, then calls `handleEvent` (`:1183`). The `switch(evt.type)` (`:1205`):
 
 | Event | Action | Line |
 | --- | --- | --- |
@@ -229,7 +229,7 @@ The store commit is `requestAnimationFrame`-throttled (`commit`, `:506`) and the
 - **cwd change forces a session restart** — other option changes need an explicit `close` (`claude-host.mjs:131-138`).
 - **`allow_always` is parent-enforced** — the sidecar only allows the individual call; the parent stops re-asking (`claude-host.mjs:168-174`).
 - **A2UI bridge is always-load** — interactive surfaces must never be deferred behind tool search (`anthropic.mjs:129-132`).
-- **Permission backstop** — the sidecar `canUseTool` has no timeout; remote-routed approvals arm a backstop deny that the next SDK event cancels (`use-claude-chat.ts:1286-1294`).
+- **Permission backstop** — the sidecar `canUseTool` has no timeout; remote-routed approvals arm a backstop deny that the next SDK event cancels (`use-agent-chat.ts:1286-1294`).
 - **AI-SDK provider path has no tools/MCP/A2UI** — the composer disables non-Anthropic providers when `allowedTools` is set (`dispatch/index.mjs:6-9`).
 
 ## Next

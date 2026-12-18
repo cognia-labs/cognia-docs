@@ -12,7 +12,7 @@ It covers pure workflow synthesis, the `TeamRunContext` registry for each run, a
 It also covers the `action.team.run` and `action.team.task.dispatch` node executors that connect workflows to teammate dispatch.
 
 <TLDR>
-  The UI calls `agentTeamManager.start` (`lib/squads/agent-team.ts:91-115`), which sets the team
+  The UI calls `agentTeamManager.start` (`lib/squads/agent-team-runtime.ts:91-115`), which sets the team
   status to `executing` and calls `runTeamLifecycle` (`agent-team-runtime.ts:122-527`). That function
   runs ten ordered steps — in-flight guard, store resolution, capability-audit gate, plan-approval
   loop, per-run module construction, HITL gate subscriptions, `registerTeamRunContext`
@@ -60,12 +60,12 @@ sequenceDiagram
   L->>ST: setTeamStatus(id, status)
 ```
 
-## The manager facade — `lib/squads/agent-team.ts`
+## The manager facade — `lib/squads/agent-team-runtime.ts`
 
 `agentTeamManager` is a singleton object (`:78-124`) that proxies CRUD onto the Zustand `agent-team-store` and drives the runtime through `runTeamLifecycle` + `abortTeam`. Runtime dependencies are injected once via `configureAgentTeamRuntime`; calling `start` before configuration throws.
 
 ```typescript
-// lib/squads/agent-team.ts:48-52
+// lib/squads/agent-team-runtime.ts:48-52
 export function configureAgentTeamRuntime(
   deps: Pick<RunTeamLifecycleDeps, "runLeadPlanning" | "notifierDeps">
 ): void {
@@ -76,7 +76,7 @@ export function configureAgentTeamRuntime(
 `start` maps the optional `opts.ultracode` boolean onto the runtime's `ultracodeOverride` enum (`force` / `off` / absent) and mirrors the lifecycle result back to the store:
 
 ```typescript
-// lib/squads/agent-team.ts:91-115
+// lib/squads/agent-team-runtime.ts:91-115
 start: async (id, opts) => {
   if (!configuredDeps) {
     throw new Error(
@@ -356,14 +356,14 @@ The loop re-reads `concurrency.get()` on every pass, so a HITL gate that calls `
 - **Concurrency** (`concurrency-controller.ts:21-53`): `reduceTo(n)` is **monotone non-increasing** — it never raises the cap — and `subscribe(fn)` fires on each reduction.
 - **Model preference** (`model-preference-controller.ts:26-54`): `downshift()` sets `preferCheap = true` (and an optional cheaper `modelHint`), letting the budget guard's `handoff_to_background` action route subsequent dispatches to a smaller model.
 
-## Node executors — `lib/workflow/nodes/built-ins.ts`
+## Node executors — `lib/workflow/nodes/`
 
 ### `action.team.run` (`:1444-1525`)
 
 A user-facing workflow node that invokes an entire team lifecycle. It threads any IM `trigger.binding` through as `triggeredFrom` for downstream fan-out, binds store reader/writer closures, and wraps the lifecycle call so any error is **non-retryable**:
 
 ```typescript
-// lib/workflow/nodes/built-ins.ts:1444-1525 (trigger threading + non-retryable wrapper, trimmed)
+// lib/workflow/nodes/:1444-1525 (trigger threading + non-retryable wrapper, trimmed)
 const triggerBinding = ctx.trigger.binding
 const triggeredFrom: WorkflowTriggeredFrom | undefined =
   triggerBinding?.adapterId && triggerBinding?.conversationKey
@@ -389,7 +389,7 @@ return { output: { teamId, teamRunId: result.runId, status: result.status, reaso
 The synthesizer-emitted leaf node. It is **`retryable: true`** — a transient failure causes the orchestrator's `runStep` to back off and re-enter, and because each entry re-claims from the pool, retries naturally rotate to a different teammate:
 
 ```typescript
-// lib/workflow/nodes/built-ins.ts:1537-1590 (trimmed)
+// lib/workflow/nodes/:1537-1590 (trimmed)
 registerNodeExecutor({
   kind: "action.team.task.dispatch",
   typeVersion: 1,

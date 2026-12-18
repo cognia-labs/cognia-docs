@@ -10,7 +10,7 @@ description: 团队由首席协调员、队友和任务组成，通过合成 Vis
 自 [ADR-0022](../adr/0022-agent-team-runtime-hardening) 起，团队**不再**拥有自己的编排器。`runTeamLifecycle`（`lib/squads/agent-team-runtime.ts:122-527`）是一个约 400 行的*合成器*：它把团队 + 任务转化为一个 `VisualWorkflow`，再把它交给其他所有功能早已在用的那个唯一的工作流编排器。没有第二个引擎需要保持同步，团队运行的持久化方式与任何其他工作流运行完全一致 —— 作为 `triggerKind: "team"` 的 `workflowRuns` 行。
 
 <TLDR>
-  点击 Run 会调用 `agentTeamManager.start`（`lib/squads/agent-team.ts:91`），后者再调用
+  点击 Run 会调用 `agentTeamManager.start`（`lib/squads/agent-team-runtime.ts:91`），后者再调用
   `runTeamLifecycle`（`agent-team-runtime.ts:122`）。该合成器从 Zustand store 解析出团队/队友/任务，
   运行能力审计与计划审批关卡，构建每次运行的共享状态
   （TeammatePool + BudgetGuard + TeamNotifier + ConcurrencyController，第 251-263 行），注册一个
@@ -18,7 +18,7 @@ description: 团队由首席协调员、队友和任务组成，通过合成 Vis
   `synthesizeTeamWorkflow`（`team/synthesize-workflow.ts:44`）生成扁平任务 DAG，或通过
   `planUltracodeWorkflow` + `synthesizeUltracodeWorkflow` 生成模式图。它委派给 `runWorkflow`
   （`lib/workflow/runtime/orchestrator.ts`），其 `action.team.task.dispatch` 执行器
-  （`lib/workflow/nodes/built-ins.ts:1537`）调用 `dispatchTeammate`（`team/dispatch-teammate.ts:171`），
+  （`lib/workflow/nodes/:1537`）调用 `dispatchTeammate`（`team/dispatch-teammate.ts:171`），
   后者通过 `teammateToCharacter` 合成一个 Character，并搭乘与内置智能体**相同**的 `resolveSendOptions`
   + sidecar。HITL 关卡通过把并发降到 0 并在审批总线上等待
   `waitForDecision` 来暂停运行。

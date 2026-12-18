@@ -8,7 +8,7 @@ description: ADR-0022 的 F 路径主干 —— agentTeamManager.start、runTeam
 依据 ADR-0022（「Agent Team 运行时加固」），团队运行通过轻量合成器将 `(team, tasks)` 转换为一份 `VisualWorkflow`，再交给统一的工作流运行时执行。本页说明 F 路径的完整调用链：`agentTeamManager` 门面、`runTeamLifecycle` 的十项有序职责、纯函数式工作流合成、按运行注册的 `TeamRunContext` 注册表、编排器的并发就绪集调度，以及将工作流桥接到队员派发的两个节点执行器（`action.team.run`、`action.team.task.dispatch`）。
 
 <TLDR>
-  UI 调用 `agentTeamManager.start`（`lib/squads/agent-team.ts:91-115`），它把团队
+  UI 调用 `agentTeamManager.start`（`lib/squads/agent-team-runtime.ts:91-115`），它把团队
   状态设为 `executing` 并调用 `runTeamLifecycle`（`agent-team-runtime.ts:122-527`）。该函数
   执行十个有序步骤 —— 在途守卫、store 解析、能力审计闸门、计划审批
   循环、按运行构造模块、HITL 闸门订阅、`registerTeamRunContext`
@@ -55,12 +55,12 @@ sequenceDiagram
   L->>ST: setTeamStatus(id, status)
 ```
 
-## 管理器门面 —— `lib/squads/agent-team.ts`
+## 管理器门面 —— `lib/squads/agent-team-runtime.ts`
 
 `agentTeamManager` 是一个单例对象（`:78-124`），它把 CRUD 代理到 Zustand 的 `agent-team-store`，并通过 `runTeamLifecycle` + `abortTeam` 驱动运行时。运行时依赖项经由 `configureAgentTeamRuntime` 一次性注入；在配置之前调用 `start` 会抛错。
 
 ```typescript
-// lib/squads/agent-team.ts:48-52
+// lib/squads/agent-team-runtime.ts:48-52
 export function configureAgentTeamRuntime(
   deps: Pick<RunTeamLifecycleDeps, "runLeadPlanning" | "notifierDeps">
 ): void {
@@ -71,7 +71,7 @@ export function configureAgentTeamRuntime(
 `start` 把可选的 `opts.ultracode` 布尔值映射到运行时的 `ultracodeOverride` 枚举（`force` / `off` / 缺省），并把生命周期结果回写到 store：
 
 ```typescript
-// lib/squads/agent-team.ts:91-115
+// lib/squads/agent-team-runtime.ts:91-115
 start: async (id, opts) => {
   if (!configuredDeps) {
     throw new Error(
@@ -340,14 +340,14 @@ while (completed.size + skipped.size < validated.nodes.length) {
 - **并发**（`concurrency-controller.ts:21-53`）：`reduceTo(n)` 是**单调非增**的 —— 它绝不抬高上限 —— 并且 `subscribe(fn)` 在每次缩减时触发。
 - **模型偏好**（`model-preference-controller.ts:26-54`）：`downshift()` 把 `preferCheap` 置为 `true`（并可选地给出更便宜的 `modelHint`），让预算守卫的 `handoff_to_background` 动作把后续派发路由到更小的模型。
 
-## 节点执行器 —— `lib/workflow/nodes/built-ins.ts`
+## 节点执行器 —— `lib/workflow/nodes/`
 
 ### `action.team.run`（`:1444-1525`）
 
 一个面向用户的工作流节点，用于唤起整套团队生命周期。它把任意 IM 的 `trigger.binding` 作为 `triggeredFrom` 透传给下游扇出，绑定 store 读写闭包，并包裹生命周期调用，使任何错误都**不可重试**：
 
 ```typescript
-// lib/workflow/nodes/built-ins.ts:1444-1525 (trigger threading + non-retryable wrapper, trimmed)
+// lib/workflow/nodes/:1444-1525 (trigger threading + non-retryable wrapper, trimmed)
 const triggerBinding = ctx.trigger.binding
 const triggeredFrom: WorkflowTriggeredFrom | undefined =
   triggerBinding?.adapterId && triggerBinding?.conversationKey
@@ -373,7 +373,7 @@ return { output: { teamId, teamRunId: result.runId, status: result.status, reaso
 合成器发出的叶子节点。它是 **`retryable: true`** —— 一次瞬时失败会让编排器的 `runStep` 退避并重新进入，并且由于每次进入都会从池中重新认领，重试天然地轮换到另一名队员：
 
 ```typescript
-// lib/workflow/nodes/built-ins.ts:1537-1590 (trimmed)
+// lib/workflow/nodes/:1537-1590 (trimmed)
 registerNodeExecutor({
   kind: "action.team.task.dispatch",
   typeVersion: 1,

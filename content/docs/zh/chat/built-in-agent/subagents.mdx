@@ -8,7 +8,7 @@ description: 4 个内置工作流子代理、它们如何经 build-options 进�
 **子代理**是 SDK 能在轮次中途委派的受限子人格——拥有自己的提示词、工具白名单、模型与轮次预算。Cognia 自带 4 个内置工作流子代理、暴露插件贡献的子代理，并能从其它工具的格式导入子代理定义。
 
 <TLDR>
-  4 个内置（`workflow-designer/debugger/refactorer/doc-writer`）是 `lib/claude/agents/subagents/` 里的
+  4 个内置（`workflow-designer/debugger/refactorer/doc-writer`）是 `lib/agent/builtin-catalog/workflow-agents/` 里的
   `AgentDefinition`。`resolveAllSubagents({context})`（`index.ts:82`）按名返回它们；build-options 为工作流
   编辑器会话把它们铺进 `opts.agents`（`:1290`），或为团队会话与插件子代理求并集（`:1357`）。另有一个**运行时
   →UI** 桥（`subagent-bridge.ts:24`）把被拉起的子代理状态投影成助手消息上的 `SubagentPart`——它*不*喂给
@@ -18,7 +18,7 @@ description: 4 个内置工作流子代理、它们如何经 build-options 进�
 
 ## AgentDefinition 形状
 
-`lib/claude/agents/subagents/types.ts:13` 重新导出 SDK 的 `AgentDefinition`，包含 `description`、`prompt`，以及可选的 `tools[]`、`disallowedTools[]`、`model`、`maxTurns`、`effort`（`low|medium|high|xhigh|max`）。4 个内置子智能体只设置 `description`、`prompt`、`tools` 和 `maxTurns`；模型与 effort 从父轮次继承。
+`lib/agent/builtin-catalog/workflow-agents/:13` 重新导出 SDK 的 `AgentDefinition`，包含 `description`、`prompt`，以及可选的 `tools[]`、`disallowedTools[]`、`model`、`maxTurns`、`effort`（`low|medium|high|xhigh|max`）。4 个内置子智能体只设置 `description`、`prompt`、`tools` 和 `maxTurns`；模型与 effort 从父轮次继承。
 
 ## 4 个内置工作流子代理
 
@@ -35,7 +35,7 @@ description: 4 个内置工作流子代理、它们如何经 build-options 进�
 
 ## Markdown agents（休眠）
 
-兄弟模块 `lib/claude/agents/markdown-agents.ts`（`665a6b81` 引入）把用户撰写的 `*.md` agent 文件——YAML frontmatter + Markdown 正文——经 `buildMarkdownAgents()`（`:101`）与 `markdownAgentsToSdkMap()`（`:120`）解析成**同一个** SDK `AgentDefinition` 形状。其 docstring 意图把结果合并进 `resolveAllSubagents`（`markdown-agents.ts:13`），但目前**还没有生产调用方**——`buildMarkdownAgents` 仅被自身测试引用，所以用户 markdown agent 目前**不会**进入 `opts.agents`。这区别于下文的 `subagent-importers/` 管线，后者物化的是*模板 / 角色*，而非活跃的 `opts.agents` 条目。
+兄弟模块 `lib/agents/markdown-agents.ts`（`665a6b81` 引入）把用户撰写的 `*.md` agent 文件——YAML frontmatter + Markdown 正文——经 `buildMarkdownAgents()`（`:101`）与 `markdownAgentsToSdkMap()`（`:120`）解析成**同一个** SDK `AgentDefinition` 形状。其 docstring 意图把结果合并进 `resolveAllSubagents`（`markdown-agents.ts:13`），但目前**还没有生产调用方**——`buildMarkdownAgents` 仅被自身测试引用，所以用户 markdown agent 目前**不会**进入 `opts.agents`。这区别于下文的 `subagent-importers/` 管线，后者物化的是*模板 / 角色*，而非活跃的 `opts.agents` 条目。
 
 ## 它们如何进入 SDK
 
@@ -76,7 +76,7 @@ flowchart TB
 
 ## 运行时 → UI 桥（非 SDK 暴露）
 
-`subagent-bridge.ts` 是*另一个*方向：把被拉起的子代理运行时状态变成拉起它的那条助手消息上的 `SubagentPart`。它**零** SDK 或 store 导入——是被 `use-claude-chat.ts`（订阅 `useSubagentRuntimeStore`）消费的纯消息变换。
+`subagent-bridge.ts` 是*另一个*方向：把被拉起的子代理运行时状态变成拉起它的那条助手消息上的 `SubagentPart`。它**零** SDK 或 store 导入——是被 `use-agent-chat.ts`（订阅 `useSubagentRuntimeStore`）消费的纯消息变换。
 
 `applySubagentUpdate(messages, subAgent, opts?)`（`:24`）在正确消息上找到或插入幂等 `SubagentPart`（构建于 `:29-44`）。`pickTargetMessageIndex()`（`:71`）按 `parentMessageId`（`:76`）、再按 `metadata.parentAgentId`（`:82`）匹配，兜底到最近的助手消息（`:91`）。
 

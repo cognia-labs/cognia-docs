@@ -49,7 +49,7 @@ src-tauri/src/anthropic_subscription/
 
 src-tauri/src/api_key.rs           # ApiKeyState.oauth_bearer field
 src-tauri/src/claude/sidecar.rs    # inject CLAUDE_CODE_OAUTH_TOKEN at spawn
-sidecar/fetch-interceptor.mjs      # wrap globalThis.fetch to capture usage
+sidecar/src/platform/net/install-fetch-interceptor.ts      # wrap globalThis.fetch to capture usage
 
 components/settings/subscription/
   subscription-section.tsx
@@ -222,7 +222,7 @@ The `anthropic-ratelimit-unified-*` headers are returned with every real `/v1/me
 
 <Steps>
 <Step>
-When the sidecar process starts, `sidecar/fetch-interceptor.mjs` runs **first** and replaces `globalThis.fetch` with a wrapped version. All subsequent SDK fetches go through this layer.
+When the sidecar process starts, `sidecar/src/platform/net/install-fetch-interceptor.ts` runs **first** and replaces `globalThis.fetch` with a wrapped version. All subsequent SDK fetches go through this layer.
 </Step>
 <Step>
 For responses on the `api.anthropic.com` domain, extract all headers with the `anthropic-ratelimit-` prefix, assemble them into `{ type: "usage_headers", headers }` as a single JSON line, and write it to stdout.

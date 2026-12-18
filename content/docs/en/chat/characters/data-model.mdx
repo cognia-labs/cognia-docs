@@ -10,7 +10,7 @@ It covers the `Character` interface, its Dexie table, the CRUD module, and how C
 It also distinguishes the `SystemPromptPreset` template type from a Character.
 
 <TLDR>
-  `Character` is defined in `lib/claude/types.ts:2059-2317` — ~50 optional-friendly fields across
+  `Character` is defined in `packages/agent-config-types/src/index.ts:2059-2317` — ~50 optional-friendly fields across
   identity, prompt, routing, tools, permissions, twin, capability gates, and ADR-0030 pack metadata.
   It is persisted in the Dexie `characters` table (`lib/db/schema.ts:127`, v3 index
   `"id, name, updatedAt, isBuiltIn"`) — purely additive, no upgrade hooks. CRUD lives in
@@ -24,7 +24,7 @@ It also distinguishes the `SystemPromptPreset` template type from a Character.
 The verbatim trimmed interface, grouped by concern.
 
 ```typescript
-// lib/claude/types.ts:2059-2317 (trimmed)
+// packages/agent-config-types/src/index.ts:2059-2317 (trimmed)
 export interface Character {
   // Identity & display
   id: string
@@ -185,7 +185,7 @@ Built-ins therefore live in Dexie like any clone, but ride the overlay-and-updat
 A `SystemPromptPreset` is frequently mistaken for a Character. It is not. A preset is a **pluggable configuration template** — a saved system prompt plus a subset of chat-config overrides — that you apply *to* a session. A Character is a full, selectable persona with an avatar, twin binding, voice, and capability gates. Presets seed the prompt field of the composer; Characters bind to the session.
 
 ```typescript
-// lib/claude/types.ts:1943-1981 (trimmed)
+// packages/agent-config-types/src/index.ts:1943-1981 (trimmed)
 export interface SystemPromptPreset {
   id: string
   name: string

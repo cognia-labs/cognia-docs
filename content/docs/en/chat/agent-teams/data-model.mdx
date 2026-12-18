@@ -172,7 +172,7 @@ Templates and `defaultConfig` are not mirrored. Squad templates are profile-shar
 | `agentTeammates` | `&id, teamId, role, updatedAt, [teamId+createdAt]` | `AgentTeammateRow` |
 | `agentTeamTasks` | `&id, teamId, status, assignedTo, updatedAt, [teamId+order]` | `AgentTeamTaskRow` |
 
-Rows flatten `Date` to epoch milliseconds and add an `updatedAt` the domain types never had, because sync needs a cursor and the mirror is the only place that knows a row actually changed (`lib/db/agent-team-definitions.ts:24-49`). The three tables arrived at schema **v215**. The runtime half (`agentTeamRuns` plus ten child tables) has been in Dexie since v145. `lib/db/schema.ts` now declares one collapsed schema at `CURRENT_SCHEMA_VERSION` **217** rather than replaying a migration chain, so those numbers are history rather than `version(N)` blocks.
+Rows flatten `Date` to epoch milliseconds and add an `updatedAt` the domain types never had, because sync needs a cursor and the mirror is the only place that knows a row actually changed (`lib/db/agent-team-definitions.ts:24-49`). The three tables arrived at schema **v215**. The runtime half (`agentTeamRuns` plus ten child tables) has been in Dexie since v145. `lib/db/schema.ts` declares one collapsed schema (`CURRENT_SCHEMA_VERSION = 278` at the pinned commit) rather than replaying a migration chain, so those numbers are history rather than `version(N)` blocks. Under ADR-0252, keep **Room** (a multi-participant group chat conversation), **Squad** (an executor with a lead, teammates, task board, and review), and **Delegation** (an asynchronous work commitment) strictly distinct.
 
 ### Persistence matrix
 

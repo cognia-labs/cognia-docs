@@ -104,20 +104,12 @@ export function waitForDecision(key: ApprovalKey, signal?: AbortSignal): Promise
 }
 ```
 
-The producers are `approve(key, plan?)` and `reject(key, feedback?)`, which resolve every waiter for a key with the given outcome and return the fanout count. `lib/ai/agent/plan-approval-bus.ts` is a thin backward-compat wrapper that hard-codes `scope = "agent-team"` so legacy `teamId`-keyed call sites keep compiling:
+The producers are `approve(key, plan?)` and `reject(key, feedback?)` on `lib/runtime/approval-bus.ts`, which resolve every waiter for a scoped key (`{ scope: "agent-team", id: teamId }`) with the given outcome and return the fanout count:
 
 ```ts
-// lib/ai/agent/plan-approval-bus.ts:42-52
-export function waitForDecision(
-  teamId: string,
-  signal?: AbortSignal
-): Promise<PlanApprovalDecision> {
-  return genericWaitForDecision({ scope: SCOPE, id: teamId }, signal)
-}
-
-export function approve(teamId: string, plan?: unknown): number {
-  return genericApprove({ scope: SCOPE, id: teamId }, plan)
-}
+// lib/runtime/approval-bus.ts (invoked with scope = "agent-team")
+waitForDecision({ scope: "agent-team", id: teamId }, signal)
+approve({ scope: "agent-team", id: teamId }, plan)
 ```
 
 ## The five gates
@@ -403,7 +395,7 @@ Calling `approve`/`reject` resolves the runtime's pending `waitForDecision` prom
 
 ### The inline plan panel
 
-The plan gate also has an inline surface in the workspace Overview tab: `PlanApprovalPanel` (`components/agent/team/plan-approval-panel.tsx:26`). It reads `lead.proposedPlan`, offers a feedback textarea, and calls `approve` / `reject` from `lib/ai/agent/plan-approval-bus` (the `scope = "agent-team"` wrapper) — the same waiter the modal would resolve, just rendered inline when `requirePlanApproval && lead.status === "awaiting_approval"`.
+The plan gate also has an inline surface in the workspace Overview tab (`components/agent/plan/plan-approval-card.tsx`). It reads `lead.proposedPlan`, offers a feedback textarea, and calls `approve` / `reject` on `lib/runtime/approval-bus.ts` (`scope = "agent-team"`) — the same waiter the modal resolves, rendered inline when `requirePlanApproval && lead.status === "awaiting_approval"`.
 
 ## Sequence: open → decide → resume
 

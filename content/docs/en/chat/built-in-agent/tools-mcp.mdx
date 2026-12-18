@@ -10,7 +10,7 @@ These sources are the in-process `cognia-tools` MCP server, the built-in MCP pla
 This page describes each source.
 
 <TLDR>
-  The sidecar builds an **in-process MCP server** (`cognia-tools`) from `sidecar/builtin-tools/` —
+  The sidecar builds an **in-process MCP server** (`cognia-tools`) from `sidecar/src/tools/builtin/` —
   file/git/process/env/shell/terminal/LSP tools, gated by category. A second in-process server
   (`cognia-plugin-tools`) proxies renderer-side plugin tools and resolves the workflow subagents'
   `wf_*` names. Skills become tool surface two ways: anthropic-managed skills pass through as
@@ -48,7 +48,7 @@ flowchart TB
 
 ## cognia-tools — the in-process MCP server
 
-`buildCogniaToolsServer({enabled, alwaysLoad, lspResolver})` (`sidecar/builtin-tools/index.mjs:69`) composes a `createSdkMcpServer` named `cognia-tools` (`:84`), or returns `null` when no category is enabled. Tools are grouped by category (`TOOLS_BY_CATEGORY`, `:25`); disabled categories' namespaced names are pushed onto `disallowedTools` as defence-in-depth (`namesForDisabledCategories`, `:100`). Every tool is namespaced `mcp__cognia-tools__<tool>`.
+`buildCogniaToolsServer({enabled, alwaysLoad, lspResolver})` (`sidecar/src/tools/builtin/:69`) composes a `createSdkMcpServer` named `cognia-tools` (`:84`), or returns `null` when no category is enabled. Tools are grouped by category (`TOOLS_BY_CATEGORY`, `:25`); disabled categories' namespaced names are pushed onto `disallowedTools` as defence-in-depth (`namesForDisabledCategories`, `:100`). Every tool is namespaced `mcp__cognia-tools__<tool>`.
 
 | Category | File | Tools | Count |
 | --- | --- | --- | --- |
@@ -77,7 +77,7 @@ The free-form core `bash` tool (`builtin-tools/core/bash.mjs`) drives the host's
 
 ## Built-in MCP resolution
 
-`lib/claude/builtin-mcp/` is **not** part of the chat send path — it is the placeholder resolver for the **external-agent config projection** (writing `~/.claude.json` etc.). `resolveBuiltinMcpConfig(server, ctx)` (`resolve.ts:93`) is pure: it substitutes `${COGNIA_SIDECAR_DIR}` in `command`/`args`/`env`, and for the a2ui-bridge row injects `env.COGNIA_BRIDGE_SOCKET = ctx.socketPath` so the spawned `a2ui-mcp.mjs` connects back to the renderer. `getBuiltinMcpRuntimeContext()` (`runtime-context.ts:38`) fetches the paths from Rust (`a2ui_bridge_runtime_paths`), process-lifetime cached. It is consumed by `sync.ts:88`. (The actual chat-path MCP servers come from `listEnabledMcpServers` + `buildMcpServerMap`, `build-options.ts:929`.)
+`lib/mcp/builtin/` is **not** part of the chat send path — it is the placeholder resolver for the **external-agent config projection** (writing `~/.claude.json` etc.). `resolveBuiltinMcpConfig(server, ctx)` (`resolve.ts:93`) is pure: it substitutes `${COGNIA_SIDECAR_DIR}` in `command`/`args`/`env`, and for the a2ui-bridge row injects `env.COGNIA_BRIDGE_SOCKET = ctx.socketPath` so the spawned `a2ui-mcp.mjs` connects back to the renderer. `getBuiltinMcpRuntimeContext()` (`runtime-context.ts:38`) fetches the paths from Rust (`a2ui_bridge_runtime_paths`), process-lifetime cached. It is consumed by `sync.ts:88`. (The actual chat-path MCP servers come from `listEnabledMcpServers` + `buildMcpServerMap`, `build-options.ts:929`.)
 
 ## Skills → SDK surface
 
@@ -108,7 +108,7 @@ Plugin skills win on id collision; everything is fail-soft (browser / fs failure
 3. read the native-tool registry, filter by `allowedToolIds`, apply consent/tier logic (`:139`)
 4. map to `opts.anthropicTools` (`:186`) and compose the `anthropic-beta` header (`:205`)
 
-`COMPUTER_USE_PLUGIN_TOOL_NAMES` (`:39`) is the suppress set fed to `opts.suppressApprovalForTools` (so a session-grant / auto consent doesn't re-prompt), mirrored in `use-claude-chat.ts:39`. The IM gate is computed in build-options at `:990` (`imSession = Boolean(session.platformBinding?.adapterId)`) and passed at the `:1075` call site. See [ADR-0020](../adr/0020-computer-use-completeness) for the full gate.
+`COMPUTER_USE_PLUGIN_TOOL_NAMES` (`:39`) is the suppress set fed to `opts.suppressApprovalForTools` (so a session-grant / auto consent doesn't re-prompt), mirrored in `use-agent-chat.ts:39`. The IM gate is computed in build-options at `:990` (`imSession = Boolean(session.platformBinding?.adapterId)`) and passed at the `:1075` call site. See [ADR-0020](../adr/0020-computer-use-completeness) for the full gate.
 
 ## Preset MCP gallery
 

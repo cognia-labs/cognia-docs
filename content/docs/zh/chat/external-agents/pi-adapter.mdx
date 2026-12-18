@@ -112,7 +112,7 @@ Pi 最初只能经社区 `pi-acp` 适配器接入，原生适配器上线后该 
 
 Pi 的运行时集成是本仓库最深的；而在 2026-08-18 之前，它的配置面是最空的。现在两者都已覆盖，而设计的大部分形状由 Pi 自己的配置模型决定。
 
-**Pi 的文件在哪里。** `$PI_CODING_AGENT_DIR`（缺省回落 `~/.pi/agent`）在 `src-tauri/src/agents/paths.rs` 中解析一次，并在 `lib/agent-roots/index.ts` 中镜像。会话导入、设置导入与包管理器都读这个解析结果 —— 没有任何一处硬编码 `~/.pi`，因此迁移该目录时一切同步跟随。
+**Pi 的文件在哪里。** `$PI_CODING_AGENT_DIR`（缺省回落 `~/.pi/agent`）在 `crates/cognia-agents/src/paths.rs` 中解析一次，并在 `lib/agent-roots/index.ts` 中镜像。会话导入、设置导入与包管理器都读这个解析结果 —— 没有任何一处硬编码 `~/.pi`，因此迁移该目录时一切同步跟随。
 
 **导入。** settings、prompt templates（Pi 的 slash command）、subagents 与 memory 文件都走其他 vendor 相同的注册表。Pi 出现在迁移向导中，并配一份 per-artifact 矩阵而非笼统宣称：其中 `mcp` 为 `unsupported`，因为 Pi 核心完全没有 MCP；`memory` 为 `shared`，因为 `AGENTS.md` 是 agent 中立的约定，Cognia 已经在扫描。
 

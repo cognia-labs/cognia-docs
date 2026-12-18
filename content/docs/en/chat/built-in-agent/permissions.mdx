@@ -11,10 +11,10 @@ When the model wants to run a tool — especially a shell command — Cognia dec
   **Layer A** lives in the sidecar: the SDK's `canUseTool` callback (`anthropic.mjs:263`) consults the
   static `permissionRuleset` serialized by build-options and short-circuits *only* on an explicit
   allow/deny — unmatched calls round-trip to the renderer. **Layer B** lives in the chat hook: the
-  `permission_request` handler (`use-claude-chat.ts:1267`) runs Auto-mode, a precedence ladder of
+  `permission_request` handler (`use-agent-chat.ts:1267`) runs Auto-mode, a precedence ladder of
   **user glob rule → deterministic classifier → optional small-model judge**, and auto-approves /
   auto-denies or falls through to the manual modal. The pure core is
-  `command-parse → command-safety → command-judge → auto-mode` in `lib/claude/permissions/`.
+  `command-parse → command-safety → command-judge → auto-mode` in `lib/ai/agent/execution/permissions/`.
 </TLDR>
 
 <StatGrid>
@@ -34,7 +34,7 @@ flowchart TB
     EA["explicit allow → behavior:allow :284"]
     ED["explicit deny → behavior:deny :287"]
   end
-  subgraph B["Layer B — renderer (use-claude-chat.ts:1267 permission_request)"]
+  subgraph B["Layer B — renderer (use-agent-chat.ts:1267 permission_request)"]
     AL["always-allow list :1269"]
     AM["runAutoModeForTool :1324"]
     APV["allow → approveTool :1333"]
@@ -68,7 +68,7 @@ The resolver is a deliberately **weaker** JS mirror of `ruleset.ts`: `splitBash`
 
 ### Layer B — renderer Auto-mode
 
-The `permission_request` case (`use-claude-chat.ts:1267-1362`):
+The `permission_request` case (`use-agent-chat.ts:1267-1362`):
 
 1. **Always-allow list** (`:1269`) — pre-existing per-session grants.
 2. **Inactive/remote session** (`:1277`) — Companion routing with a backstop deny; not Auto-mode.
@@ -77,7 +77,7 @@ The `permission_request` case (`use-claude-chat.ts:1267-1362`):
 
 ## The Pure Core Pipeline
 
-All under `lib/claude/permissions/`, dependency-free and unit-tested. The renderer glue (`auto-mode-runner.ts`) maps a tool call to a command and runs the decision.
+All under `lib/ai/agent/execution/permissions/`, dependency-free and unit-tested. The renderer glue (`auto-mode-runner.ts`) maps a tool call to a command and runs the decision.
 
 ```mermaid
 flowchart LR
@@ -141,7 +141,7 @@ The full ladder (highest → lowest): **user `commandRules` glob → plugin rule
 
 ## Settings & UI
 
-`AppSettings.agentPermissions` (`lib/claude/types.ts:907-932`):
+`AppSettings.agentPermissions` (`packages/agent-config-types/src/index.ts:907-932`):
 
 ```ts
 agentPermissions?: {
@@ -168,11 +168,11 @@ Plugins extend Layer B with their own command rules through `ctx.terminal`:
 | Registry merge | `registries/command-safety-registry.ts:30` | — |
 | `getPluginCommandRulesets()` → `Ruleset[]` | `:48` (low→high; below user rules) | — |
 
-`terminal:safety` is **not** a dangerous permission (it only classifies, it cannot execute). It is wired in the standard five places — type union (`types/plugin/plugin.ts:292`), validation whitelist (`core/validation.ts:88`), guard catalog + description (`security/permission-guard.ts:102/152`), unregister-on-disable (`core/manager.ts:2789`) — plus **Rust parity** in `cmd_lint`'s `VALID_PERMISSIONS` (`crates/cognia-cli/src/cmd_lint.rs:51`), so a manifest using it passes the CLI linter.
+`terminal:safety` is **not** a dangerous permission (it only classifies, it cannot execute). It is wired in the standard five places — type union (`types/plugin/plugin.ts:292`), validation whitelist (`core/validation.ts:88`), guard catalog + description (`security/permission-guard.ts:102/152`), unregister-on-disable (`core/manager.ts:2789`) — plus **Rust parity** in `cmd_lint`'s `VALID_PERMISSIONS` (`crates/cognia-cli/src/commands/lint/:51`), so a manifest using it passes the CLI linter.
 
 ## Invariants & Gotchas
 
-- **Fail-open on both layers** (ADR §56): Layer A catch (`anthropic.mjs:293`), Layer B catch (`use-claude-chat.ts:1345`), judge returns `null` on every failure, `evaluateAutoDecision` never throws (`auto-mode.ts:70`).
+- **Fail-open on both layers** (ADR §56): Layer A catch (`anthropic.mjs:293`), Layer B catch (`use-agent-chat.ts:1345`), judge returns `null` on every failure, `evaluateAutoDecision` never throws (`auto-mode.ts:70`).
 - **No blanket `*: allow` in Layer A** — the sidecar resolver omits `DEFAULT_RULESET`'s `"*":"allow"`; only explicit serialized rules act (`permission-resolver.mjs:6-11`). The full default (incl. `*.env`→ask) lives renderer/SDK-side only (`ruleset.ts:49`).
 - **Privacy** — the model tier never sees PII (`command-judge.ts:96`) and is off unless explicitly enabled (`auto-mode.ts:100`).
 - **Substitution-hiding defense** — the parser recurses into `$(...)`/backticks (`command-parse.ts:162`) so a buried `rm -rf /` denies the whole chain via worst-verdict-wins (`command-safety.ts:574`).

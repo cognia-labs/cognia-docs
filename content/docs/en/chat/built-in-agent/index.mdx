@@ -12,14 +12,14 @@ External CLI agents, such as Codex, Cursor, and Claude Code, run as subprocesses
 
 <TLDR>
   One chat turn is a pipeline: the composer calls `send` in
-  `hooks/chat/use-claude-chat.ts:596`, which calls `resolveSendOptions`
+  `hooks/chat/use-agent-chat.ts:596`, which calls `resolveSendOptions`
   (`lib/claude/build-options.ts:336`) to collapse **all** UI state — character prompt, skills,
   Twin, long-term memory, goal, A2UI capability, tools, MCP, permissions — into one `SendOptions`
-  payload. That payload crosses the Tauri IPC seam (`lib/claude/ipc.ts:19`) into Rust
+  payload. That payload crosses the Tauri IPC seam (`lib/ai/agent/execution/sidecar-client.ts:19`) into Rust
   (`src-tauri/src/claude/sidecar.rs`), which spawns the Node host (`sidecar/claude-host.mjs`) and
-  runs the SDK `query()` loop (`sidecar/dispatch/anthropic.mjs:333`). SDK events stream back over a
+  runs the SDK `query()` loop (`sidecar/src/runtimes/claude-agent-sdk/engine.ts:333`). SDK events stream back over a
   single Tauri channel (`claude://message`), get reduced into `UIMessage`s by the **pure**
-  `applySdkEvent` (`lib/claude/adapter.ts:219`), and rendered. Permissions, hooks, subagents,
+  `applySdkEvent` (`lib/chat/sdk-message-adapter.ts:219`), and rendered. Permissions, hooks, subagents,
   tools, and memory are cross-cutting modules that hook into well-defined points along this spine.
 </TLDR>
 
@@ -49,9 +49,9 @@ Each box is annotated with the file and line where the work happens. The five-st
 ```mermaid
 flowchart TB
   subgraph SURFACE["1 · Surface — hooks/chat/"]
-    SEND["use-claude-chat.ts:596<br/>send()"]
-    SUBS["use-claude-chat.ts:543<br/>onClaudeMessage subscription"]
-    HANDLE["use-claude-chat.ts:1183<br/>handleEvent dispatcher"]
+    SEND["use-agent-chat.ts:596<br/>send()"]
+    SUBS["use-agent-chat.ts:543<br/>onClaudeMessage subscription"]
+    HANDLE["use-agent-chat.ts:1183<br/>handleEvent dispatcher"]
   end
 
   subgraph ASSEMBLY["2 · Assembly — lib/claude/"]
@@ -79,7 +79,7 @@ flowchart TB
     PERM["Permissions / Auto-mode<br/>permissions/ · ADR-0041"]
     HOOKS["Hooks runtime<br/>crates/cognia-hooks/src/ · ADR-0040"]
     SUBAG["Subagents<br/>agents/subagents/"]
-    TOOLS["Tools / MCP / Skills<br/>sidecar/builtin-tools/"]
+    TOOLS["Tools / MCP / Skills<br/>sidecar/src/tools/builtin/"]
     MEM["Long-term memory<br/>lib/memory/ · Dexie v65"]
     MID["Chat middleware<br/>chat-middleware/"]
   end
@@ -134,7 +134,7 @@ One full turn, end to end. The numbers are the actual call sites.
 sequenceDiagram
   autonumber
   participant U as User
-  participant H as use-claude-chat.ts
+  participant H as use-agent-chat.ts
   participant B as build-options.ts
   participant I as ipc.ts / Rust sidecar.rs
   participant N as claude-host.mjs
@@ -181,14 +181,14 @@ These are the load-bearing rules that make the spine composable. Break one and t
 | **The adapter is pure.** `applySdkEvent` has zero `invoke`/`listen`; the Tauri seam is `ipc.ts` only. | `adapter.ts` (no IPC) · `ipc.ts:192` | The reducer is unit-testable without Tauri; events arrive push-based through one channel. |
 | **`SendOptions` skips `null`.** Passing an explicit `null` (not absent) for `systemPrompt` etc. crashes the SDK option parser. | `commands.rs:11-14`, `anthropic.mjs:327` | serde `skip_serializing_if` + a strip-undefined pass enforce it on both sides. |
 | **Every injection is fail-open.** Twin, memory, plugin skills, connector capability, MCP, computer-use are each wrapped in try/catch that degrades silently. | `build-options.ts:590,629,669,…` | A broken capability must never block a send. Memory in particular: see [its fail-open table](./memory). |
-| **Two enforcement layers, explicit-only.** Layer A (sidecar) never honors a wildcard `*:allow`; Layer B (chat hook) runs the deterministic + small-model judge. | `anthropic.mjs:263`, `use-claude-chat.ts:1324` | A compromised renderer cannot auto-approve dangerous tools. See [Permissions](./permissions). |
+| **Two enforcement layers, explicit-only.** Layer A (sidecar) never honors a wildcard `*:allow`; Layer B (chat hook) runs the deterministic + small-model judge. | `anthropic.mjs:263`, `use-agent-chat.ts:1324` | A compromised renderer cannot auto-approve dangerous tools. See [Permissions](./permissions). |
 
 ## How It Differs From Agent Teams
 
 | Aspect | Built-in agent | [Agent Teams](./agent-teams) |
 | --- | --- | --- |
 | Runtime | Single long-lived SDK session in the sidecar | Lead + N teammates, each Claude / Codex / external CLI |
-| Entry | `use-claude-chat.ts:send` → `resolveSendOptions` | `runTeamLifecycle` → per-teammate `resolveSendOptions` |
+| Entry | `use-agent-chat.ts:send` → `resolveSendOptions` | `runTeamLifecycle` → per-teammate `resolveSendOptions` |
 | Concurrency | One turn at a time per session | `maxConcurrentTeammates` sliding window |
 | Permissions | Two-layer gate (this section) | Per-teammate `allowedTools` union + plan approval |
 | Where state lives | Dexie sessions + messages | Mostly Zustand `agent-team-store` |

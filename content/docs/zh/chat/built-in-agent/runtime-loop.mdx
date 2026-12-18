@@ -8,10 +8,10 @@ description: send → 流式输出 → 渲染的调用链，包括 use-claude-ch
 内置 Agent 的每一轮都经过以下调用链：React hook 装配并发送负载；Rust 进程管理 Node sidecar；sidecar 运行 SDK 的 `query()` 循环；事件通过单一 Tauri 通道返回，再由**纯**归约器转换为消息。
 
 <TLDR>
-  `send`（`use-claude-chat.ts:596`）装配选项、乐观追加用户消息，并调用 `sendPrompt`（`ipc.ts:19`）。
+  `send`（`use-agent-chat.ts:596`）装配选项、乐观追加用户消息，并调用 `sendPrompt`（`ipc.ts:19`）。
   Rust sidecar（`sidecar.rs:198`）拉起 `node claude-host.mjs`，向其 stdin 写一行 `{type:"send"}`
   JSON，并把 sidecar 的每行 stdout 扇出到 `claude://message` Tauri 事件。单个订阅
-  （`use-claude-chat.ts:543`）把事件经一个按会话串行化的队列喂给 `handleEvent`（`:1183`），其
+  （`use-agent-chat.ts:543`）把事件经一个按会话串行化的队列喂给 `handleEvent`（`:1183`），其
   `event` 分支调用纯归约器 `applySdkEvent`（`adapter.ts:219`），把结果写入按帧合并的 mirror + store。
   流式输入/输出就是 SDK 的 `query({ prompt: asyncIterable })`（`anthropic.mjs:333`）。
 </TLDR>
@@ -21,7 +21,7 @@ description: send → 流式输出 → 渲染的调用链，包括 use-claude-ch
 ```mermaid
 flowchart LR
   subgraph FE["React（webview）"]
-    SEND["send()<br/>use-claude-chat.ts:596"]
+    SEND["send()<br/>use-agent-chat.ts:596"]
     SUB["onClaudeMessage<br/>:543"]
     HE["handleEvent<br/>:1183"]
     AD["applySdkEvent<br/>adapter.ts:219"]
@@ -54,7 +54,7 @@ flowchart LR
 
 ## 阶段 1 —— `send`（React 入口）
 
-`send` 是 `hooks/chat/use-claude-chat.ts:596-894` 的一个 `useCallback`，签名 `send(content, opts?, callOptions?)`。它是**发出即写**：不消费流（流是 push 式的，见阶段 5）。
+`send` 是 `hooks/chat/use-agent-chat.ts:596-894` 的一个 `useCallback`，签名 `send(content, opts?, callOptions?)`。它是**发出即写**：不消费流（流是 push 式的，见阶段 5）。
 
 | 步骤 | 内容 | 行号 |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ flowchart LR
 
 `sendRef.current = send`（`:898-903`）保持最新，使模块作用域的事件处理能发起静默的目标续跑发送。
 
-## 阶段 2 —— IPC 封装（`lib/claude/ipc.ts`）
+## 阶段 2 —— IPC 封装（`lib/ai/agent/execution/sidecar-client.ts`）
 
 `ipc.ts` 是**唯一**的前后端接缝。一切都经 `@/lib/tauri` 的 `transport`。
 
@@ -143,7 +143,7 @@ sequenceDiagram
 
 `fetch-interceptor.mjs` **必须**是第一个 import（`claude-host.mjs:24`），这样在 SDK 加载前全局 `fetch` 补丁就已到位。启动时 host 发出 `{type:"ready", …}`（`:272`）。
 
-## 阶段 5 —— SDK 泵（`sidecar/dispatch/anthropic.mjs`）
+## 阶段 5 —— SDK 泵（`sidecar/src/runtimes/claude-agent-sdk/engine.ts`）
 
 `dispatch()`（`dispatch/index.mjs:23`）按 `sendOptions.provider` 路由：`anthropic` → `dispatchAnthropic`，其它 → `dispatchAiSdk`（Vercel AI SDK，**无工具/MCP/A2UI**，P2 路径）。
 
@@ -173,7 +173,7 @@ flowchart TB
 
 非 Anthropic 路径（`dispatch/ai-sdk.mjs`）通过 `event-adapter.mjs` 把 Vercel-AI-SDK 事件映射成 SDK 消息形状，使同一个 renderer 归约器原样工作。
 
-## 阶段 5′ —— 纯归约器（`lib/claude/adapter.ts`）
+## 阶段 5′ —— 纯归约器（`lib/chat/sdk-message-adapter.ts`）
 
 `adapter.ts` **零** Tauri 调用。它是 renderer 逐事件驱动的纯翻译层。
 
@@ -202,7 +202,7 @@ flowchart TB
 
 ## 阶段 2′ —— 事件处理（`handleEvent`）
 
-事件不在 `send` 内消费。单个订阅（`use-claude-chat.ts:543-588`）把每个事件喂进一个**按会话串行化的 promise 队列**（`eventQueuesRef`，`:556-566`），使乱序写入不会交错，再调用 `handleEvent`（`:1183`）。其 `switch(evt.type)`（`:1205`）：
+事件不在 `send` 内消费。单个订阅（`use-agent-chat.ts:543-588`）把每个事件喂进一个**按会话串行化的 promise 队列**（`eventQueuesRef`，`:556-566`），使乱序写入不会交错，再调用 `handleEvent`（`:1183`）。其 `switch(evt.type)`（`:1205`）：
 
 | 事件 | 动作 | 行号 |
 | --- | --- | --- |
@@ -223,7 +223,7 @@ store 提交是 `requestAnimationFrame` 节流的（`commit`，`:506`），持�
 - **cwd 变更强制会话重启**——其它选项变更需显式 `close`（`claude-host.mjs:131-138`）。
 - **`allow_always` 由父进程强制**——sidecar 只放行单次调用；父进程停止再问（`claude-host.mjs:168-174`）。
 - **A2UI 桥是 always-load**——交互式界面绝不能被 tool search 延迟加载（`anthropic.mjs:129-132`）。
-- **权限兜底**——sidecar `canUseTool` 无超时；远程路由的审批会布下一个兜底 deny，由下一个 SDK 事件取消（`use-claude-chat.ts:1286-1294`）。
+- **权限兜底**——sidecar `canUseTool` 无超时；远程路由的审批会布下一个兜底 deny，由下一个 SDK 事件取消（`use-agent-chat.ts:1286-1294`）。
 - **AI-SDK provider 路径无工具/MCP/A2UI**——当 `allowedTools` 已设置时，输入框会禁用非 Anthropic provider（`dispatch/index.mjs:6-9`）。
 
 ## 下一步

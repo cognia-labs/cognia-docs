@@ -97,20 +97,12 @@ export function waitForDecision(key: ApprovalKey, signal?: AbortSignal): Promise
 }
 ```
 
-生产者是 `approve(key, plan?)` 与 `reject(key, feedback?)`，它们以给定 outcome 解析某个键的每一个等待者，并返回 fanout 计数。`lib/ai/agent/plan-approval-bus.ts` 是一个薄薄的向后兼容包装层，硬编码了 `scope = "agent-team"`，使遗留的以 `teamId` 为键的调用点继续可编译：
+生产者是 `lib/runtime/approval-bus.ts` 上的 `approve(key, plan?)` 与 `reject(key, feedback?)`，它们以给定 outcome 解析作用域键（`{ scope: "agent-team", id: teamId }`）的每一个等待者，并返回 fanout 计数：
 
 ```ts
-// lib/ai/agent/plan-approval-bus.ts:42-52
-export function waitForDecision(
-  teamId: string,
-  signal?: AbortSignal
-): Promise<PlanApprovalDecision> {
-  return genericWaitForDecision({ scope: SCOPE, id: teamId }, signal)
-}
-
-export function approve(teamId: string, plan?: unknown): number {
-  return genericApprove({ scope: SCOPE, id: teamId }, plan)
-}
+// lib/runtime/approval-bus.ts（以 scope = "agent-team" 调用）
+waitForDecision({ scope: "agent-team", id: teamId }, signal)
+approve({ scope: "agent-team", id: teamId }, plan)
 ```
 
 ## 五道门
@@ -396,7 +388,7 @@ export function decidePendingGate(gate: PendingGate, decision: PendingGateDecisi
 
 ### 内联计划面板
 
-计划门在工作区 Overview 标签页中还有一个内联表面：`PlanApprovalPanel`（`components/agent/team/plan-approval-panel.tsx:26`）。它读取 `lead.proposedPlan`，提供一个反馈文本域，并从 `lib/ai/agent/plan-approval-bus`（`scope = "agent-team"` 包装层）调用 `approve` / `reject`——与模态框将解析的是同一个等待者，只是在 `requirePlanApproval && lead.status === "awaiting_approval"` 时内联渲染。
+计划门在工作区 Overview 标签页中还有一个内联表面（`components/agent/plan/plan-approval-card.tsx`）。它读取 `lead.proposedPlan`，提供一个反馈文本域，并直接调用 `lib/runtime/approval-bus.ts`（`scope = "agent-team"`）的 `approve` / `reject`——与模态框解析的是同一个等待者，在 `requirePlanApproval && lead.status === "awaiting_approval"` 时内联渲染。
 
 ## 时序：打开 → 决定 → 恢复
 

@@ -69,7 +69,7 @@ curl -H "x-goog-api-key: $GATEWAY_KEY" http://127.0.0.1:47823/v1beta/models
 
 ```mermaid
 flowchart TB
-  subgraph Types["📐 types/provider/"]
+  subgraph Types["📐 packages/provider-types/src/"]
     Catalog["built-in-provider-catalog.ts<br/>70+ catalog entries"]
     PT["provider.ts<br/>ProviderConfig / ModelConfig / OAuthConfig"]
     LP["local-provider.ts<br/>本地推理端口 + URL"]
@@ -115,7 +115,7 @@ flowchart TB
 
 ## Catalog —— 70+ 内置服务商
 
-`types/provider/built-in-provider-catalog.ts` 是静态 catalog。`BUILT_IN_PROVIDER_IDS` 按主题分组：
+`packages/provider-types/src/built-in-provider-catalog.ts` 是静态 catalog。`BUILT_IN_PROVIDER_IDS` 按主题分组：
 
 | 分组        | 示例 id                                                              |
 | ----------- | -------------------------------------------------------------------- |
@@ -202,7 +202,7 @@ export interface ProviderDefinition {
 
 注册表 **纯内存**——重启后插件必须重新注册。这是有意为之：避免把插件信任级别的数据写入 catalog，并让"禁用插件"成为权威撤销动作。
 
-embedding-only 服务商走独立的 `lib/ai/embedding/embedding-provider-registry.ts`：因为 embedding 不需要 chat tools / streaming / vision 这套字段，定义结构更紧凑。
+embedding-only 服务商走独立的 `packages/provider-embedding/src/embedding-provider-registry.ts`：因为 embedding 不需要 chat tools / streaming / vision 这套字段，定义结构更紧凑。
 
 ## Persistence —— 三层存储
 
@@ -312,7 +312,7 @@ settings UI 不直接读 catalog 或 registry——这种 fan-in 把分散来源
 - **新的 adapter（罕见）** —— 通常意味着新 protocol。在 `provider-adapters.ts` 加条目、在 `provider-helpers.tsx` 加一个 HTTP 客户端策略，必要时在 `provider-normalization.ts` 添加 normalization 规则。
 - **插件级 chat provider** —— 实现 `ProviderDefinition` 并在 plugin activate 中调 `registerProviderDefinition`。
 - **插件级 embedding provider** —— 实现 `EmbeddingProvider` 并调 `registerEmbeddingProvider`；向量存储会自动看见。
-- **本地推理新引擎** —— 在 `types/provider/local-provider.ts` 加端口/URL 常量，并在 `local-provider-service.ts` 加探活逻辑。
+- **本地推理新引擎** —— 在 `packages/provider-types/src/local-provider.ts` 加端口/URL 常量，并在 `local-provider-service.ts` 加探活逻辑。
 
 ## 已知限制
 

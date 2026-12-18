@@ -112,7 +112,7 @@ fully-exhausted loop writes an `external_unavailable` snapshot and throws `lastE
 
 ## executeStreaming — the Interactive Chokepoint
 
-`executeStreaming` (`:1547`) is an async generator. Chat (`use-claude-chat.ts:782`) and Agent Teams
+`executeStreaming` (`:1547`) is an async generator. Chat (`use-agent-chat.ts:782`) and Agent Teams
 both drive it, yielding canonical `ExternalAgentEvent`s one at a time. This is where the trace span,
 the hook gate, and the validity bookkeeping all converge.
 

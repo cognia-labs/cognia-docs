@@ -10,9 +10,9 @@ description: ADR-0041 双层安全门——sidecar canUseTool 短路（A 层）�
 <TLDR>
   **A 层**在 sidecar 里：SDK 的 `canUseTool` 回调（`anthropic.mjs:263`）查阅 build-options 序列化出的静态
   `permissionRuleset`，*仅*在显式 allow/deny 时短路——未命中的调用回传到 renderer。**B 层**在聊天 hook 里：
-  `permission_request` 处理器（`use-claude-chat.ts:1267`）运行 Auto-mode，一条**用户 glob 规则 → 确定性
+  `permission_request` 处理器（`use-agent-chat.ts:1267`）运行 Auto-mode，一条**用户 glob 规则 → 确定性
   分类器 → 可选小模型裁决**的优先级阶梯，自动放行/拒绝，或落到手动弹窗。纯核心是
-  `lib/claude/permissions/` 里的 `command-parse → command-safety → command-judge → auto-mode`。
+  `lib/ai/agent/execution/permissions/` 里的 `command-parse → command-safety → command-judge → auto-mode`。
 </TLDR>
 
 <StatGrid>
@@ -32,7 +32,7 @@ flowchart TB
     EA["显式 allow → behavior:allow :284"]
     ED["显式 deny → behavior:deny :287"]
   end
-  subgraph B["B 层 —— renderer（use-claude-chat.ts:1267 permission_request）"]
+  subgraph B["B 层 —— renderer（use-agent-chat.ts:1267 permission_request）"]
     AL["总是放行列表 :1269"]
     AM["runAutoModeForTool :1324"]
     APV["allow → approveTool :1333"]
@@ -66,7 +66,7 @@ sidecar 里，`canUseTool`（`anthropic.mjs:263`）读 `sendOptions.permissionRu
 
 ### B 层 —— renderer Auto-mode
 
-`permission_request` 分支（`use-claude-chat.ts:1267-1362`）：
+`permission_request` 分支（`use-agent-chat.ts:1267-1362`）：
 
 1. **总是放行列表**（`:1269`）——已有的每会话授权。
 2. **非活跃/远程会话**（`:1277`）——带兜底 deny 的远程控制路由；非 Auto-mode。
@@ -75,7 +75,7 @@ sidecar 里，`canUseTool`（`anthropic.mjs:263`）读 `sendOptions.permissionRu
 
 ## 纯核心管线
 
-全在 `lib/claude/permissions/` 下，无依赖、有单测。renderer 胶水（`auto-mode-runner.ts`）把工具调用映射成命令并运行裁决。
+全在 `lib/ai/agent/execution/permissions/` 下，无依赖、有单测。renderer 胶水（`auto-mode-runner.ts`）把工具调用映射成命令并运行裁决。
 
 ```mermaid
 flowchart LR
@@ -139,7 +139,7 @@ flowchart TB
 
 ## 设置与 UI
 
-`AppSettings.agentPermissions`（`lib/claude/types.ts:907-932`）：
+`AppSettings.agentPermissions`（`packages/agent-config-types/src/index.ts:907-932`）：
 
 ```ts
 agentPermissions?: {
@@ -166,11 +166,11 @@ agentPermissions?: {
 | 注册表合并 | `registries/command-safety-registry.ts:30` | — |
 | `getPluginCommandRulesets()` → `Ruleset[]` | `:48`（low→high；在用户规则之下） | — |
 
-`terminal:safety` **不是**危险权限（它只分类，不能执行）。它在标准五处接线——类型联合（`types/plugin/plugin.ts:292`）、校验白名单（`core/validation.ts:88`）、守卫目录 + 描述（`security/permission-guard.ts:102/152`）、禁用时反注册（`core/manager.ts:2789`）——外加 `cmd_lint` 的 **Rust 对等**（`crates/cognia-cli/src/cmd_lint.rs:51`，在 `VALID_PERMISSIONS` 里），使用它的清单能通过 CLI linter。
+`terminal:safety` **不是**危险权限（它只分类，不能执行）。它在标准五处接线——类型联合（`types/plugin/plugin.ts:292`）、校验白名单（`core/validation.ts:88`）、守卫目录 + 描述（`security/permission-guard.ts:102/152`）、禁用时反注册（`core/manager.ts:2789`）——外加 `cmd_lint` 的 **Rust 对等**（`crates/cognia-cli/src/commands/lint/:51`，在 `VALID_PERMISSIONS` 里），使用它的清单能通过 CLI linter。
 
 ## 不变量与坑点
 
-- **两层都 fail-open**（ADR §56）：A 层 catch（`anthropic.mjs:293`）、B 层 catch（`use-claude-chat.ts:1345`）、裁决器每条失败路径返回 `null`、`evaluateAutoDecision` 绝不抛（`auto-mode.ts:70`）。
+- **两层都 fail-open**（ADR §56）：A 层 catch（`anthropic.mjs:293`）、B 层 catch（`use-agent-chat.ts:1345`）、裁决器每条失败路径返回 `null`、`evaluateAutoDecision` 绝不抛（`auto-mode.ts:70`）。
 - **A 层无 `*: allow` 通配**——sidecar 解析器刻意省略 `DEFAULT_RULESET` 的 `"*":"allow"`；只有显式序列化规则生效（`permission-resolver.mjs:6-11`）。完整默认（含 `*.env`→ask）只在 renderer/SDK 侧（`ruleset.ts:49`）。
 - **隐私**——模型层从不见 PII（`command-judge.ts:96`），且非显式启用不开（`auto-mode.ts:100`）。
 - **隐藏替换防御**——解析器递归进入 `$(...)`/反引号（`command-parse.ts:162`），于是埋藏的 `rm -rf /` 经最差裁定胜出（`command-safety.ts:574`）拒绝整条链。

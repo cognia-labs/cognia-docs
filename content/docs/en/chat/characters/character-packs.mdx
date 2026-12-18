@@ -16,7 +16,7 @@ The host derives a synthetic runtime id during projection, preventing collisions
 - Manifest field `characterPacks: PluginCharacterPackDef[]` — `types/plugin/plugin.ts:572`; capability `"character-pack"` dispatched at `lib/plugin/contracts/capability-bridge-map.ts:228`.
 - Overlay registry (in-memory, never Dexie): `lib/plugin/registries/character-pack-registry.ts:37`.
 - Runtime id `cognia-pack:<pluginId>:<packId>:<localId>` — `buildOverlayCharacterId` at `character-pack-registry.ts:162`.
-- SDK author helper `defineCharacterPack` — `lib/plugin/sdk/define-character-pack.ts:46` (soft cap 50, 64 KB avatar warn).
+- SDK author helper `defineCharacterPack` — `packages/plugin-sdk/src/define/define-character-pack.ts:46` (soft cap 50, 64 KB avatar warn).
 - `requires` is warn-not-block — `lib/plugin/character-pack/validate-requires.ts:56`.
 - First-party built-ins ride the overlay too — `plugins/cognia-builtin-characters/src/index.ts:32`.
 </TLDR>
@@ -73,7 +73,7 @@ export interface PluginCharacterDef {
   /** Required. The persona's system prompt. */
   systemPrompt: string
 
-  // ---- Optional Character subset (mirrors lib/claude/types.ts:Character) ----
+  // ---- Optional Character subset (mirrors packages/agent-config-types/src/index.ts:Character) ----
   model?: string
   providerId?: string
   permissionMode?: SendOptions["permissionMode"]
@@ -144,7 +144,7 @@ Names are plain `string` (ADR-0030 §D7) — plugins wanting localised labels re
 `defineCharacterPack()` is a typed pass-through that also enforces the structural rules at author time: at least one character, unique `localId`s, the 50-character soft cap, and non-blocking warnings for unknown voice providers / oversized avatars.
 
 ```ts
-// lib/plugin/sdk/define-character-pack.ts:46-69
+// packages/plugin-sdk/src/define/define-character-pack.ts:46-69
 export function defineCharacterPack(def: PluginCharacterPackDef): PluginCharacterPackDef {
   if (!def.characters || def.characters.length === 0) {
     throw new Error(`defineCharacterPack: pack "${def.id}" must declare at least one character`)

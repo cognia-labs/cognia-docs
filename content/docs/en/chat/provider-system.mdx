@@ -95,7 +95,7 @@ For a server without a frontend, see [Headless gateway setup](../subsystems/comp
 
 ```mermaid
 flowchart TB
-  subgraph Types["📐 types/provider/"]
+  subgraph Types["📐 packages/provider-types/src/"]
     Catalog["built-in-provider-catalog.ts<br/>70+ catalog entries"]
     PT["provider.ts<br/>ProviderConfig / ModelConfig / OAuthConfig"]
     LP["local-provider.ts<br/>local inference port + URL"]
@@ -141,7 +141,7 @@ flowchart TB
 
 ## Catalog — 70+ Built-in Providers
 
-`types/provider/built-in-provider-catalog.ts` is the static catalog. `BUILT_IN_PROVIDER_IDS`
+`packages/provider-types/src/built-in-provider-catalog.ts` is the static catalog. `BUILT_IN_PROVIDER_IDS`
 is grouped by theme:
 
 | Group               | Example ids                                                          |
@@ -252,7 +252,7 @@ on deactivation they call `unregisterProvidersBySource("plugin")` to clean up.
 The registry is **in-memory only** — plugins must re-register after restart. This is intentional: it prevents
 trust-level plugin data from being written into the catalog, and makes "disable plugin" the authoritative revocation action.
 
-Embedding-only providers go through the independent `lib/ai/embedding/embedding-provider-registry.ts`: because
+Embedding-only providers go through the independent `packages/provider-embedding/src/embedding-provider-registry.ts`: because
 embedding doesn't need chat tools / streaming / vision fields, the definition structure is more compact.
 
 ## Persistence — Three-layer Storage
@@ -375,7 +375,7 @@ so the add wizard, provider list, CCSwitch picker, and model selector all see a 
 - **New adapter (rare)** — usually means a new protocol. Add an entry in `provider-adapters.ts`, add an HTTP client strategy in `provider-helpers.tsx`, and if necessary add normalization rules in `provider-normalization.ts`.
 - **Plugin-level chat provider** — implement `ProviderDefinition` and call `registerProviderDefinition` in plugin activate.
 - **Plugin-level embedding provider** — implement `EmbeddingProvider` and call `registerEmbeddingProvider`; the vector store will automatically pick it up.
-- **New local inference engine** — add port/URL constants in `types/provider/local-provider.ts`, and add health check logic in `local-provider-service.ts`.
+- **New local inference engine** — add port/URL constants in `packages/provider-types/src/local-provider.ts`, and add health check logic in `local-provider-service.ts`.
 
 ## Known Limitations
 

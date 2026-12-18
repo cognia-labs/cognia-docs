@@ -95,7 +95,7 @@ sequenceDiagram
 
 ## executeStreaming —— 交互式咽喉点
 
-`executeStreaming`（`:1547`）是一个异步生成器。聊天（`use-claude-chat.ts:782`）与 Agent Teams 都驱动它，一次一个地产出规范 `ExternalAgentEvent`。这里是 trace span、hook 闸门与有效性记账的汇聚处。
+`executeStreaming`（`:1547`）是一个异步生成器。聊天（`use-agent-chat.ts:782`）与 Agent Teams 都驱动它，一次一个地产出规范 `ExternalAgentEvent`。这里是 trace span、hook 闸门与有效性记账的汇聚处。
 
 ```mermaid
 sequenceDiagram

@@ -23,7 +23,7 @@ description: resolveSendOptions — the single convergence point that collapses 
 | --- | --- | --- |
 | **`resolveSendOptions(ctx)`** | `:336-1380` | The pipeline. Async; returns the full `SendOptions`. |
 
-The input is `BuildOptionsContext` (`:105-221`): `session`, `character`, `appSettings`, `activeProject` (cwd chain), `memberOverride`, `referencedPaths`, `agentMode`, `twinDeps`/`twinUserMessage`, `memoryDeps`/`memoryUserMessage`, `activeGoal`, `conversationKey`, `platformBinding`, `inboxPolicy`. The output `SendOptions` is declared in `lib/claude/types.ts:73`.
+The input is `BuildOptionsContext` (`:105-221`): `session`, `character`, `appSettings`, `activeProject` (cwd chain), `memberOverride`, `referencedPaths`, `agentMode`, `twinDeps`/`twinUserMessage`, `memoryDeps`/`memoryUserMessage`, `activeGoal`, `conversationKey`, `platformBinding`, `inboxPolicy`. The output `SendOptions` is declared in `packages/agent-config-types/src/index.ts:73`.
 
 ## The Assembly Flow
 
@@ -208,7 +208,7 @@ flowchart TB
 1. Resolve a value through the precedence chain (`session > activeProject > memberOverride > agentMode > character > appSettings`).
 2. For prompt text, append to `opts.appendSystemPrompt` (preserve existing via the join idiom). For a base-prompt replacement, do it before `:695`.
 3. For tools, add to the `allowed` set **before** the commit at `:864`; the `toolFilter` overlay (`:867`) and computer-use filters narrow the committed set afterward.
-4. Add the field to `SendOptions` in `lib/claude/types.ts`, and to the Rust `SendOptions` struct (`commands.rs:17`) **only if the sidecar must deserialize it** — renderer/sidecar-JS-only fields like `permissionRuleset` are deliberately *not* mirrored in the Rust struct.
+4. Add the field to `SendOptions` in `packages/agent-config-types/src/index.ts`, and to the Rust `SendOptions` struct (`commands.rs:17`) **only if the sidecar must deserialize it** — renderer/sidecar-JS-only fields like `permissionRuleset` are deliberately *not* mirrored in the Rust struct.
 5. Wrap any I/O (Dexie, IPC) in try/catch — every optional injection is **fail-open** (twin `:590`, memory `:629`, plugin skills `:669`, MCP `:960`, plugin tools `:1036`, computer-use `:1106`).
 
 <Callout type="warn" title="Don't re-read the IM override">

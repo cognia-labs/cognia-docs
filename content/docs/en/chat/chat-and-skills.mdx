@@ -18,7 +18,7 @@ The chat workspace is Cognia's largest user-facing surface. It is built around f
 | **Team**       | A multi-character routing configuration (delegates between characters)        | `teams` table                     |
 | **MCP server** | A tool / resource provider plugged into Claude                                | `mcpServers` table                |
 
-All persisted in Dexie (IndexedDB); types live in `lib/claude/types.ts`.
+All persisted in Dexie (IndexedDB); types live in `packages/agent-config-types/src/index.ts`.
 
 ## Session and message flow
 
@@ -60,7 +60,7 @@ Most logic is in `lib/claude/` so other surfaces, such as the agent-teams worksp
 
 ## Characters
 
-A `Character` is defined in `lib/claude/types.ts`. This page gives the concept view — the full field-by-field model, the plugin character-pack overlay, the editor, and every runtime consumption surface are documented in the dedicated [Characters](./characters) section.
+A `Character` is defined in `packages/agent-config-types/src/index.ts`. This page gives the concept view — the full field-by-field model, the plugin character-pack overlay, the editor, and every runtime consumption surface are documented in the dedicated [Characters](./characters) section.
 
 <TypeTable
   type={{
@@ -77,7 +77,7 @@ A `Character` is defined in `lib/claude/types.ts`. This page gives the concept v
       type: "string",
     },
     maxTokens: {
-      description: "Per-turn output cap; resolved against `lib/ai/model-limits.ts`.",
+      description: "Per-turn output cap; resolved against the active model's catalog metadata (`lib/ai/providers/models-dev-capabilities.json`).",
       type: "number",
     },
     temperature: {
@@ -205,7 +205,7 @@ interface Team {
 }
 ```
 
-`lib/claude/team-router.ts` decides which character handles the next turn based on the strategy. Note this chat-side `Team` (a routing reference in the `teams` Dexie table) is distinct from the heavier **Agent Teams** workbench (`app/(app)/agent-teams/`, lead + teammates + workflow-synthesized execution) — the latter has its own dedicated [Agent Teams](./agent-teams) section.
+`lib/squads/` handles multi-agent orchestration (mentions, conversation context, target scheduling, and streamer reuse). Note the ADR-0252 distinction: a **Room** (group chat conversation) lets multiple participants speak in the transcript, whereas a **Squad** (`app/(app)/squads/`, `app/(app)/agent-teams/`) is an executor with a lead, teammates, task board, and review — see the dedicated [Agent Teams / Squads](./agent-teams) section.
 
 ## MCP servers
 
@@ -239,7 +239,7 @@ interface Team {
   }}
 />
 
-Built-in MCP servers (`lib/claude/builtin-mcp/`) are merged with user servers (`mcpServers` table) at every send. Presets in `lib/claude/mcp-presets.ts` cover common integrations (filesystem, GitHub, Slack, …).
+Built-in MCP servers (`lib/mcp/builtin/`) are merged with user servers (`mcpServers` table) at every send. Presets in `lib/mcp/presets.ts` cover common integrations (filesystem, GitHub, Slack, …).
 
 The A2UI MCP sidecar (`sidecar/a2ui-mcp.mjs`) is always-on and exposes interactive UI surfaces. See [Sidecar & Claude Agent SDK](../core/sidecar-and-claude-sdk).
 
@@ -285,7 +285,7 @@ Each surface has a renderer in `components/chat/` that consumes events from its 
 | Add a new chat-input action  | `components/chat/`, `lib/chat/`, `lib/claude/build-options.ts` |
 | Add a new built-in character | `lib/presets/built-ins.ts`                                   |
 | Add a new built-in skill     | `lib/db/skills.ts` (seedBuiltInSkills), `lib/skills/`          |
-| Add a new MCP preset         | `lib/claude/mcp-presets.ts`                                    |
+| Add a new MCP preset         | `lib/mcp/presets.ts`                                    |
 | Add a new export format      | `lib/export/`, `components/chat/dialogs/`                      |
 | Tweak twin behaviour         | See [Employee Digital Twin](../subsystems/employee-twin)       |
 

@@ -74,7 +74,7 @@ runner 实时读取活跃链（`listActiveChatMiddlewares()`，`runner.ts:77`）
 
 ## 它挂在哪
 
-Chat middleware **不**在 `build-options.ts` 或 `use-claude-chat.ts`。它挂在完整回复 capture 路径 `lib/claude/run-and-capture.ts`：
+Chat middleware **不**在 `build-options.ts` 或 `use-agent-chat.ts`。它挂在完整回复 capture 路径 `lib/ai/agent/execution/run-and-capture.ts`：
 
 ```mermaid
 flowchart LR

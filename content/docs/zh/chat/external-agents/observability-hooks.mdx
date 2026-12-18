@@ -22,7 +22,7 @@ description: 一次外部对话如何被追踪与治理—— agent-trace-bridge
   <Stat label="agent-trace-bridge.ts" value="254 行" hint="每次运行一个 invoke_agent span" />
   <Stat label="agent-hooks.ts" value="156 行" hint="System A（插件）+ System B（settings.json）" />
   <Stat label="Span 操作" value="invoke_agent" hint="surface=agent-team，agent-trace-bridge.ts:75" />
-  <Stat label="Rust 命令" value="run_agent_hook" hint="agent-hooks.ts:54 → hooks/commands.rs:55" />
+  <Stat label="Rust 命令" value="run_agent_hook" hint="agent-hooks.ts → crates/cognia-hooks/src/commands.rs" />
   <Stat label="阻塞闸门" value="PreToolUse" hint="gateExternalAgentPermission :117" />
   <Stat label="Tauri 把守" value="是" hint="fireAgentHook isTauri() :52 —— web/mobile 上 null" />
 </StatGrid>
@@ -83,7 +83,7 @@ flowchart TB
   end
   subgraph SYSB["System B —— settings.json 运行时"]
     FH["fireAgentHook :47"]
-    RUST["Rust run_agent_hook<br/>hooks/commands.rs:55"]
+    RUST["Rust run_agent_hook<br/>crates/cognia-hooks/src/commands.rs"]
   end
 
   EV --> OBS

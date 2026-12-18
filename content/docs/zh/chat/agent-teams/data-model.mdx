@@ -169,7 +169,7 @@ export function partializeAgentTeamState(state: AgentTeamState) {
 | `agentTeammates` | `&id, teamId, role, updatedAt, [teamId+createdAt]` | `AgentTeammateRow` |
 | `agentTeamTasks` | `&id, teamId, status, assignedTo, updatedAt, [teamId+order]` | `AgentTeamTaskRow` |
 
-行记录将 `Date` 转换为 epoch 毫秒，并补充领域类型中没有的 `updatedAt`。同步需要游标，而镜像负责判断哪些行发生了变化（`lib/db/agent-team-definitions.ts:24-49`）。这三张表在 schema **v215** 中引入。运行态数据（`agentTeamRuns` 和十张子表）自 v145 起存储在 Dexie 中。`lib/db/schema.ts` 现在通过 `CURRENT_SCHEMA_VERSION` **217** 一次性声明整套 schema，不再重放迁移链。因此，上述版本号描述历史变更，并非当前的 `version(N)` 代码块。
+行记录将 `Date` 转换为 epoch 毫秒，并补充领域类型中没有的 `updatedAt`。同步需要游标，而镜像负责判断哪些行发生了变化（`lib/db/agent-team-definitions.ts:24-49`）。这三张表在 schema **v215** 中引入。运行态数据（`agentTeamRuns` 和十张子表）自 v145 起存储在 Dexie 中。`lib/db/schema.ts` 通过折叠式单一 schema（当前固定提交 `CURRENT_SCHEMA_VERSION = 278`）一次性声明整套表结构，不再重放迁移链；上述版本号描述历史变更，并非当前的 `version(N)` 代码块。按 ADR-0252 约定，务必严格区分 **Room（群聊）**、**Squad（带 leader、队友、任务板与评审的执行器）** 与 **Delegation（异步委派承诺）**。
 
 ### 持久化矩阵
 

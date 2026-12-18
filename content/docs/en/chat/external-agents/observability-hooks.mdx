@@ -24,7 +24,7 @@ description: How an external turn is traced and governed — agent-trace-bridge.
   <Stat label="agent-trace-bridge.ts" value="254 lines" hint="one invoke_agent span per run" />
   <Stat label="agent-hooks.ts" value="156 lines" hint="System A (plugin) + System B (settings.json)" />
   <Stat label="Span operation" value="invoke_agent" hint="surface=agent-team, agent-trace-bridge.ts:75" />
-  <Stat label="Rust command" value="run_agent_hook" hint="agent-hooks.ts:54 → hooks/commands.rs:55" />
+  <Stat label="Rust command" value="run_agent_hook" hint="agent-hooks.ts → crates/cognia-hooks/src/commands.rs" />
   <Stat label="Blocking gate" value="PreToolUse" hint="gateExternalAgentPermission :117" />
   <Stat label="Tauri-guarded" value="yes" hint="fireAgentHook isTauri() :52 — null on web/mobile" />
 </StatGrid>
@@ -93,7 +93,7 @@ flowchart TB
   end
   subgraph SYSB["System B — settings.json runtime"]
     FH["fireAgentHook :47"]
-    RUST["Rust run_agent_hook<br/>hooks/commands.rs:55"]
+    RUST["Rust run_agent_hook<br/>crates/cognia-hooks/src/commands.rs"]
   end
 
   EV --> OBS
@@ -149,7 +149,7 @@ deliberate asymmetry documented at `manager.ts:1800`.
 
 `fireAgentHook(event, …)` (`:47`) is guarded by `isTauri()` (`:52`) — it returns `null` on web/mobile
 — and otherwise `invoke<AgentHookDecision>("run_agent_hook", …)` (`:54`). On the Rust side,
-`run_agent_hook` (`hooks/commands.rs:55`) parses the PascalCase `HookEvent`, resolves a trusted cwd,
+`run_agent_hook` (`crates/cognia-hooks/src/commands.rs`) parses the PascalCase `HookEvent`, resolves a trusted cwd,
 runs the matching settings.json hooks, and returns a `HookDecisionDto` — mirrored here as
 `AgentHookDecision` (`:30`). TypeScript owns the event mapping because the Rust `external_agent`
 module is a pure stdio pass-through that parses nothing (see [Integration seams](./integration)).

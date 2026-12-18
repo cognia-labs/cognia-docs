@@ -39,7 +39,7 @@ description: 第三种 Agent 运行时——Cognia 如何把外部 CLI Agent（C
 它们都实现 `ProtocolAdapter` 接口（`protocol-adapter.ts:32`），因此 Manager 及上层的聊天、插件和 Agent Teams 不按协议分别实现。这套架构满足以下三条约束：
 
 1. **Agent 是一个外来进程。** 它的文件系统、终端、权限模型都归它自己；Cognia 是*客户端*。ACP 反转了通常的方向——Agent 反过来调**进** Cognia 来执行 `fs/read_text_file`、`terminal/create`、`session/request_permission`（`acp-client.ts:1796`）。Cognia 必须作为一个守规矩的 ACP 客户端来应答。
-2. **静态导出没有服务端。** `next.config.ts` 强制 `output: "export"`；拉起子进程需要进程宿主。桌面端是 `src-tauri/src/external_agent/` 里的纯透传；`cognia` CLI 与 headless Host 经 Node 拉起。与 Host 配对的浏览器或手机在该 Host 上运行对话（`external_agent_run_turn`），并渲染 Host 发布的帧；两者都没有的壳看到的是 `transport_blocked`。
+2. **静态导出没有服务端。** `next.config.ts` 强制 `output: "export"`；拉起子进程需要进程宿主。桌面端是 `crates/cognia-external-agent/src/` 里的纯透传；`cognia` CLI 与 headless Host 经 Node 拉起。与 Host 配对的浏览器或手机在该 Host 上运行对话（`external_agent_run_turn`），并渲染 Host 发布的帧；两者都没有的壳看到的是 `transport_blocked`。
 3. **每种运行时在下游都必须长得一样。** 聊天渲染器、trace 仪表盘、权限弹窗都不能关心一次对话来自 Claude-SDK 还是 Codex 子进程。于是外部运行时**把一切归一化**——事件、有效性、分支判定——成内置 Agent 已经在产出的相同形状。
 
 ## 架构总览
@@ -50,7 +50,7 @@ description: 第三种 Agent 运行时——Cognia 如何把外部 CLI Agent（C
 flowchart TB
   subgraph ENTRY["入口"]
     direction LR
-    CHAT["聊天对话<br/>use-claude-chat.ts:782"]
+    CHAT["聊天对话<br/>use-agent-chat.ts:782"]
     TEAM["Agent Team @提及<br/>workspace/page.tsx:137"]
     PLUG["插件 ctx.agent<br/>context.ts:702"]
   end
@@ -71,7 +71,7 @@ flowchart TB
     OC["OpenCodeClientAdapter<br/>opencode-client.ts:122"]
   end
 
-  subgraph PROC["进程 / 传输 — src-tauri/src/external_agent"]
+  subgraph PROC["进程 / 传输 — crates/cognia-external-agent/src"]
     direction LR
     SPAWN["spawn_external_agent<br/>commands.rs:34"]
     AGENT["外来 CLI<br/>npx @zed-industries/codex-acp · …"]
@@ -145,7 +145,7 @@ flowchart TB
 
 外部 Agent 从不是*默认*——只有当运行时 store 这么说时，一次对话才会路由到它。三条派发边：
 
-- **聊天** —— `use-claude-chat.ts:744` 读取 `useAgentRuntimeStore.runtime`；若为 `"external"`，动态导入 `executeOnExternalAgent` 并在 `:782` 调用，把事件流式写入一条预分配的 assistant 消息。
+- **聊天** —— `use-agent-chat.ts:744` 读取 `useAgentRuntimeStore.runtime`；若为 `"external"`，动态导入 `executeOnExternalAgent` 并在 `:782` 调用，把事件流式写入一条预分配的 assistant 消息。
 - **Agent Team** —— `app/(app)/agent-teams/workspace/page.tsx:137` 把 Manager 的 `executeStreaming` 接入一个 composite streamer，按 `@提及` 派发。
 - **插件** —— `ctx.agent.runExternalAgent`（`context.ts:662`）由 `agent:dispatch-external` 权限把守（`:668`），必要时解析一个预设后再调用 `manager.execute`（`:702`）。
 

@@ -12,7 +12,7 @@ Plugins can contribute additional subagents, and Cognia can import definitions f
 
 <TLDR>
   The four built-ins (`workflow-designer/debugger/refactorer/doc-writer`) are `AgentDefinition`s in
-  `lib/claude/agents/subagents/`. `resolveAllSubagents({context})` (`index.ts:82`) returns them keyed
+  `lib/agent/builtin-catalog/workflow-agents/`. `resolveAllSubagents({context})` (`index.ts:82`) returns them keyed
   by name; build-options spreads them into `opts.agents` for workflow-editor sessions (`:1290`) or
   unions them with plugin subagents for team sessions (`:1357`). A separate **runtime→UI** bridge
   (`subagent-bridge.ts:24`) projects spawned-subagent state into a `SubagentPart` on the assistant
@@ -23,7 +23,7 @@ Plugins can contribute additional subagents, and Cognia can import definitions f
 
 ## The AgentDefinition Shape
 
-`lib/claude/agents/subagents/types.ts:13` re-exports the SDK's `AgentDefinition`: `description`, `prompt`, optional `tools[]`, `disallowedTools[]`, `model`, `maxTurns`, `effort` (`low|medium|high|xhigh|max`). The four built-ins set only `description`, `prompt`, `tools`, and `maxTurns` — model and effort inherit from the parent turn.
+`lib/agent/builtin-catalog/workflow-agents/:13` re-exports the SDK's `AgentDefinition`: `description`, `prompt`, optional `tools[]`, `disallowedTools[]`, `model`, `maxTurns`, `effort` (`low|medium|high|xhigh|max`). The four built-ins set only `description`, `prompt`, `tools`, and `maxTurns` — model and effort inherit from the parent turn.
 
 ## The Four Built-in Workflow Subagents
 
@@ -40,7 +40,7 @@ Each file's `SYSTEM_PROMPT` constant is the `prompt`. The tool whitelist is what
 
 ## Markdown agents (dormant)
 
-A sibling module, `lib/claude/agents/markdown-agents.ts` (added in `665a6b81`), parses user-authored `*.md` agent files — YAML frontmatter + Markdown body — into the **same** SDK `AgentDefinition` shape via `buildMarkdownAgents()` (`:101`) and `markdownAgentsToSdkMap()` (`:120`). Its docstring intends the result to merge into `resolveAllSubagents` (`markdown-agents.ts:13`), but it has **no production caller yet** — `buildMarkdownAgents` is referenced only by its own test, so user markdown agents do **not** currently reach `opts.agents`. This is distinct from the `subagent-importers/` pipeline below, which materializes *templates / characters*, not live `opts.agents` entries.
+A sibling module, `lib/agents/markdown-agents.ts` (added in `665a6b81`), parses user-authored `*.md` agent files — YAML frontmatter + Markdown body — into the **same** SDK `AgentDefinition` shape via `buildMarkdownAgents()` (`:101`) and `markdownAgentsToSdkMap()` (`:120`). Its docstring intends the result to merge into `resolveAllSubagents` (`markdown-agents.ts:13`), but it has **no production caller yet** — `buildMarkdownAgents` is referenced only by its own test, so user markdown agents do **not** currently reach `opts.agents`. This is distinct from the `subagent-importers/` pipeline below, which materializes *templates / characters*, not live `opts.agents` entries.
 
 ## How They Reach the SDK
 
@@ -81,7 +81,7 @@ Plugin subagents are projected through `projectPluginSubagent()` (`index.ts:50`)
 
 ## Runtime → UI Bridge (not SDK exposure)
 
-`subagent-bridge.ts` is the *other* direction: it turns spawned-subagent runtime state into a `SubagentPart` on the assistant message that spawned it. It has **zero** SDK or store imports — it is a pure message transform consumed by `use-claude-chat.ts` (which subscribes to `useSubagentRuntimeStore`).
+`subagent-bridge.ts` is the *other* direction: it turns spawned-subagent runtime state into a `SubagentPart` on the assistant message that spawned it. It has **zero** SDK or store imports — it is a pure message transform consumed by `use-agent-chat.ts` (which subscribes to `useSubagentRuntimeStore`).
 
 `applySubagentUpdate(messages, subAgent, opts?)` (`:24`) finds or inserts an idempotent `SubagentPart` (built `:29-44`). `pickTargetMessageIndex()` (`:71`) attaches it to the right message: by `parentMessageId` (`:76`), then by `metadata.parentAgentId` (`:82`), falling back to the most-recent assistant (`:91`).
 

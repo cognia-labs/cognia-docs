@@ -8,13 +8,13 @@ description: 应用内 Claude Agent 运行时——一次对话如何从输入�
 **内置 Agent** 是在 Cognia *内部*运行、供用户在聊天面板中对话的 Claude。它使用常驻单会话，由打包在 Node **sidecar** 中的官方 [`@anthropic-ai/claude-agent-sdk`](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk) 驱动。[Agent Teams](./agent-teams) 是多角色小队；外部 CLI Agent（Codex / Cursor / Claude Code）则以子进程启动。
 
 <TLDR>
-  一次对话就是一条管线：输入框调用 `hooks/chat/use-claude-chat.ts:596` 的 `send`，它调用
+  一次对话就是一条管线：输入框调用 `hooks/chat/use-agent-chat.ts:596` 的 `send`，它调用
   `resolveSendOptions`（`lib/claude/build-options.ts:336`）把**所有** UI 状态——角色提示词、技能、
   Twin、长期记忆、目标、A2UI 能力、工具、MCP、权限——坍缩成单个 `SendOptions`。该负载跨过 Tauri IPC
-  边界（`lib/claude/ipc.ts:19`）进入 Rust（`src-tauri/src/claude/sidecar.rs`），由后者拉起 Node host
-  （`sidecar/claude-host.mjs`）并运行 SDK 的 `query()` 循环（`sidecar/dispatch/anthropic.mjs:333`）。
+  边界（`lib/ai/agent/execution/sidecar-client.ts:19`）进入 Rust（`src-tauri/src/claude/sidecar.rs`），由后者拉起 Node host
+  （`sidecar/claude-host.mjs`）并运行 SDK 的 `query()` 循环（`sidecar/src/runtimes/claude-agent-sdk/engine.ts:333`）。
   SDK 事件经单一 Tauri 通道（`claude://message`）回流，被**纯函数** `applySdkEvent`
-  （`lib/claude/adapter.ts:219`）归约成 `UIMessage` 并渲染。权限、Hooks、子代理、工具与记忆都是横切模块，
+  （`lib/chat/sdk-message-adapter.ts:219`）归约成 `UIMessage` 并渲染。权限、Hooks、子代理、工具与记忆都是横切模块，
   挂接在这条主链上定义清晰的接缝处。
 </TLDR>
 
@@ -42,9 +42,9 @@ description: 应用内 Claude Agent 运行时——一次对话如何从输入�
 ```mermaid
 flowchart TB
   subgraph SURFACE["1 · 表层 — hooks/chat/"]
-    SEND["use-claude-chat.ts:596<br/>send()"]
-    SUBS["use-claude-chat.ts:543<br/>onClaudeMessage 订阅"]
-    HANDLE["use-claude-chat.ts:1183<br/>handleEvent 分发"]
+    SEND["use-agent-chat.ts:596<br/>send()"]
+    SUBS["use-agent-chat.ts:543<br/>onClaudeMessage 订阅"]
+    HANDLE["use-agent-chat.ts:1183<br/>handleEvent 分发"]
   end
 
   subgraph ASSEMBLY["2 · 装配 — lib/claude/"]
@@ -72,7 +72,7 @@ flowchart TB
     PERM["权限 / Auto-mode<br/>permissions/ · ADR-0041"]
     HOOKS["Hooks 运行时<br/>crates/cognia-hooks/src/ · ADR-0040"]
     SUBAG["子代理<br/>agents/subagents/"]
-    TOOLS["工具 / MCP / 技能<br/>sidecar/builtin-tools/"]
+    TOOLS["工具 / MCP / 技能<br/>sidecar/src/tools/builtin/"]
     MEM["长期记忆<br/>lib/memory/ · Dexie v65"]
     MID["Chat middleware<br/>chat-middleware/"]
   end
@@ -127,7 +127,7 @@ flowchart TB
 sequenceDiagram
   autonumber
   participant U as 用户
-  participant H as use-claude-chat.ts
+  participant H as use-agent-chat.ts
   participant B as build-options.ts
   participant I as ipc.ts / Rust sidecar.rs
   participant N as claude-host.mjs
@@ -174,14 +174,14 @@ sequenceDiagram
 | **adapter 是纯的。** `applySdkEvent` 零 `invoke`/`listen`；Tauri 接缝只有 `ipc.ts`。 | `adapter.ts`（无 IPC）· `ipc.ts:192` | 归约器无需 Tauri 即可单测；事件经单一通道以 push 方式抵达。 |
 | **`SendOptions` 跳过 `null`。** 对 `systemPrompt` 等传显式 `null`（而非缺省）会崩掉 SDK 选项解析器。 | `commands.rs:11-14`、`anthropic.mjs:327` | serde `skip_serializing_if` + 一遍 strip-undefined 在两侧共同保证。 |
 | **每个注入都 fail-open。** Twin、记忆、插件技能、连接器能力、MCP、computer-use 各自包在 try/catch 里，静默降级。 | `build-options.ts:590,629,669,…` | 损坏的能力绝不能阻断发送。记忆尤其如此：见[其 fail-open 表](./memory)。 |
-| **两层强制，仅显式。** A 层（sidecar）永不认 `*:allow` 通配；B 层（聊天 hook）跑确定性 + 小模型裁决。 | `anthropic.mjs:263`、`use-claude-chat.ts:1324` | 被攻陷的 renderer 也无法自动放行危险工具。见[权限](./permissions)。 |
+| **两层强制，仅显式。** A 层（sidecar）永不认 `*:allow` 通配；B 层（聊天 hook）跑确定性 + 小模型裁决。 | `anthropic.mjs:263`、`use-agent-chat.ts:1324` | 被攻陷的 renderer 也无法自动放行危险工具。见[权限](./permissions)。 |
 
 ## 与 Agent Teams 的区别
 
 | 方面 | 内置 Agent | [Agent Teams](./agent-teams) |
 | --- | --- | --- |
 | 运行时 | sidecar 中单个长驻 SDK 会话 | Lead + N 名 teammate，各自 Claude / Codex / 外部 CLI |
-| 入口 | `use-claude-chat.ts:send` → `resolveSendOptions` | `runTeamLifecycle` → 每个 teammate 各自 `resolveSendOptions` |
+| 入口 | `use-agent-chat.ts:send` → `resolveSendOptions` | `runTeamLifecycle` → 每个 teammate 各自 `resolveSendOptions` |
 | 并发 | 每会话一次一轮 | `maxConcurrentTeammates` 滑动窗口 |
 | 权限 | 双层门（本章） | 每 teammate `allowedTools` 并集 + 计划审批 |
 | 状态存放 | Dexie sessions + messages | 主要在 Zustand `agent-team-store` |

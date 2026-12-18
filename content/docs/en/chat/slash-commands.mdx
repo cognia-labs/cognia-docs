@@ -48,7 +48,7 @@ flowchart TB
     Template["applyTemplate ($1..$9 · $ARGUMENTS)"]
   end
 
-  subgraph Rust["src-tauri/src/files.rs"]
+  subgraph Rust["crates/cognia-files/src/files.rs"]
     Scan["slash_commands_scan"]
     Memory["memory_append"]
   end
@@ -97,8 +97,8 @@ flowchart TB
 
 | Command                               | File                     | Purpose                                                                                                                                      |
 | ------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `slash_commands_scan(cwd?: string)`   | `src-tauri/src/files.rs` | Recursively scans `<cwd>/.claude/commands/**/*.md` and `~/.claude/commands/**/*.md`, up to 8 levels deep, parsing YAML frontmatter and body. |
-| `memory_append(scope, content, cwd?)` | `src-tauri/src/files.rs` | Used by the `/memory` command: appends one line to the project or user `CLAUDE.md`.                                                          |
+| `slash_commands_scan(cwd?: string)`   | `crates/cognia-files/src/files.rs` | Recursively scans `<cwd>/.claude/commands/**/*.md` and `~/.claude/commands/**/*.md`, up to 8 levels deep, parsing YAML frontmatter and body. |
+| `memory_append(scope, content, cwd?)` | `crates/cognia-files/src/files.rs` | Used by the `/memory` command: appends one line to the project or user `CLAUDE.md`.                                                          |
 
 ## Data Flow / Control Flow
 
@@ -301,8 +301,8 @@ Create a new handler in `lib/slash-commands/actions/<category>.ts` with signatur
 
 Frontmatter-supported fields are manually aligned between Rust `SlashCommandFile` and TS `SlashCommand`. Adding a new field requires changes in all of:
 
-1. `src-tauri/src/files.rs:SlashCommandFile` (serde)
-2. `src-tauri/src/files.rs:collect_command_files` (parsing)
+1. `crates/cognia-files/src/files.rs:SlashCommandFile` (serde)
+2. `crates/cognia-files/src/files.rs:collect_command_files` (parsing)
 3. `lib/slash-commands/custom.ts:RawCommand` + `toSlashCommand`
 4. `lib/slash-commands/builtin.ts:SlashCommand` (consumer side)
 5. `components/settings/slash-commands/command-editor-dialog.tsx` (edit UI)

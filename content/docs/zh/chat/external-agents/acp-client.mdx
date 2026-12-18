@@ -92,7 +92,7 @@ sequenceDiagram
 | `terminal/wait_for_exit` | `handleTerminalWaitForExit`（2096） | `acpTerminalWaitForExit` → `{exitCode, exitStatus}`。 |
 | `_` 前缀扩展 | `extensionHandlers.get(method)`（1839） | 插件经 `registerExtensionHandler`（`:1584`）登记；未知 → `-32601`。 |
 
-终端方法桥接到 `@/lib/native/external-agent`，后者调用 Rust 的 ACP-terminal 子协议（`src-tauri/src/external_agent/commands.rs` 里的 `acp_terminal_*`）。成功的处理器结果以 `sendResponse`（`:1862`）回传；抛错变成 `-32603`（`:1855`）。
+终端方法桥接到 `@/lib/native/external-agent`，后者调用 Rust 的 ACP-terminal 子协议（`crates/cognia-external-agent/src/commands.rs` 里的 `acp_terminal_*`）。成功的处理器结果以 `sendResponse`（`:1862`）回传；抛错变成 `-32603`（`:1855`）。
 
 ## 权限桥
 

@@ -78,7 +78,7 @@ An `AbortSignal` is threaded through (`:122`). The skip-on-failure design means 
 
 ## Where It Hooks In
 
-Chat middleware is **not** in `build-options.ts` or `use-claude-chat.ts`. It sits on the full-reply capture path, `lib/claude/run-and-capture.ts`:
+Chat middleware is **not** in `build-options.ts` or `use-agent-chat.ts`. It sits on the full-reply capture path, `lib/ai/agent/execution/run-and-capture.ts`:
 
 ```mermaid
 flowchart LR

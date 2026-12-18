@@ -20,7 +20,7 @@ description: 会话、消息、角色、技能、团队、Agent Mode、斜杠命
 | **Agent Mode**        | 提示修饰器（系统提示 + 模型 / 温度覆盖）                 | 内置 + `agentModes`（自定义）    |
 | **Slash 命令**        | 统一的斜杠命令注册表（builtin / custom / plugin）        | `lib/slash-commands/registry.ts` |
 
-均持久化在 Dexie（IndexedDB）；类型在 `lib/claude/types.ts`。
+均持久化在 Dexie（IndexedDB）；类型在 `packages/agent-config-types/src/index.ts`。
 
 ## 会话与消息流
 
@@ -64,7 +64,7 @@ sequenceDiagram
 
 ## 角色（Characters）
 
-`Character` 定义在 `lib/claude/types.ts`。本页只给概念视图 —— 逐字段数据模型、插件角色包 overlay、编辑器以及各运行时消费面，见专门的[角色](./characters)章节。
+`Character` 定义在 `packages/agent-config-types/src/index.ts`。本页只给概念视图 —— 逐字段数据模型、插件角色包 overlay、编辑器以及各运行时消费面，见专门的[角色](./characters)章节。
 
 <TypeTable
   type={{
@@ -251,9 +251,9 @@ Agent Mode 是一个 **提示修饰器**：在角色之上叠加额外的 system
 
 ## 团队（Teams）
 
-`Team` 在一个会话中编排多个角色。`lib/claude/types.ts:1268`：
+`Team` 在一个会话中编排多个角色。`packages/agent-config-types/src/index.ts:1268`：
 
-```ts title="lib/claude/types.ts"
+```ts title="packages/agent-config-types/src/index.ts"
 export interface Team {
   id: string
   name: string
@@ -309,7 +309,7 @@ export interface Team {
   }}
 />
 
-每次发送都会把内置 MCP 服务器（`lib/claude/builtin-mcp/`，包含 `cognia-tools` + `a2ui-bridge`）与用户服务器（`mcpServers` 表）合并。`lib/claude/mcp-presets.ts` 提供常用集成（filesystem、GitHub、Slack……）的预设。
+每次发送都会把内置 MCP 服务器（`lib/mcp/builtin/`，包含 `cognia-tools` + `a2ui-bridge`）与用户服务器（`mcpServers` 表）合并。`lib/mcp/presets.ts` 提供常用集成（filesystem、GitHub、Slack……）的预设。
 
 A2UI MCP 默认以 in-process 形式合入；旧 `sidecar/a2ui-mcp.mjs` 独立二进制仅在外部调试时使用。详见 [Sidecar 与多供应商 SDK](../core/sidecar-and-claude-sdk)。
 
@@ -380,7 +380,7 @@ HTML 形式使用 `lib/themes/` 渲染当前主题；用户也可以加载自定
 | 加新的聊天输入动作 | `components/chat/`、`lib/chat/`、`lib/claude/build-options.ts` |
 | 加新的内置角色     | `lib/presets/built-ins.ts`                                   |
 | 加新的内置技能     | `lib/presets/built-ins.ts`、`lib/skills/`                    |
-| 加新的 MCP 预设    | `lib/claude/mcp-presets.ts`                                    |
+| 加新的 MCP 预设    | `lib/mcp/presets.ts`                                    |
 | 加新的导出格式     | `lib/export/`、`components/chat/dialogs/`                      |
 | 加内置 Agent Mode  | `lib/agent/constants.ts`（`BUILT_IN_AGENT_MODES`）             |
 | 加内置斜杠命令     | `lib/slash-commands/builtin.ts` + composer dispatch            |

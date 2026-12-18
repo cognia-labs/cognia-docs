@@ -9,16 +9,16 @@ description: 外部 Agent 运行时与 Cognia 的集成方式，包括聊天路�
 
 <TLDR>
   `lib/ai/agent/external/` 里的运行时是自包含的；本页是它触及应用其余部分每一处的地图。一次聊天对话仅当
-  `useAgentRuntimeStore.runtime === "external"` 时才路由到它——在 `use-claude-chat.ts:744` 检查，在 `:782`
+  `useAgentRuntimeStore.runtime === "external"` 时才路由到它——在 `use-agent-chat.ts:744` 检查，在 `:782`
   经 `executeOnExternalAgent` 派发。Agent Teams 经一个 composite streamer 驱动它（`workspace/page.tsx:137`）。
   插件经 `ctx.agent.runExternalAgent`（`context.ts:662`）抵达它，由 `agent:dispatch-external` 权限把守
   （`:668`）。执行发生在有进程宿主的地方：桌面端由 Rust `external_agent` 模块作为纯 stdio 透传拉起 CLI，`cognia` CLI 与 headless Host 经 Node 拉起，配对的浏览器或手机在其 Host 上运行对话；
-  而 `run_agent_hook`（`hooks/commands.rs:55`）运行 settings.json hooks。配置持久化到 **`localStorage`**
+  而 `run_agent_hook`（`crates/cognia-hooks/src/commands.rs`）运行 settings.json hooks。配置持久化到 **`localStorage`**
   （键 `cognia-external-agents`），而非 Dexie，并在启动时重水化进 Manager。
 </TLDR>
 
 <StatGrid>
-  <Stat label="聊天咽喉点" value="use-claude-chat.ts:782" hint="executeOnExternalAgent，runtime==='external' :744" />
+  <Stat label="聊天咽喉点" value="use-agent-chat.ts:782" hint="executeOnExternalAgent，runtime==='external' :744" />
   <Stat label="插件 API" value="ctx.agent.runExternalAgent" hint="context.ts:662 · 闸门 :668" />
   <Stat label="权限" value="agent:dispatch-external" hint="permission-api.ts:51 · Rust 对等 cmd_lint.rs:43" />
   <Stat label="Rust 命令" value="2 个面" hint="external_agent/* spawn · hooks/run_agent_hook" />
@@ -31,7 +31,7 @@ description: 外部 Agent 运行时与 Cognia 的集成方式，包括聊天路�
 ```mermaid
 flowchart TB
   subgraph FE["前端派发"]
-    CHATHK["use-claude-chat.ts:744<br/>runtime === external?"]
+    CHATHK["use-agent-chat.ts:744<br/>runtime === external?"]
     TEAM["workspace/page.tsx:137<br/>composite streamer"]
     PLUG["context.ts:702<br/>ctx.agent.runExternalAgent"]
     RUNSEL["runtime-selector.tsx<br/>useAgentRuntimeStore"]
@@ -79,7 +79,7 @@ flowchart TB
 
 **"当前是哪个 Agent"存在两个 store，且互不派生**：聊天派发读 `useAgentRuntimeStore.externalAgentId`，而管理器、`useExternalAgent`、Agent Team 工作区读 `useExternalAgentStore.activeAgentId`。所有写入都经过 `lib/agent/external-agent-selection.ts`（`selectExternalAgent` / `clearExternalAgentSelectionIfActive`），两者因此不可能不一致——在此之前，在管理器里选一个 Agent 对聊天实际派发到哪里毫无影响。选择 Agent **不会**切换运行时车道，只有输入框上的运行时 chip 会。
 
-真正的派发在 `hooks/chat/use-claude-chat.ts`——**而非** `use-team-chat.ts`：
+真正的派发在 `hooks/chat/use-agent-chat.ts`——**而非** `use-team-chat.ts`：
 
 1. `const agentRuntime = useAgentRuntimeStore.getState().runtime`（`:744`）。
 2. `if (agentRuntime === "external")`（`:745`）→ 读 `externalAgentId`（`:746`）。
@@ -122,7 +122,7 @@ flowchart LR
 | 守卫注册表（描述 + 列表） | `lib/plugin/security/permission-guard.ts` | 143 / 185 |
 | 合法权限集 | `lib/plugin/core/validation.ts` | 80 |
 | 类型面（`PluginAgentAPI.runExternalAgent`） | `types/plugin/plugin.ts` | 1825 |
-| Rust 对等（lint 镜像） | `crates/cognia-cli/src/cmd_lint.rs` | 43 |
+| Rust 对等（lint 镜像） | `crates/cognia-cli/src/commands/lint/` | 43 |
 
 插件也能经 `externalAgentPresets` manifest 字段（`types/plugin/plugin.ts:564`）/`ctx.registerExternalAgentPreset`（`:1845`）**贡献预设**，由 `"external-agent-preset"` 叠加能力桥接（`lib/plugin/contracts/capability-bridge-map.ts:210`）。见 [生态与预设](./ecosystem-presets)。
 
@@ -152,7 +152,7 @@ Bot 运行之外的 `runExternalAgent` 不再只检查权限，而是走准入�
 
 桌面端的 Agent 经这座桥执行（`cognia` CLI 与 headless Host 则经 Node 拉起）。有**两个** Rust 面：
 
-- **进程桥** —— `src-tauri/src/external_agent/`（`mod` 在 `lib.rs:14`），一个不解析任何东西的纯 stdio 透传。`spawn_external_agent`（`commands.rs`）启动 CLI；`send_to_external_agent`、`kill_external_agent` 驱动它。stdout/stderr/exit 经 `ExternalAgentEventSink` **事件驱动**转发（每进程 reader + supervisor 任务发出 `external-agent://{stdout,stderr,exit,state-change}`——没有轮询循环，也没有 `receive_*` 拉取命令）。spawn 先把程序名按 PATH × `PATHEXT` 解析（`command_resolver.rs`），使以 Windows `.cmd`/`.bat` 垫片形式存在的裸预设命令（`npx`、`opencode`、`cursor-agent`）真正能启动——且 `check_command_exists`（就绪探针）共用该解析器，故被判 `executable` 的预设必然能 spawn。ACP 终端子协议（`acp_terminal_create`、`_output`、`_kill`、`_write`…）支撑 [ACP 客户端的终端处理器](./acp-client)。app 退出时两个管理器的 `kill_all()` 在 `RunEvent::Exit` 处理器（`lib.rs`）中运行，使自动拉起的服务器与终端不会变成孤儿。
+- **进程桥** —— `crates/cognia-external-agent/src/`（`mod` 在 `lib.rs:14`），一个不解析任何东西的纯 stdio 透传。`spawn_external_agent`（`commands.rs`）启动 CLI；`send_to_external_agent`、`kill_external_agent` 驱动它。stdout/stderr/exit 经 `ExternalAgentEventSink` **事件驱动**转发（每进程 reader + supervisor 任务发出 `external-agent://{stdout,stderr,exit,state-change}`——没有轮询循环，也没有 `receive_*` 拉取命令）。spawn 先把程序名按 PATH × `PATHEXT` 解析（`command_resolver.rs`），使以 Windows `.cmd`/`.bat` 垫片形式存在的裸预设命令（`npx`、`opencode`、`cursor-agent`）真正能启动——且 `check_command_exists`（就绪探针）共用该解析器，故被判 `executable` 的预设必然能 spawn。ACP 终端子协议（`acp_terminal_create`、`_output`、`_kill`、`_write`…）支撑 [ACP 客户端的终端处理器](./acp-client)。app 退出时两个管理器的 `kill_all()` 在 `RunEvent::Exit` 处理器（`lib.rs`）中运行，使自动拉起的服务器与终端不会变成孤儿。
 - **Hook 运行时** —— `crates/cognia-hooks/src/commands.rs`：`run_agent_hook`（`:55`，登记于 `lib.rs:308`）为一个外部 Agent 生命周期事件运行一个 settings.json hook（工具或会话作用域），`set_trusted_workspaces`（`:102`）是 project/local 信任闸门。TS 调用方是 [`agent-hooks.ts:54`](./observability-hooks)。
 
 这种分工是有意的：因为 `external_agent` 仅 stdio 且不解析任何协议，**TypeScript 拥有全部 ACP/OpenCode 解析**——Rust 只搬字节（`commands.rs:5` 的注释）。
@@ -168,7 +168,7 @@ Bot 运行之外的 `runExternalAgent` 不再只检查权限，而是走准入�
 
 | 接缝 | 边 | 文件:行 |
 | --- | --- | --- |
-| 聊天 | `executeOnExternalAgent` | `use-claude-chat.ts:782` |
+| 聊天 | `executeOnExternalAgent` | `use-agent-chat.ts:782` |
 | Agent Team | composite streamer | `workspace/page.tsx:137` |
 | 插件 | `externalManager.execute`（把守） | `context.ts:702`（闸门 `:668`） |
 | Hooks | `run_agent_hook` | `agent-hooks.ts:54` → `commands.rs:55` |

@@ -22,7 +22,7 @@ description: resolveSendOptions 是将全部 UI 状态汇总为单个 SendOption
 | --- | --- | --- |
 | **`resolveSendOptions(ctx)`** | `:336-1380` | 管线。异步；返回完整 `SendOptions`。 |
 
-输入是 `BuildOptionsContext`（`:105-221`）：`session`、`character`、`appSettings`、`activeProject`（cwd 链）、`memberOverride`、`referencedPaths`、`agentMode`、`twinDeps`/`twinUserMessage`、`memoryDeps`/`memoryUserMessage`、`activeGoal`、`conversationKey`、`platformBinding`、`inboxPolicy`。输出 `SendOptions` 声明在 `lib/claude/types.ts:73`。
+输入是 `BuildOptionsContext`（`:105-221`）：`session`、`character`、`appSettings`、`activeProject`（cwd 链）、`memberOverride`、`referencedPaths`、`agentMode`、`twinDeps`/`twinUserMessage`、`memoryDeps`/`memoryUserMessage`、`activeGoal`、`conversationKey`、`platformBinding`、`inboxPolicy`。输出 `SendOptions` 声明在 `packages/agent-config-types/src/index.ts:73`。
 
 ## 装配流程
 
@@ -207,7 +207,7 @@ flowchart TB
 1. 沿优先级链解析一个值（`session > activeProject > memberOverride > agentMode > character > appSettings`）。
 2. 提示词文本追加到 `opts.appendSystemPrompt`（用拼接习语保留已有）。要替换基础提示词则在 `:695` 之前做。
 3. 工具在 `:864` 提交**之前**加入 `allowed` 集合；`toolFilter` 叠加（`:867`）与 computer-use 过滤随后收窄已提交集合。
-4. 在 `lib/claude/types.ts` 给 `SendOptions` 加字段；**仅当 sidecar 需反序列化它时**才同步加到 Rust `SendOptions` 结构（`commands.rs:17`）——像 `permissionRuleset` 这类仅 renderer/sidecar-JS 使用的字段刻意*不*镜像到 Rust 结构。
+4. 在 `packages/agent-config-types/src/index.ts` 给 `SendOptions` 加字段；**仅当 sidecar 需反序列化它时**才同步加到 Rust `SendOptions` 结构（`commands.rs:17`）——像 `permissionRuleset` 这类仅 renderer/sidecar-JS 使用的字段刻意*不*镜像到 Rust 结构。
 5. 任何 I/O（Dexie、IPC）包 try/catch——每个可选注入都是 **fail-open**（twin `:590`、memory `:629`、插件技能 `:669`、MCP `:960`、插件工具 `:1036`、computer-use `:1106`）。
 
 <Callout type="warn" title="别重复读 IM 覆盖">

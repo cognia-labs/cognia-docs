@@ -18,7 +18,7 @@ There is no separate team engine to synchronize.
 Team runs persist like other workflow runs, as `workflowRuns` rows with `triggerKind: "team"`.
 
 <TLDR>
-  Clicking Run calls `agentTeamManager.start` (`lib/squads/agent-team.ts:91`), which invokes
+  Clicking Run calls `agentTeamManager.start` (`lib/squads/agent-team-runtime.ts:91`), which invokes
   `runTeamLifecycle` (`agent-team-runtime.ts:122`). The synthesizer resolves team/teammates/tasks from
   the Zustand store, runs the capability-audit and plan-approval gates, builds per-run shared state
   (TeammatePool + BudgetGuard + TeamNotifier + ConcurrencyController, lines 251-263), registers a
@@ -26,7 +26,7 @@ Team runs persist like other workflow runs, as `workflowRuns` rows with `trigger
   `synthesizeTeamWorkflow` (`team/synthesize-workflow.ts:44`) or a pattern graph via
   `planUltracodeWorkflow` + `synthesizeUltracodeWorkflow`. It delegates to `runWorkflow`
   (`lib/workflow/runtime/orchestrator.ts`), whose `action.team.task.dispatch` executor
-  (`lib/workflow/nodes/built-ins.ts:1537`) calls `dispatchTeammate` (`team/dispatch-teammate.ts:171`),
+  (`lib/workflow/nodes/:1537`) calls `dispatchTeammate` (`team/dispatch-teammate.ts:171`),
   which synthesizes a Character via `teammateToCharacter` and rides the **same** `resolveSendOptions`
   + sidecar as the built-in agent. HITL gates pause the run by reducing concurrency to 0 and awaiting
   `waitForDecision` on the approval bus.

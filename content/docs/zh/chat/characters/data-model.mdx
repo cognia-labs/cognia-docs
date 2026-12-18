@@ -8,7 +8,7 @@ description: Character 接口、Dexie characters 表、lib/db/characters.ts CRUD
 本页说明角色存储层的行级契约：`Character` 接口、对应的 Dexie 表、读写角色的 CRUD 模块、六个内置人格的初始化方式，以及独立的 `SystemPromptPreset` 模板类型。后者常被误认为角色，但属于不同类型。
 
 <TLDR>
-  `Character` 定义在 `lib/claude/types.ts:2059-2317` —— 约 50 个对可选友好的字段，横跨
+  `Character` 定义在 `packages/agent-config-types/src/index.ts:2059-2317` —— 约 50 个对可选友好的字段，横跨
   标识、提示词、路由、工具、权限、分身、能力开关以及 ADR-0030 包元数据。
   它持久化在 Dexie `characters` 表中（`lib/db/schema.ts:127`，v3 索引
   `"id, name, updatedAt, isBuiltIn"`）—— 纯增量，无升级钩子。CRUD 位于
@@ -22,7 +22,7 @@ description: Character 接口、Dexie characters 表、lib/db/characters.ts CRUD
 按关注点分组的逐字精简接口。
 
 ```typescript
-// lib/claude/types.ts:2059-2317 (trimmed)
+// packages/agent-config-types/src/index.ts:2059-2317 (trimmed)
 export interface Character {
   // Identity & display
   id: string
@@ -180,7 +180,7 @@ const overlayChars = listAllPackCharacters()
 `SystemPromptPreset` 经常被误认为是角色。它不是。预设是一个**可插拔的配置模板**——一段保存的系统提示词加上一部分聊天配置覆盖项——你把它应用 *到* 一个会话上。角色则是一个完整的、可选择的人格，带头像、分身绑定、语音和能力开关。预设为输入框的提示词字段填充种子；角色绑定到会话。
 
 ```typescript
-// lib/claude/types.ts:1943-1981 (trimmed)
+// packages/agent-config-types/src/index.ts:1943-1981 (trimmed)
 export interface SystemPromptPreset {
   id: string
   name: string

@@ -8,7 +8,7 @@ description: 打包在 sidecar 里的进程内 cognia-tools MCP 服务器、内�
 内置 Agent 的工具来自五个来源，均汇入 sidecar 的 SDK `query()` 调用。本页逐一说明进程内 `cognia-tools` MCP 服务器、内置 MCP 占位符解析器、技能到 SDK 的桥接、computer-use 原生工具，以及预设市场。
 
 <TLDR>
-  sidecar 从 `sidecar/builtin-tools/` 构建一个**进程内 MCP 服务器**（`cognia-tools`）——文件/git/进程/env/
+  sidecar 从 `sidecar/src/tools/builtin/` 构建一个**进程内 MCP 服务器**（`cognia-tools`）——文件/git/进程/env/
   shell/terminal/LSP 工具，按类别门控。第二个进程内服务器（`cognia-plugin-tools`）代理 renderer 侧插件
   工具，并解析工作流子代理的 `wf_*` 名。技能以两种方式成为工具表面：anthropic-managed 技能作为
   `containerSkillIds` 透传，body 技能折入 `appendSystemPrompt`（`skills-bridge.ts`）。computer-use 发出
@@ -44,7 +44,7 @@ flowchart TB
 
 ## cognia-tools —— 进程内 MCP 服务器
 
-`buildCogniaToolsServer({enabled, alwaysLoad, lspResolver})`（`sidecar/builtin-tools/index.mjs:69`）组合一个名为 `cognia-tools` 的 `createSdkMcpServer`（`:84`），无类别启用时返回 `null`。工具按类别分组（`TOOLS_BY_CATEGORY`，`:25`）；被禁用类别的带命名空间名会被推到 `disallowedTools` 作为纵深防御（`namesForDisabledCategories`，`:100`）。每个工具都带命名空间 `mcp__cognia-tools__<tool>`。
+`buildCogniaToolsServer({enabled, alwaysLoad, lspResolver})`（`sidecar/src/tools/builtin/:69`）组合一个名为 `cognia-tools` 的 `createSdkMcpServer`（`:84`），无类别启用时返回 `null`。工具按类别分组（`TOOLS_BY_CATEGORY`，`:25`）；被禁用类别的带命名空间名会被推到 `disallowedTools` 作为纵深防御（`namesForDisabledCategories`，`:100`）。每个工具都带命名空间 `mcp__cognia-tools__<tool>`。
 
 | 类别 | 文件 | 工具 | 数量 |
 | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ LSP 工具是**绑定解析器且每会话**的——仅当 `enabled.lsp && lspR
 
 ## 内置 MCP 解析
 
-`lib/claude/builtin-mcp/` **不**在聊天发送路径上——它是**外部 Agent 配置投影**（写 `~/.claude.json` 等）的占位符解析器。`resolveBuiltinMcpConfig(server, ctx)`（`resolve.ts:93`）是纯的：替换 `command`/`args`/`env` 中的 `${COGNIA_SIDECAR_DIR}`，并为 a2ui-bridge 行注入 `env.COGNIA_BRIDGE_SOCKET = ctx.socketPath` 使被拉起的 `a2ui-mcp.mjs` 连回 renderer。`getBuiltinMcpRuntimeContext()`（`runtime-context.ts:38`）从 Rust（`a2ui_bridge_runtime_paths`）取路径，进程生命周期缓存。它被 `sync.ts:88` 消费。（真正聊天路径的 MCP 服务器来自 `listEnabledMcpServers` + `buildMcpServerMap`，`build-options.ts:929`。）
+`lib/mcp/builtin/` **不**在聊天发送路径上——它是**外部 Agent 配置投影**（写 `~/.claude.json` 等）的占位符解析器。`resolveBuiltinMcpConfig(server, ctx)`（`resolve.ts:93`）是纯的：替换 `command`/`args`/`env` 中的 `${COGNIA_SIDECAR_DIR}`，并为 a2ui-bridge 行注入 `env.COGNIA_BRIDGE_SOCKET = ctx.socketPath` 使被拉起的 `a2ui-mcp.mjs` 连回 renderer。`getBuiltinMcpRuntimeContext()`（`runtime-context.ts:38`）从 Rust（`a2ui_bridge_runtime_paths`）取路径，进程生命周期缓存。它被 `sync.ts:88` 消费。（真正聊天路径的 MCP 服务器来自 `listEnabledMcpServers` + `buildMcpServerMap`，`build-options.ts:929`。）
 
 ## 技能 → SDK 表面
 
@@ -104,7 +104,7 @@ flowchart LR
 3. 读原生工具注册表，按 `allowedToolIds` 过滤，应用 consent/tier 逻辑（`:139`）
 4. 映射到 `opts.anthropicTools`（`:186`）并组合 `anthropic-beta` 头（`:205`）
 
-`COMPUTER_USE_PLUGIN_TOOL_NAMES`（`:39`）是喂给 `opts.suppressApprovalForTools` 的抑制集（使会话授权 / auto consent 不再提示），在 `use-claude-chat.ts:39` 镜像。IM 门在 build-options 的 `:990` 计算（`imSession = Boolean(session.platformBinding?.adapterId)`），在 `:1075` 调用点传入。完整门见 [ADR-0020](../adr/0020-computer-use-completeness)。
+`COMPUTER_USE_PLUGIN_TOOL_NAMES`（`:39`）是喂给 `opts.suppressApprovalForTools` 的抑制集（使会话授权 / auto consent 不再提示），在 `use-agent-chat.ts:39` 镜像。IM 门在 build-options 的 `:990` 计算（`imSession = Boolean(session.platformBinding?.adapterId)`），在 `:1075` 调用点传入。完整门见 [ADR-0020](../adr/0020-computer-use-completeness)。
 
 ## 预设 MCP 市场
 

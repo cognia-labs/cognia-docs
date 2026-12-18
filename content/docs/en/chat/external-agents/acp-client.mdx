@@ -105,7 +105,7 @@ requests **to Cognia**. `handleAgentRequest` (`:1796`) is the switch.
 | `_`-prefixed extension | `extensionHandlers.get(method)` (1839) | Plugin-registered via `registerExtensionHandler` (`:1584`); unknown → `-32601`. |
 
 The terminal methods bridge to `@/lib/native/external-agent`, which calls the Rust ACP-terminal
-sub-protocol (`acp_terminal_*` in `src-tauri/src/external_agent/commands.rs`). Successful handler
+sub-protocol (`acp_terminal_*` in `crates/cognia-external-agent/src/commands.rs`). Successful handler
 results go back as `sendResponse` (`:1862`); a throw becomes `-32603` (`:1855`).
 
 ## The Permission Bridge
