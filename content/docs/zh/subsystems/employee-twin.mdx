@@ -108,7 +108,7 @@ flowchart LR
 
 ### 2. parse
 
-委派给 `lib/document/document-processor`。输出标准化的文本 + 元数据：
+委派给 `packages/document/src/document-processor.ts`。输出标准化的文本 + 元数据：
 
 - Markdown：保留标题树。
 - 代码：按 AST（JS/TS 用 Babel，其他用 language server）切。
@@ -387,7 +387,7 @@ Team chat（多个孪生角色在同一轮回复）通过 `BuildOptionsContext.p
 
 | 目标                     | 文件                                                                              |
 | ------------------------ | --------------------------------------------------------------------------------- |
-| 加一种 ingest 格式       | `lib/retrieval/ingest/dispatch.ts`、`lib/document/document-processor.ts`、`lib/retrieval/ingest/parse.ts` |
+| 加一种 ingest 格式       | `lib/retrieval/ingest/dispatch.ts`、`packages/document/src/document-processor.ts`、`lib/retrieval/ingest/parse.ts` |
 | 加强脱敏                 | `packages/redact/src/index.ts`（连同测试！）                                         |
 | 加新的蒸馏 agent         | `lib/twin/distill/agents/`，在 `orchestrator.ts` 注册并加 `withTimeoutOrFallback` |
 | 调整 runtime 上下文形态  | `lib/twin/runtime/system-prompt-template.ts`                                      |

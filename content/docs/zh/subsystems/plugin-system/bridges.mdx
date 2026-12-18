@@ -241,7 +241,7 @@ await dispatchTrigger({ workflowId, kind: prefixedKind as never, payload, origin
 
 ## 值得注意的桥接器
 
-- **chat-middleware-bridge（`:30`）**——以 `priority`/`timeoutMs`（`:49-55`）注册每个 `manifest.chatMiddlewares[]`。注册不等于执行：运行器 `runChatMiddlewareChain` 仅在默认关闭的开关后触发（`lib/claude/chat-middleware/feature-flag.ts`；`module-bridge-map.ts:216-232`）。禁用时清除熔断器（`:65`）。
+- **chat-middleware-bridge（`:30`）**——以 `priority`/`timeoutMs`（`:49-55`）注册每个 `manifest.chatMiddlewares[]`。注册不等于执行：运行器 `runChatMiddlewareChain` 仅在默认关闭的开关后触发（`lib/plugin/messaging/chat-middleware/feature-flag.ts`；`module-bridge-map.ts:216-232`）。禁用时清除熔断器（`:65`）。
 - **tools-bridge 对 sidecar-tools-bridge**——进程内（`PluginToolsBridge:30`，`:177` 处的 JSON-Schema 转 Zod，`:108-152` 处带实时 `execute` 的 `AgentTool`）对进程外（`buildPluginToolsManifest:108` 扁平化已启用插件的工具，剥离 `execute` 函数，sidecar 构建 MCP 服务器并经 `plugin_tool_exec` 往返）。单次 `ctx.agent.registerTool()` 同时点亮两者。
 - **workflow-integration（`PluginWorkflowIntegration:18`）**——通过 hooks-system 扇出插件生命周期*钩子*（而非自定义节点）；`processMessageBeforeSend:24-49`。
 - **connectors-bridge（`:61`）**——调用每个 `manifest.connectors[].factory`（在插件导出中查找 `:73-87`），调用 `bus.registerAdapter`（`:89`），并按插件追踪适配器 id（`:50`）以便拆卸（`:102`）。

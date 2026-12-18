@@ -1,0 +1,78 @@
+---
+title: Project Coordination & Workspace Scoping
+description: Workspace-level project coordination with background worker threads, 11 coordinator tools, daily admission caps, pause controls, PR watch, and shared-directory diff boundaries (ADR-0144, ADR-0147, ADR-0204, ADR-0229, ADR-0255).
+---
+
+# Project Coordination & Workspace Scoping
+
+<Status variant="stable">ADR-0204 · ADR-0144 · ADR-0147 · ADR-0255 · project-coordinator module · /projects</Status>
+
+<TLDR>
+  Cognia separates **Workspace scoping** (`lib/workspace/`, binding sessions, approvals, runs,
+  and repository declarations to a project root) from **Project Coordination**
+  (`lib/project-coordinator/module.ts`, `components/project-coordinator/module.ui.ts`, ADR-0204).
+  When enabled for a workspace, a coordinator conversation manages background worker threads as
+  ordinary inspectable conversations via 11 manifest-declared agent tools (`spawn_thread`,
+  `propose_threads`, `start_thread`, `message_thread`, `list_threads`, `read_thread_report`,
+  `stop_thread`, `resolve_thread`, `remember_project_note`, `set_project_preference`,
+  `report_to_coordinator`). Runs that share a directory keep their diffs and explicitly forfeit
+  single-run undo (ADR-0255).
+</TLDR>
+
+<StatGrid>
+  <Stat label="Host & UI manifests" value="2" hint="lib/project-coordinator/module.ts + module.ui.ts" />
+  <Stat label="Agent tools" value="11" hint="10 allow + set_project_preference (ask)" />
+  <Stat label="Primary route" value="/projects" hint="app/(app)/projects/ (desktop & mobile)" />
+  <Stat label="ADRs" value="5" hint="0144 · 0147 · 0204 · 0229 · 0255" />
+</StatGrid>
+
+Decision records: [ADR-0144](../adr/0144-workspace-as-the-unit-of-work), [ADR-0147](../adr/0147-repository-declared-workspace), [ADR-0204](../adr/0204-a-project-coordinator-runs-threads-in-the-background), [ADR-0229](../adr/0229-per-workspace-port-leases), and [ADR-0255](../adr/0255-runs-that-share-a-directory-keep-their-diffs-and-lose-undo).
+
+## Coordinator and thread architecture
+
+```mermaid
+flowchart TB
+  Coord["Coordinator conversation<br/>lib/project-coordinator/coordinator-session.ts<br/>context.ts (goal + live status)"]
+  Tools["11 Coordinator tools<br/>lib/project-coordinator/agent-tools.ts"]
+  Guard["Admission, pause & preferences<br/>admission.ts · pause.ts · preferences.ts"]
+  Threads["Worker threads (ordinary conversations)<br/>thread-session.ts · thread-runtime.ts · thread-watcher.ts"]
+  Reports["Reports, digest & PR watch<br/>report.ts · digest.ts · pr-watch.ts · pr-actions.ts"]
+  WS["Workspace scope & attribution<br/>lib/workspace/ (approvals · active-agent-runs · capability-overlay)"]
+
+  Coord --> Tools --> Guard --> Threads
+  Threads --> Reports --> Coord
+  Threads --> WS
+
+  classDef coord fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef run fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef ws fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Coord,Tools,Guard coord
+  class Threads,Reports run
+  class WS ws
+```
+
+## Coordinator capabilities & safety boundaries
+
+- **Threads are ordinary conversations**: every worker thread created by `spawn_thread` or `start_thread` is a normal conversation the user can inspect, message, stop, or delete directly (`thread-session.ts`, `user-actions.ts`).
+- **Tool consent model** (`lib/project-coordinator/module.ts`): coordination is opt-in per workspace and bounded by daily creation caps (`admission.ts`) and a workspace pause switch (`pause.ts`, surfaced via `project-paused-banner.tsx`). Ten operational tools default to `consent: "allow"`; only `set_project_preference` (which alters caps/limits) defaults to `consent: "ask"`. Explicit user permission rules override either way.
+- **Prompt & context injection**: `lib/project-coordinator/context.ts` injects the stable project goal after workspace instructions and appends live coordinator status in the dynamic tail; `lib/project-coordinator/protocol.ts` publishes read-only coordinator/thread protocols to the Prompt Center.
+- **PR watch, digest & continue-as-project**: `pr-watch.ts` and `pr-actions.ts` monitor thread PRs; `digest.ts` summarizes multi-thread progress; `continue-as-project.ts` and `continue-eligibility.ts` promote an existing conversation into a coordinated project.
+- **Workspace scoping & shared-directory rule (ADR-0255)**: `lib/workspace/` owns workspace creation, effective access (`effective-access.ts`), archived workspaces, active agent runs (`active-agent-runs.ts`), and repository-declared workspace overlays (`capability-overlay.ts`). When multiple concurrent runs share one directory without isolated worktrees, Cognia preserves per-run diffs while disabling single-run undo so concurrent edits cannot silently revert another run's changes.
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Manifests & UI | `lib/project-coordinator/module.ts`, `components/project-coordinator/module.ui.ts`, `app/(app)/projects/` |
+| Coordinator & threads | `lib/project-coordinator/{coordinator-session,thread-session,thread-runtime,thread-state,thread-watcher,auto-resolve}.ts` |
+| Tools, context & prompts | `lib/project-coordinator/{agent-tools,context,protocol,tool-deps}.ts` |
+| Governance & PR watch | `lib/project-coordinator/{admission,pause,preferences,report,digest,pr-watch,pr-actions}.ts` |
+| Workspace scoping | `lib/workspace/{create-workspace,effective-access,approvals,active-agent-runs,capability-overlay}.ts` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add or adjust a coordinator tool | `lib/project-coordinator/module.ts` (`tools.declare`) & `lib/project-coordinator/agent-tools.ts` |
+| Tune thread admission caps or pause behavior | `lib/project-coordinator/admission.ts` & `lib/project-coordinator/pause.ts` |
+| Audit workspace attribution invariants | `pnpm audit:workspace-attribution` |

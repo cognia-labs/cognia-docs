@@ -22,7 +22,7 @@ description: Cognia 完整的 Model Context Protocol 体系——它如何消费
 <StatGrid>
   <Stat label="配置存储" value="Dexie mcpServers" hint="id · name · enabled（自 v2 起）" />
   <Stat label="Transports" value="3" hint="stdio · http · sse" />
-  <Stat label="内置预设" value="15" hint="lib/claude/mcp-presets.ts + 插件叠加" />
+  <Stat label="内置预设" value="15" hint="lib/mcp/presets.ts + 插件叠加" />
   <Stat label="cognia-tools" value="44 工具" hint="7 个类别 · safety 把关" />
   <Stat label="a2ui-bridge" value="5 工具" hint="单一来源：tool-defs.mjs" />
   <Stat label="Agent 镜像目标" value="7 + 2 只读" hint="每个服务器的 appsEnabled" />
@@ -39,7 +39,7 @@ flowchart TB
 
   subgraph Client["面孔 1 · MCP client（消费）"]
     Resolve["build-options.ts<br/>resolveSendOptions"]
-    Sidecar["sidecar/dispatch/anthropic.mjs<br/>query({ mcpServers })"]
+    Sidecar["sidecar/src/runtimes/claude-agent-sdk/engine.ts<br/>query({ mcpServers })"]
   end
 
   subgraph Mirror["面孔 2 · agent 镜像（投射）"]
@@ -121,20 +121,20 @@ flowchart TB
 
 | 模块 | 位于 | 文档 |
 | ------ | -------- | ------------- |
-| 配置类型 + Dexie 存储 | `lib/db/mcp-servers.ts`, `lib/claude/types.ts` | [服务器配置](./server-config) |
-| 预设 + 导入 | `lib/claude/mcp-presets.ts`, `components/settings/mcp-import-dialog.tsx` | [预设与导入](./presets-and-import) |
-| 按轮解析 | `lib/claude/build-options.ts`, `lib/claude/builtin-mcp/` | [会话解析](./session-resolution) |
+| 配置类型 + Dexie 存储 | `lib/db/mcp-servers.ts`, `packages/agent-config-types/src/index.ts` | [服务器配置](./server-config) |
+| 预设 + 导入 | `lib/mcp/presets.ts`, `components/settings/mcp-import-dialog.tsx` | [预设与导入](./presets-and-import) |
+| 按轮解析 | `lib/claude/build-options.ts`, `lib/mcp/builtin/` | [会话解析](./session-resolution) |
 | 设置 UI + stores | `components/settings/mcp/`, `stores/mcp/` | [设置面板](./settings-panel) |
 | Agent 镜像 + 健康 | `lib/mcp/sync-coordinator.ts`, `lib/mcp/operations.ts`, `mcp-audit-log.ts` | [Agent 同步与健康](./agent-sync-and-health) |
-| 进程内内置工具 | `sidecar/builtin-tools/` | [内置工具](./builtin-tools) |
-| A2UI MCP 桥接 | `sidecar/a2ui-tools/`, `sidecar/a2ui-mcp.mjs` | [A2UI 桥接](./a2ui-bridge) |
+| 进程内内置工具 | `sidecar/src/tools/builtin/` | [内置工具](./builtin-tools) |
+| A2UI MCP 桥接 | `sidecar/src/tools/a2ui/`, `sidecar/a2ui-mcp.mjs` | [A2UI 桥接](./a2ui-bridge) |
 | 选择器 + 渲染器 | `components/agent/`, `components/scheduler/`, `components/chat/message-parts/` | [消费面](./consumption-surfaces) |
 
 ## 受治理的定义与运行时
 
 每个 MCP server 都进入同一个版本化 Registry。原始凭证会替换为 `SecretRef`，且只在可信宿主内解析：
 
-```typescript title="lib/claude/types.ts"
+```typescript title="packages/agent-config-types/src/index.ts"
 export interface McpServer {
   id: string
   name: string // 大小写不敏感的唯一外部命名空间

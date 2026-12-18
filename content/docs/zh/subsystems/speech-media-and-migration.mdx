@@ -1,0 +1,57 @@
+---
+title: 语音与 TTS、原生视频处理、编程 Agent 迁移与公开状态页
+description: 基于 speech 端口的 TTS 与实时语音（ADR-0075）、基于 FFmpeg/FFprobe 的原生视频处理与 media 模块（ADR-0205）、编程 Agent 配置与命令迁移（ADR-0107）以及零运行时耦合的公开状态页（ADR-0211）。
+---
+
+# 语音与 TTS、原生视频处理、编程 Agent 迁移与公开状态页
+
+<Status variant="stable">ADR-0075 · ADR-0107 · ADR-0205 · ADR-0211 · speech 与 media 模块 · /status</Status>
+
+<TLDR>
+  本页覆盖四个边界清晰的能力域：**语音与实时对话**（`lib/speech/module.ts`、`components/speech/module.ui.ts`、
+  `packages/tts/`、`crates/cognia-tts/`，ADR-0075）通过 `speech` 端口提供 TTS 朗读与实时语音会话；
+  **原生视频处理**（`lib/media/module.ts`、`crates/cognia-media/`，ADR-0205）负责本地 FFmpeg/FFprobe
+  探测、抽帧、剪辑与 Agent 视频生成工具；**编程 Agent 迁移**（`lib/agent-migration/`、`lib/settings-import/`、
+  `lib/commands-import/`，ADR-0107）支持从主流编程 CLI 导入配置、命令与工作区指令；**公开状态页**
+  （`lib/status/`、`app/(public)/status/`，ADR-0211）基于 `@cognia/status-contract` 运行于零应用运行时
+  耦合的公开路由组。
+</TLDR>
+
+<StatGrid>
+  <Stat label="语音端口" value="types/modules/ports/speech.ts" hint="TTS + 实时语音（ADR-0075）" />
+  <Stat label="原生视频 crate" value="crates/cognia-media/" hint="FFmpeg / FFprobe · ADR-0205" />
+  <Stat label="迁移导入器" value="3" hint="agent-migration · settings-import · commands-import" />
+  <Stat label="公开状态路由" value="/status" hint="app/(public)/status/（零应用运行时引入）" />
+</StatGrid>
+
+架构决策记录：[ADR-0075](../adr/0075-voice-tts-subsystem)、[ADR-0107](../adr/0107-coding-agent-migration)、[ADR-0205](../adr/0205-video-generation-runs-as-durable-jobs) 与 [ADR-0211](../adr/0211-public-status-measures-the-relay-it-names)。
+
+## 子系统详解
+
+- **语音、TTS 与实时语音（`lib/speech/module.ts`、`components/speech/module.ui.ts`、`packages/tts/`、`crates/cognia-tts/`、`src-tauri/src/voice_live.rs`，ADR-0075）**：
+  - 作为能力端口试点：聊天、桌宠、划词工具栏与连接器统一通过 `loadPort("speech")`（`types/modules/ports/speech.ts`）调用语音能力，不直接导入 `lib/tts/` 或 `lib/voice/`。
+  - 支持多提供商 TTS 合成（OpenAI、ElevenLabs、Edge、Mistral 与经 `crates/cognia-tts/` 接入的 OS 原生 TTS）、CJK 发音规范化、SHA-256 音频缓存以及由 Rust 代理密钥的受控实时语音 WebSocket（`lib/tauri.ts` 中的 `voice_live_ws_open`），渲染端绝不接触原始密钥。
+- **原生视频与媒体处理（`lib/media/module.ts`、`crates/cognia-media/`，ADR-0205）**：
+  - `crates/cognia-media/` 自动发现 FFmpeg/FFprobe，提供视频元数据探测、有界抽帧、画面分析与剪辑能力，服务插件 `ctx.media` API 与宿主媒体链路。
+  - `lib/media/module.ts` 同时通过宿主工具桥注册 Agent 视频生成工具（`lib/media/agent-tools.ts`）。
+- **编程 Agent 迁移（`lib/agent-migration/`、`lib/settings-import/`、`lib/commands-import/`、`components/agent-migration/`，ADR-0107）**：
+  - 引导从 Claude Code、Codex、Cursor、OpenCode 等工具迁移的用户无损导入设置（`lib/settings-import/`）、自定义斜杠命令（`lib/commands-import/`）、MCP 配置与项目指令文件。
+- **公开状态页（`lib/status/`、`app/(public)/status/`、`components/status/`，ADR-0211）**：
+  - 基于 `cognia-labs/cognia-services` 维护的冻结 v1 `@cognia/status-contract` 展示云端服务健康状态；位于 `app/(public)/`（`PublicFrame`），由 `pnpm audit:public-entry` 保证不静态引入任何应用运行时代码。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 语音与实时对话 | `lib/speech/module.ts`、`components/speech/module.ui.ts`、`types/modules/ports/speech.ts`、`packages/tts/`、`crates/cognia-tts/`、`src-tauri/src/voice_live.rs` |
+| 原生媒体处理 | `lib/media/module.ts`、`lib/media/agent-tools.ts`、`crates/cognia-media/` |
+| 编程 Agent 迁移 | `lib/agent-migration/`、`lib/settings-import/`、`lib/commands-import/`、`components/agent-migration/` |
+| 公开状态页 | `lib/status/`、`app/(public)/status/`、`components/status/` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 新增 TTS 提供商或实时语音后端 | `packages/tts/`、`crates/cognia-tts/`、`lib/speech/module.ts` |
+| 扩展原生 FFmpeg/FFprobe 视频操作 | `crates/cognia-media/src/` 与 `lib/media/module.ts` |
+| 新增外部 CLI 迁移来源 | `lib/agent-migration/`、`lib/settings-import/`、`lib/commands-import/` |

@@ -13,11 +13,11 @@ description: 跨 shell 从图片和 PDF 中提取文本 —— 单一 extract() 
   因此 **SHA-256 读穿缓存**、**纯函数 auto-router** 和 **keyring 凭据查找** 都集中在一处。20 个 provider 注册进共享
   registry（`lib/ocr/runtime.ts:51`），横跨四个家族 —— 云端文档 OCR、LLM 视觉、端侧引擎，以及一个自托管 HTTP 适配器。
   PDF 走 **文本层快速通道**（`lib/ocr/pdf-router.ts:79`），对数字页完全跳过 OCR；五个原生后端搭载
-  `src-tauri/src/ocr/` 中按需启用的 Cargo feature。
+  `crates/cognia-ocr/src/` 中按需启用的 Cargo feature。
 </TLDR>
 
 <StatGrid>
-  <Stat label="源文件" value="60+" hint="lib/ocr (27) + lib/db/ocr-results + components/settings/ocr (17) + plugins/ocr + hooks/use-ocr + src-tauri/src/ocr (6 Rust)" />
+  <Stat label="源文件" value="60+" hint="lib/ocr (27) + lib/db/ocr-results + components/settings/ocr (17) + plugins/ocr + hooks/use-ocr + crates/cognia-ocr/src (6 Rust)" />
   <Stat label="Provider" value="20" hint="ALL_PROVIDERS — lib/ocr/runtime.ts:51" />
   <Stat label="Provider 分类" value="5" hint="document-cloud · llm-vision · specialist · lark · local" />
   <Stat label="Dexie 表" value="1" hint="ocrResults — schema v36 引入，此后未变" />
@@ -53,7 +53,7 @@ plugins/ocr/src/index.ts            # ocr.extract agent 工具 + /ocr 注册
 hooks/use-ocr.ts                    # 封装 extract() 并带 abort 的 React hook
 components/settings/ocr/            # 侧边栏 + 详情面板 + 8 个 tab + setup wizard
 app/(app)/me/ocr/page.tsx                 # 移动端设置路由
-src-tauri/src/ocr/                  # 原生命令表面 + NativeBackend trait + ocrs/paddle/msix
+crates/cognia-ocr/src/                  # 原生命令表面 + NativeBackend trait + ocrs/paddle/msix
 ```
 
 ## 全生命周期一览

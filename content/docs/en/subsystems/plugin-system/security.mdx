@@ -209,7 +209,7 @@ redacted by default; set `piiPolicy: "block"` for fail-closed behavior and use
 
 ### Rust parity
 
-The `cognia plugin lint` CLI at `crates/cognia-cli/src/cmd_lint.rs` hard-codes `VALID_PERMISSIONS` / `VALID_CAPABILITIES` / `VALID_PLUGIN_TYPES`. The contract test `lib/plugin/contracts/rust-capability-parity.test.ts:52` reads both the Rust and TS `validation.ts` lists and asserts they match.
+The `cognia plugin lint` CLI at `crates/cognia-cli/src/commands/lint/` hard-codes `VALID_PERMISSIONS` / `VALID_CAPABILITIES` / `VALID_PLUGIN_TYPES`. The contract test `lib/plugin/contracts/rust-capability-parity.test.ts:52` reads both the Rust and TS `validation.ts` lists and asserts they match.
 
 ## 10. End-to-end flow
 
@@ -253,7 +253,7 @@ flowchart TD
 - **Dangerous-by-default.** `confirmDangerousByDefault` is `true` (`permission-guard.ts:254`); tests and hosts passing `false` revert to silent grants.
 - **Signature empty-anchor.** If `NEXT_PUBLIC_COGNIA_PLUGIN_PUBKEY` is unset, `OFFICIAL_TRUSTED_PUBLISHERS` is `[]` (`signature.ts:85`); with `trustedPublishersOnly` on, all plugins are rejected. Never reintroduce a `publicKey: ""` publisher.
 - **Test auto-consent / reset.** Tests inject `BrokerOptions.emit` (`consent-broker.ts:68`); use `__resetPermissionGuardForTesting` (`permission-guard.ts:766`) plus `resetPluginConsentBroker` / `resetPluginRateLimiter` / `resetPluginSignatureVerifier`.
-- **Rust parity drift.** A new permission added to the types and `validation.ts` but not to `crates/cognia-cli/src/cmd_lint.rs` fails `rust-capability-parity.test.ts:52`.
+- **Rust parity drift.** A new permission added to the types and `validation.ts` but not to `crates/cognia-cli/src/commands/lint/` fails `rust-capability-parity.test.ts:52`.
 - **Three parallel stores.** The guard's in-memory `grants` (sync `check`), the Dexie `pluginPermissions` table (remembered decisions), and the API-permission map in `permission-api.ts:18` are distinct. `wasm-grant.ts` bridges them.
 
 <Cards>

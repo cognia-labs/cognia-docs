@@ -243,7 +243,7 @@ Every retry creates a new run and invocation with `retryOfRunId`, `retryMode`, a
 | Route             | File                                     | Line | Behavior                                                                                                |
 | ----------------- | ---------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------- |
 | `/workflows`      | `app/(app)/workflows/page.tsx`           | 26   | `WorkflowLibrary` (desktop) or `WorkflowList` (mobile via `usePlatform`)                                |
-| `/workflows/[id]` | `app/(app)/workflows/[id]/page.tsx`      | 26   | server stub `generateStaticParams [{id:"_"}]` for `output:"export"` `:16`                               |
+| `/workflows/[id]` | `app/(app)/workflows/editor/page.tsx`      | 26   | server stub `generateStaticParams [{id:"_"}]` for `output:"export"` `:16`                               |
 | editor client     | `page-client.tsx`                        | 27   | `getWorkflow(id)`, `notFound` on null, Mobile or `WorkflowEditorCanvas` `data-bg-target="canvas"` `:66` |
 | runs / run detail | `runs/page.tsx`, `runs/[runId]/page.tsx` | —    | `RunList`/`RunDetail` (+ mobile variants)                                                               |
 

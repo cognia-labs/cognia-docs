@@ -10,7 +10,7 @@ description: "cognia-next 中的四大隔离体系——ADR-0028 五层执行沙
 <TLDR>
   cognia-next 中的「沙盒」是**四个相互独立的体系**，而非单一运行时。其中最核心的是
   ADR-0028 的**执行沙盒**：一套五层混合方案（OS 原生 `bwrap` / `sandbox-exec` /
-  Windows runner、Node 24 `--permission`、Wasmtime、e2b microVM，以及按动作粒度的策略门），
+  Windows runner、Node 26 `--permission`、Wasmtime、e2b microVM，以及按动作粒度的策略门），
   用于约束 `Bash` / `Edit` / `Write` / `text_editor` 工具调用。与之并列的还有
   **CUA 远程沙盒**（通过 WebSocket 驱动的容器化桌面——ADR-0020）、
   **插件隔离**栈（渲染端 `PluginSandbox`、T2 Node 权限重执行、T3 WASM
@@ -34,7 +34,7 @@ description: "cognia-next 中的四大隔离体系——ADR-0028 五层执行沙
 | ----------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- | ---- | --------------------------------------- |
 | **执行沙盒**            | 模型工具调用（`Bash` / `Edit` / `Write` / editor）       | OS 原生（`bwrap`/`sandbox-exec`/runner）· microVM · 按动作策略             | 0028 | Linux/macOS/Windows 已落地              |
 | **CUA 远程沙盒**        | 远程桌面上的 computer-use（GUI 操控）                     | 通过 WebSocket 驱动的 Docker `cua-xfce` 容器                               | 0020 | 已完全接通                              |
-| **插件隔离**            | 第三方插件代码（JS / Node / WASM）                       | `PluginSandbox` globals · Node 24 `--permission` · Wasmtime/WASI          | 0028 | Renderer + T2/T3 已接线                 |
+| **插件隔离**            | 第三方插件代码（JS / Node / WASM）                       | `PluginSandbox` globals · Node 26 `--permission` · Wasmtime/WASI          | 0028 | Renderer + T2/T3 已接线                 |
 | **渲染沙盒**            | 一次性模型制品（HTML / SVG / React）                     | iframe + CSP + DOMPurify（见 [制品 / 沙盒](../artifacts-sandbox)）         | —    | 稳定                                    |
 
 不存在第五个家族。`lib/sandbox/web` 曾放着一个「web 代码执行沙盒」的桩，从未发布、也没有任何调用方，现已删除。浏览器里跑 JavaScript / HTML / CSS 的是 `lib/native/code-execution-strategy.ts`（opaque `sandbox="allow-scripts"` 的 `srcdoc` iframe），Canvas 执行面板在每个壳上都走它；该面板上的 Python 仅限桌面，走 Rust 的 `canvas_run_python`。
@@ -142,6 +142,15 @@ flowchart TB
     <File name="lib/db/sandbox-connections.ts — Dexie v57 sandboxConnections" />
   </Folder>
 </Files>
+
+## 容量租约与运行回执（ADR-0269）
+
+每个沙盒提供者成员维护一份**容量账本**（`crates/cognia-sandbox-pool/src/capacity.rs`）。在准备镜像、暂存 bundle 或启动沙盒实例之前，启动请求必须先为其准入规格获取容量租约：
+
+- **可见队列，绝不回退**：账本已满时，启动请求进入可见且可取消的等待队列，绝不因容量不足回退到无沙盒执行；只有确认运行时已销毁后才会释放租约。
+- **用户优先份额（ADR-0248）**：用户直接发起的对话轮次与具名 Squad 运行保有预留份额并优先启动，派生后台任务按归属公平共享剩余配额。
+- **`auto` 放置选当前有空位成员**：`auto` 调度优先选择当下有可用容量的提供者成员。
+- **每次运行留存回执**：本地、远程与 E2B 沙盒运行均写入回执，记录生效限额、排队耗时、峰值用量、退出原因与保留产物。
 
 ## 本章节页面
 

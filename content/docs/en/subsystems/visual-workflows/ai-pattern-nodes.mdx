@@ -8,7 +8,7 @@ description: The 4 AI primitive executors (ai.prompt / ai.classify / ai.extract 
 <Status variant="stable" />
 
 <TLDR>
-This page explains two AI node families in Visual Workflows. The four **AI primitives** live in `lib/workflow/nodes/built-ins.ts` (`ai.prompt` reg at `built-ins.ts:228`, `ai.classify` at `built-ins.ts:984`, `ai.extract` at `built-ins.ts:1049`, `ai.embed` at `built-ins.ts:1134`) and follow a strict **fall-open philosophy** — when credentials are missing they degrade to a stub or a deterministic hash rather than throwing (`built-ins.ts:280`). The six **Ultracode `pattern.*` nodes** live elsewhere, in `lib/squads/patterns/` (ADR-0022 addendum), register themselves as a load-time side effect, are synthesizer-emitted only, and require a live `TeamRunContext` resolved via `getTeamCtxOrThrow` (`_shared.ts:20`). The registry, catalog and schema mechanics they share are documented on the sibling [node system](./node-system) page; this page covers node behavior rather than registry mechanics.
+This page explains two AI node families in Visual Workflows. The four **AI primitives** live in `lib/workflow/nodes/` (`ai.prompt` reg at `built-ins.ts:228`, `ai.classify` at `built-ins.ts:984`, `ai.extract` at `built-ins.ts:1049`, `ai.embed` at `built-ins.ts:1134`) and follow a strict **fall-open philosophy** — when credentials are missing they degrade to a stub or a deterministic hash rather than throwing (`built-ins.ts:280`). The six **Ultracode `pattern.*` nodes** live elsewhere, in `lib/squads/patterns/` (ADR-0022 addendum), register themselves as a load-time side effect, are synthesizer-emitted only, and require a live `TeamRunContext` resolved via `getTeamCtxOrThrow` (`_shared.ts:20`). The registry, catalog and schema mechanics they share are documented on the sibling [node system](./node-system) page; this page covers node behavior rather than registry mechanics.
 </TLDR>
 
 <StatGrid>
@@ -20,7 +20,7 @@ This page explains two AI node families in Visual Workflows. The four **AI primi
 
 ## AI primitives
 
-All four AI executors are registered in `lib/workflow/nodes/built-ins.ts`. Two of them touch external libraries directly; the other two **delegate** to `ai.prompt` so they inherit its provider routing, stub fallback, and trace span for free.
+All four AI executors are registered in `lib/workflow/nodes/`. Two of them touch external libraries directly; the other two **delegate** to `ai.prompt` so they inherit its provider routing, stub fallback, and trace span for free.
 
 | Kind | Reg line | Touches | Output shape |
 | --- | --- | --- | --- |

@@ -1,0 +1,81 @@
+---
+title: Identity, Collaboration Server & Organization Admin
+description: Multi-user Person/Org/Device identity plane, OIDC/Logto authentication, server-authoritative Postgres collaboration (shared chat, canvas, team files, issues), member standing enforcement, and org admin (ADR-0149, ADR-0206–0208, ADR-0241, ADR-0243, ADR-0253).
+---
+
+# Identity, Collaboration Server & Organization Admin
+
+<Status variant="stable">ADR-0149 · ADR-0241 · ADR-0243 · ADR-0253 · crates/cognia-collab-server · organization module</Status>
+
+<TLDR>
+  Cognia separates **Person** (`User` with `usr_` id), **Organization**, **Workspace**, and
+  **Device** (ADR-0149). Authentication and role/row-level security live in
+  `crates/cognia-tenant-auth/` (`oidc.rs`, `roles.rs`, `rls.rs`, `membership.rs`, `grant.rs`) and
+  `lib/identity/` + `lib/logto/`. Server-authoritative collaboration runs in
+  `crates/cognia-collab-server/` (Postgres-backed shared chat, canvas co-editing, team files,
+  issues, plans, and standing enforcement), mirrored into rebuildable local Dexie read caches
+  (`lib/db/collab-*-mirror*.ts`, org-qualified `collabOrgWorkspaces` since v270). Under ADR-0253, a
+  member's standing reaches the Host and gates every partition effect; `lib/organization/module.ts`
+  and `components/organization/module.ui.ts` administer org people, roles, offboarding, and shared
+  workspaces.
+</TLDR>
+
+<StatGrid>
+  <Stat label="Auth crate" value="crates/cognia-tenant-auth" hint="OIDC · RBAC · RLS · grants" />
+  <Stat label="Collab service" value="crates/cognia-collab-server" hint="Postgres authoritative · WS hub" />
+  <Stat label="Org admin module" value="lib/organization/module.ts" hint="beta · people · offboarding · workspaces" />
+  <Stat label="ADRs" value="7+" hint="0149 · 0206–0208 · 0241 · 0243 · 0253" />
+</StatGrid>
+
+Decision records: [ADR-0149](../adr/0149-a-person-is-not-a-device), [ADR-0241](../adr/0241-a-shared-run-streams-to-its-members), [ADR-0243](../adr/0243-a-run-acts-for-someone-and-says-who), and [ADR-0253](../adr/0253-a-members-standing-reaches-the-host-and-every-partition-effect-answers-to-it).
+
+## Architecture across identity, Host, and collaboration
+
+```mermaid
+flowchart TB
+  IdP["Logto OIDC / Social IdP<br/>lib/logto/ · crates/cognia-tenant-auth/src/oidc.rs"]
+  Collab["Collaboration Server (crates/cognia-collab-server/)<br/>chat · canvas · team_files · file_sharing · feed · socket_hub<br/>standing · seat_expiry · logto_management · workspace_purge"]
+  PG[("Postgres (authoritative) + Object Storage<br/>RLS via crates/cognia-tenant-auth/src/rls.rs")]
+  Host["Desktop or Multi-tenant cognia-server Host<br/>host_identity.rs · partition standing enforcement (ADR-0253)"]
+  Client["Client UI & rebuildable mirrors<br/>lib/identity/ · lib/collab/ · lib/organization/module.ts<br/>Dexie collabOrgWorkspaces · workspaceMemberships · collabPlans · collabRuns"]
+
+  IdP --> Collab
+  Collab <--> PG
+  Collab -- "standing · shared-run stream · memberships" --> Host
+  Collab <--> Client
+  Host <--> Client
+
+  classDef idp fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef srv fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef db fill:#0f172a,stroke:#475569,color:#cbd5e1
+  class IdP,Client idp
+  class Collab,Host srv
+  class PG db
+```
+
+## Core planes
+
+- **Identity & tenant authorization (`crates/cognia-tenant-auth/`, `lib/identity/`, `types/identity/`)**: defines canonical `usr_` person IDs, organization and workspace memberships (`membership.rs`), role/action checks (`roles.rs`, `actions.rs`), Postgres row-level security bindings (`rls.rs`), and device-to-person grants (`grant.rs`, `crates/cognia-companion-security/src/host_identity.rs`). Guarded by `pnpm audit:identity-vocabulary`.
+- **Collaboration server (`crates/cognia-collab-server/`)**:
+  - **Shared chat & streaming runs** (`chat.rs`, `chat_api.rs`, `chat_store.rs`, `socket_hub.rs`, `chat_metrics.rs`, ADR-0241): streams shared agent runs to all authorized room/workspace members with actor attribution (ADR-0243).
+  - **Canvas & Team Files** (`canvas.rs`, `canvas_api.rs`, `canvas_store.rs`, `team_files.rs`, `team_files_acl.rs`, `team_files_api.rs`, `team_files_store.rs`, `object_storage.rs`, `file_sharing.rs`, ADR-0262): stores shared workspaces' canvas states and team files in Postgres + S3-compatible object storage (RustFS / S3).
+  - **Standing, seat expiry & workspace purge** (`standing.rs`, `standing_audit.rs`, `seat_expiry.rs`, `workspace_purge.rs`, `logto_management.rs`, ADR-0253): propagates member suspension/offboarding standing to every Host partition so revoked members' scheduled tasks, webhooks, bots, and active runs stop immediately.
+- **Organization admin (`lib/organization/module.ts`, `components/organization/module.ui.ts`)**: provides Settings sections (also exposed at `/me/organization-people` and `/me/organization-workspaces`) listing every org member (including org-only seats with no workspace seat), their roles, workspace seats, offboarding/handover, and shared workspace lifecycle (create, rename, read-only archive, restore, grace-period retirement). All mutations go directly to `cognia-collab-server`; nothing mirrors membership authority locally.
+- **Org-qualified local mirrors (Dexie v270+)**: `collabOrgWorkspaces` (`&[orgId+id]`), `workspaceMemberships`, `collabPlans`, and `collabRuns` serve as rebuildable read caches keyed by `(orgId, workspaceId)` so one person belonging to multiple orgs with overlapping local workspace IDs never collides.
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Auth & RLS crate | `crates/cognia-tenant-auth/src/{oidc,roles,actions,membership,grant,rls,ids}.rs` |
+| Collaboration server | `crates/cognia-collab-server/src/{api,auth,chat_api,canvas_api,team_files_api,socket_hub,standing,seat_expiry,logto_management,workspace_purge}.rs` |
+| Frontend identity & collab | `lib/identity/`, `lib/logto/`, `lib/collab/`, `types/identity/`, `lib/db/collab-*-mirror*.ts` |
+| Org admin module | `lib/organization/module.ts`, `components/organization/module.ui.ts`, `app/(app)/me/organization-{people,workspaces}/` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a new org/workspace role permission | `crates/cognia-tenant-auth/src/{roles,actions}.rs` & `crates/cognia-collab-server/src/auth.rs` |
+| Modify member standing / offboarding propagation | `crates/cognia-collab-server/src/{standing,standing_audit,seat_expiry}.rs` |
+| Audit identity naming discipline | `pnpm audit:identity-vocabulary` |

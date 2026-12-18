@@ -1,0 +1,79 @@
+---
+title: 智能体评测体系（Eval）
+description: 数据集版本化、多评分器打分、回归门禁、在线追踪抽样评测、路由校准、提示词槽位对比证据与工作流评测节点（ADR-0101）。
+---
+
+# 智能体评测体系（Eval）
+
+<Status variant="stable">ADR-0101 · eval 宿主与 UI 模块 · 20 张 Dexie 表 · @cognia/eval-core · /eval</Status>
+
+<TLDR>
+  `eval` 模块（`lib/eval/module.ts`、`components/eval/module.ui.ts`）为聊天目标、Squad、工作流、
+  数字孪生、路由策略与提示词中心槽位提供完整评测实验室。纯打分、门禁、统计抽样与校准算法位于
+  `packages/eval-core/`（`@cognia/eval-core`）；执行编排与持久化位于 `lib/ai/eval/` 及 20 张独占
+  Dexie `eval*` 表。模块同时贡献 `/eval` 路由、2 个工作流评测节点、桌面/移动端 `online-eval` 后台运行时，
+  以及 `eval-benchmarks` 与 `prompt-evaluation` 两个端口。
+</TLDR>
+
+<StatGrid>
+  <Stat label="宿主与 UI 清单" value="2" hint="lib/eval/module.ts + components/eval/module.ui.ts" />
+  <Stat label="Dexie 表数" value="20" hint="evalDatasets · evalRuns · evalScores · evalOnlineQueue · …" />
+  <Stat label="提供端口" value="2" hint="eval-benchmarks · prompt-evaluation" />
+  <Stat label="主路由" value="/eval" hint="app/(app)/eval/ + /me/eval" />
+</StatGrid>
+
+架构决策记录：[ADR-0101](../adr/0101-model-evaluation-lab)。
+
+## 架构与评测平面
+
+```mermaid
+flowchart TB
+  Sources["评测输入<br/>版本化数据集（evalDatasets/evalCases）<br/>在线追踪（evalOnlineQueue）· 提示词槽位 · 孪生画像"]
+  Core["@cognia/eval-core（packages/eval-core/src/）<br/>scorers · grading · gate · judging · 路由校准（Platt/logistic/bootstrap）"]
+  Engine["执行与服务（lib/ai/eval/）<br/>service.ts · online/scheduler.ts · routing-experiment.ts · recommendation-application.ts"]
+  DB[("20 张 Dexie eval* 表<br/>evalRuns · evalRunCaseResults · evalScores · evalExperiments · evalAdjudications · …")]
+  Consumers["消费界面与端口<br/>/eval 工作台 · 工作流评测节点<br/>eval-benchmarks（孪生）· prompt-evaluation（提示词中心）· Harness 采纳"]
+
+  Sources --> Engine
+  Engine <--> Core
+  Engine <--> DB
+  Engine --> Consumers
+
+  classDef src fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef core fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef db fill:#0f172a,stroke:#475569,color:#cbd5e1
+  class Sources,Consumers src
+  class Core,Engine core
+  class DB db
+```
+
+## 核心能力与归属边界
+
+- **纯评测内核（`packages/eval-core/src/`）**：
+  - **评分器**（`packages/eval-core/src/scorers/`）：`assertion`、`match`、`cost`、`rag`、`judge-client`、`judge`、`select`、`catalog`。
+  - **评分、门禁与报告**（`domain/{eval,comparison,gate,grading,run-config,version}.ts`、`gate.ts`、`report.ts`、`recommendation.ts`、`preflight.ts`）。
+  - **路由校准**（`routing/{grouped-bootstrap,grouped-split,logistic,manifest,platt}.ts`）：支撑 `router-fusion` 的路由 A/B 实验（`lib/ai/eval/routing-experiment.ts`）。
+- **离线与在线评测**：
+  - **离线运行**（`lib/ai/eval/service.ts`、`lib/plugin/eval/`）：针对聊天目标、Squad、工作流或插件执行版本化数据集（`evalDatasetVersions`），并支持人工裁决批次（`evalReviewBatches`、`evalReviewVotes`、`evalAdjudications`）。
+  - **在线评测（`online-eval` 运行时）**：`lib/eval/runtime/online-eval.ts` 在 `evalOnlinePolicies` 与 `evalOnlineBudget` 约束下消费 `evalOnlineQueue`（由渲染端 `eval-online-transport` 基于 `agentTraces` 写入）。在无头宿主拥有 span 数据源前刻意不在 `brain` 启动。
+- **模块贡献（`lib/eval/module.ts`）**：
+  - **端口**：`eval-benchmarks`（`lib/eval/benchmarks-port.ts` 供数字孪生基准测试）与 `prompt-evaluation`（`lib/eval/prompt-evaluation-port.ts` 供提示词中心槽位对比取证）。
+  - **工作流节点**：`lib/eval/workflow-nodes.ts` 向工作流引擎注入数据集评测节点与结果门禁节点。
+  - **设置与界面**：独占 `evalSettings`（`lib/eval/settings.ts`）、`/eval` 与 `components/settings/eval/`（配对手机在 `/me/eval` 直接嵌入）。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 清单与端口 | `lib/eval/module.ts`、`components/eval/module.ui.ts`、`lib/eval/{benchmarks-port,prompt-evaluation-port,workflow-nodes,settings}.ts` |
+| 纯评测包 | `packages/eval-core/src/{index,gate,judging,report,recommendation,adaptive}.ts`、`packages/eval-core/src/{scorers,domain,routing}/` |
+| 应用引擎与在线评测 | `lib/ai/eval/{service,routing-experiment,recommendation-application}.ts`、`lib/ai/eval/online/`、`lib/plugin/eval/` |
+| UI 与路由 | `app/(app)/eval/`、`components/eval/`、`components/settings/eval/` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 新增评分器 | `packages/eval-core/src/scorers/` 并在 `packages/eval-core/src/scorers/catalog.ts` 注册 |
+| 调整回归门禁阈值或报告形态 | `packages/eval-core/src/gate.ts` 与 `packages/eval-core/src/report.ts` |
+| 调整在线抽样或预算策略 | `lib/ai/eval/online/policy-cache.ts` 与 `lib/eval/runtime/online-eval.ts` |

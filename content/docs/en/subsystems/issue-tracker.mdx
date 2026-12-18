@@ -1,0 +1,79 @@
+---
+title: Issue Tracker, Delivery & Run Bridge
+description: Workspace issue boards, GitHub bi-directional sync, IM issue cards, long-lived mandates, delivery plugin stages, and unified run adapters across agent tasks and Squads (ADR-0132, ADR-0247, ADR-0264).
+---
+
+# Issue Tracker, Delivery & Run Bridge
+
+<Status variant="stable">ADR-0132 · ADR-0247 · ADR-0264 · /issues · Run adapters & delivery stages</Status>
+
+<TLDR>
+  The Issue subsystem (`lib/issues/`, `components/issues/`, `app/(app)/issues/`) provides a
+  workspace-scoped issue tracker with Kanban/list views, bulk actions, tabular import, GitHub
+  bi-directional sync, IM card proposals, and a **run bridge** (`lib/issues/run/`) that dispatches
+  issues to agent tasks, Squads, or GitHub delivery loops. Under ADR-0247 and ADR-0264, long-lived
+  work carries an explicit mandate following its threads, and a delivery plugin drives delivery stages
+  while the Cognia Host retains final acceptance authority (`lib/work-submission/`).
+</TLDR>
+
+<StatGrid>
+  <Stat label="Primary route" value="/issues" hint="app/(app)/issues/ (desktop & mobile)" />
+  <Stat label="Run adapters" value="3" hint="agent-task · agent-team · github-loop" />
+  <Stat label="Write boundary" value="audited" hint="pnpm audit:issue-write-boundary" />
+  <Stat label="ADRs" value="3" hint="0132 · 0247 · 0264" />
+</StatGrid>
+
+Decision records: [ADR-0132](../adr/0132-issue-tracker), [ADR-0247](../adr/0247-long-lived-work-carries-a-mandate-and-follows-its-threads), and [ADR-0264](../adr/0264-a-delivery-plugin-drives-the-stages-and-the-host-keeps-acceptance).
+
+## Architecture and run bridge
+
+```mermaid
+flowchart TB
+  UI["/issues board & detail UI<br/>app/(app)/issues/ · components/issues/"]
+  IM["IM proposals & cards<br/>lib/issues/im/{card,propose,push,callback-handler}.ts"]
+  GH["GitHub bi-directional sync<br/>lib/issues/{github-sync,github-writeback,github-comments,pull-requests}.ts"]
+  Core["Issue domain & write boundary<br/>lib/issues/{board-model,bulk-actions,remote-write,publish,deliverables}.ts"]
+  Bridge["Run bridge registry<br/>lib/issues/run/{registry,running,install}.ts"]
+  Adapters["Adapters<br/>agent-task · agent-team (Squad) · github-loop"]
+  Accept["Host acceptance & work submission<br/>lib/work-submission/ · crates/cognia-task-workspace"]
+
+  UI --> Core
+  IM --> Core
+  GH <--> Core
+  Core --> Bridge --> Adapters --> Accept
+
+  classDef ui fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef core fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef acc fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class UI,IM,GH ui
+  class Core,Bridge,Adapters core
+  class Accept acc
+```
+
+## Core planes
+
+- **Issue store & write boundary** (`lib/db/issue*.ts`, `lib/issues/remote-write.ts`, `lib/issues/collab-actor.ts`): local Dexie tables mirror workspace issues while collaboration-enabled workspaces write through the authoritative collaboration server (`crates/cognia-collab-server/`). `pnpm audit:issue-write-boundary` ensures UI and automation code never bypasses the single write boundary.
+- **Board, search & import** (`lib/issues/board-model.ts`, `filter-chips.ts`, `bulk-actions.ts`, `import/{parse,apply}.ts`, `ai-issue-assist.ts`, `planning-hints.ts`): keyboard-navigable board state, project key identifiers (`identifier.ts`, `project-keys.ts`), progress aggregation (`project-progress.ts`), and CSV/tabular import reusing `lib/ai/eval/import/parse-tabular.ts`.
+- **GitHub & IM synchronization** (`lib/issues/github-sync.ts`, `github-writeback.ts`, `github-sync-schedule.ts`, `github-event-refresh.ts`, `lib/issues/im/`): pulls/pushes GitHub issues, labels, comments, and linked PRs (`pull-requests.ts`); proposes and updates interactive issue cards inside IM platforms via `lib/issues/im/{card,propose,push,callback-handler}.ts`.
+- **Run bridge (`lib/issues/run/`)**:
+  - `agent-task-adapter.ts` — dispatches an issue as a managed agent task.
+  - `agent-team-adapter.ts` — hands an issue to a Squad with mandate and deliverable tracking (`deliverables.ts`).
+  - `github-loop-adapter.ts` — runs a GitHub delivery loop (ADR-0264) where a delivery plugin (`plugins/github-delivery/`) drives stages while the Host owns acceptance checks and final submission (`lib/work-submission/`).
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Routes & UI | `app/(app)/issues/`, `components/issues/` |
+| Core domain & board | `lib/issues/{board-model,bulk-actions,activity-feed,deliverables,identifier,project-progress,remote-write}.ts` |
+| GitHub sync | `lib/issues/{github-sync,github-writeback,github-comments,github-sync-schedule,pull-requests}.ts` |
+| IM integration | `lib/issues/im/{card,propose,push,callback-handler}.ts` |
+| Run bridge & acceptance | `lib/issues/run/{registry,running,agent-task-adapter,agent-team-adapter,github-loop-adapter}.ts`, `lib/work-submission/` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a new issue execution backend | Register an adapter in `lib/issues/run/registry.ts` and `lib/issues/run/install.ts` |
+| Modify GitHub issue/PR sync rules | `lib/issues/github-sync.ts` & `lib/issues/github-writeback.ts` |
+| Audit issue write-boundary compliance | `pnpm audit:issue-write-boundary` |

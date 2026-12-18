@@ -22,7 +22,7 @@ description: Cognia's complete Model Context Protocol surface — how it consume
 <StatGrid>
   <Stat label="Config store" value="Dexie mcpServers" hint="id · name · enabled (since v2)" />
   <Stat label="Transports" value="3" hint="stdio · http · sse" />
-  <Stat label="Built-in presets" value="15" hint="lib/claude/mcp-presets.ts + plugin overlay" />
+  <Stat label="Built-in presets" value="15" hint="lib/mcp/presets.ts + plugin overlay" />
   <Stat label="cognia-tools" value="44 tools" hint="7 categories · safety-gated" />
   <Stat label="a2ui-bridge" value="5 tools" hint="single source: tool-defs.mjs" />
   <Stat label="Agent mirror targets" value="7 + 2 ro" hint="appsEnabled per server" />
@@ -39,7 +39,7 @@ flowchart TB
 
   subgraph Client["Face 1 · MCP client (consume)"]
     Resolve["build-options.ts<br/>resolveSendOptions"]
-    Sidecar["sidecar/dispatch/anthropic.mjs<br/>query({ mcpServers })"]
+    Sidecar["sidecar/src/runtimes/claude-agent-sdk/engine.ts<br/>query({ mcpServers })"]
   end
 
   subgraph Mirror["Face 2 · agent mirror (project)"]
@@ -121,13 +121,13 @@ flowchart TB
 
 | Module | Lives in | Documented in |
 | ------ | -------- | ------------- |
-| Config types + Dexie store | `lib/db/mcp-servers.ts`, `lib/claude/types.ts` | [Server config](./server-config) |
-| Presets + import | `lib/claude/mcp-presets.ts`, `components/settings/mcp-import-dialog.tsx` | [Presets & import](./presets-and-import) |
-| Per-turn resolution | `lib/claude/build-options.ts`, `lib/claude/builtin-mcp/` | [Session resolution](./session-resolution) |
+| Config types + Dexie store | `lib/db/mcp-servers.ts`, `packages/agent-config-types/src/index.ts` | [Server config](./server-config) |
+| Presets + import | `lib/mcp/presets.ts`, `components/settings/mcp-import-dialog.tsx` | [Presets & import](./presets-and-import) |
+| Per-turn resolution | `lib/claude/build-options.ts`, `lib/mcp/builtin/` | [Session resolution](./session-resolution) |
 | Settings UI + stores | `components/settings/mcp/`, `stores/mcp/` | [Settings panel](./settings-panel) |
 | Agent mirror + health | `lib/mcp/sync-coordinator.ts`, `lib/mcp/operations.ts`, `mcp-audit-log.ts` | [Agent sync & health](./agent-sync-and-health) |
-| In-process built-ins | `sidecar/builtin-tools/` | [Built-in tools](./builtin-tools) |
-| A2UI MCP bridge | `sidecar/a2ui-tools/`, `sidecar/a2ui-mcp.mjs` | [A2UI bridge](./a2ui-bridge) |
+| In-process built-ins | `sidecar/src/tools/builtin/` | [Built-in tools](./builtin-tools) |
+| A2UI MCP bridge | `sidecar/src/tools/a2ui/`, `sidecar/a2ui-mcp.mjs` | [A2UI bridge](./a2ui-bridge) |
 | Pickers + renderers | `components/agent/`, `components/scheduler/`, `components/chat/message-parts/` | [Consumption surfaces](./consumption-surfaces) |
 
 ## Governed definition and runtime
@@ -135,7 +135,7 @@ flowchart TB
 Every MCP server lands in the same versioned Registry definition. Raw credentials are replaced with
 `SecretRef` values and resolved only inside the trusted host:
 
-```typescript title="lib/claude/types.ts"
+```typescript title="packages/agent-config-types/src/index.ts"
 export interface McpServer {
   id: string
   name: string // unique case-insensitive external namespace

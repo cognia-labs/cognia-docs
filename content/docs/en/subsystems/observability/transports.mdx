@@ -8,7 +8,7 @@ description: The nine logging transports, behavior-event exporters, generic OTLP
 <Status variant="stable" />
 
 <TLDR>
-  A transport is anything implementing `Transport` (`types/logging/transport.ts:33`): a `name` and a
+  A transport is anything implementing `Transport` (`packages/logging/src/types/transport.ts:33`): a `name` and a
   `log(entry)` method, optionally `flush/close/getHealth/getPendingCount`. The pipeline fans every
   redacted entry to all registered transports. Nine implementations exist: **console**, **indexeddb**
   (batched, retention + LRU eviction, cross-tab `BroadcastChannel`), **remote** (`fetch` POST + a
@@ -30,7 +30,7 @@ description: The nine logging transports, behavior-event exporters, generic OTLP
 
 ## The Transport Interface
 
-```ts title="types/logging/transport.ts:33"
+```ts title="packages/logging/src/types/transport.ts:33"
 export interface Transport {
   name: string
   log(entry: StructuredLogEntry): void | Promise<void>   // the only required method

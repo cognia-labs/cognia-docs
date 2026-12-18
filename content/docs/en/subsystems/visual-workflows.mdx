@@ -54,7 +54,7 @@ cognia-next uses this layer to compose its mature runtime entities — [characte
 
 ```mermaid
 flowchart TB
-  subgraph Rust["🦀 Rust layer · src-tauri/src/workflow/"]
+  subgraph Rust["🦀 Rust layer · crates/cognia-scheduling/src/workflow/"]
     direction TB
     Cron[cron_daemon.rs<br/>tokio + cron crate]
     Webhook[webhook_router.rs<br/>axum 127.0.0.1:&lt;random&gt;]
@@ -171,7 +171,7 @@ Cross-boundary communication occurs only through Tauri events (`workflow:trigger
 | File                                    | Purpose                                                                                                                   |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `lib/workflow/nodes/registry.ts`        | `registerNodeExecutor(kind, typeVersion, fn)` — plugins call this too                                                     |
-| `lib/workflow/nodes/built-ins.ts`       | Core executor registry entrypoint; specialized action/AI modules register alongside it                                   |
+| `lib/workflow/nodes/`       | Core executor registry entrypoint; specialized action/AI modules register alongside it                                   |
 | `lib/workflow/nodes/catalog.ts`         | Per-kind metadata (label / description / icon / keywords) — shared by left sidebar, command palette, and inspector header |
 | `lib/workflow/nodes/params-schemas.ts`  | Per-kind JSON Schema — validation + auto-generated forms                                                                  |
 | `lib/workflow/nodes/validate-params.ts` | Pre-run schema validation per node params                                                                                 |
@@ -180,21 +180,21 @@ Cross-boundary communication occurs only through Tauri events (`workflow:trigger
 
 | File                                                | Purpose                                                                     |
 | --------------------------------------------------- | --------------------------------------------------------------------------- |
-| `src-tauri/src/workflow/mod.rs`                     | Module entry + `WorkflowState`                                              |
-| `src-tauri/src/workflow/commands.rs`                | Trigger, run-state, webhook, integration-ingress, and durable-waitpoint IPC  |
-| `src-tauri/src/workflow/run_mirror.rs`              | SQLite run + waitpoint/event mirror for crash and offline-approval recovery  |
-| `src-tauri/src/workflow/state.rs`                   | `WorkflowState` — holds cron / webhook / mirror handles                     |
-| `src-tauri/src/workflow/triggers/cron_daemon.rs`    | tokio task + `cron` crate; min-heap sorted by next trigger time             |
-| `src-tauri/src/workflow/triggers/webhook_router.rs` | axum receiver, HMAC-SHA256 verification (`x-signature-256`); 1 MiB body cap |
+| `crates/cognia-scheduling/src/workflow/mod.rs`                     | Module entry + `WorkflowState`                                              |
+| `crates/cognia-scheduling/src/workflow/commands.rs`                | Trigger, run-state, webhook, integration-ingress, and durable-waitpoint IPC  |
+| `crates/cognia-scheduling/src/workflow/run_mirror.rs`              | SQLite run + waitpoint/event mirror for crash and offline-approval recovery  |
+| `crates/cognia-scheduling/src/workflow/state.rs`                   | `WorkflowState` — holds cron / webhook / mirror handles                     |
+| `crates/cognia-scheduling/src/workflow/triggers/cron_daemon.rs`    | tokio task + `cron` crate; min-heap sorted by next trigger time             |
+| `crates/cognia-scheduling/src/workflow/triggers/webhook_router.rs` | axum receiver, HMAC-SHA256 verification (`x-signature-256`); 1 MiB body cap |
 
 ### UI and Settings
 
 | File                                                  | Purpose                                                             |
 | ----------------------------------------------------- | ------------------------------------------------------------------- |
 | `app/(app)/workflows/page.tsx`                        | Library list                                                        |
-| `app/(app)/workflows/[id]/page.tsx`                   | Full-screen canvas editor                                           |
-| `app/(app)/workflows/[id]/runs/page.tsx`              | Run history list                                                    |
-| `app/(app)/workflows/[id]/runs/[runId]/page.tsx`      | Gantt timeline + step inspector                                     |
+| `app/(app)/workflows/editor/page.tsx`                   | Full-screen canvas editor                                           |
+| `app/(app)/workflows/runs/page.tsx`              | Run history list                                                    |
+| `app/(app)/workflows/run/page.tsx`      | Gantt timeline + step inspector                                     |
 | `components/workflow/runs/run-timeline.tsx`           | Horizontal Gantt rendered from event log via `buildSpans`           |
 | `components/workflow/runs/run-detail.tsx`             | Single-run view + "re-run from this step"                           |
 | `components/settings/workflows/workflows-section.tsx` | 5-tab settings shell: Library / Runs / Templates / Defaults / Audit |

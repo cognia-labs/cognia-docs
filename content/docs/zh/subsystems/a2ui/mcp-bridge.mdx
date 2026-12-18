@@ -11,7 +11,7 @@ description: A2UI 的 MCP 工具 schema 集合，以及三条跨进程派发路�
   A2UI 由**运行在其他进程中的智能体** 产出 —— 外部 CLI、内置的 Claude Agent SDK 会话、ACP 原生工具
   —— 但它必须渲染进**唯一**的 webview React 树。本页描述使其成立的桥接层：MCP **工具 schema**
   （`packages/a2ui-core/src/mcp-tool-schemas.ts`）、独立的 stdio MCP 服务器（`sidecar/a2ui-mcp.mjs`）、进程内 SDK
-  服务器（`sidecar/a2ui-tools/index.mjs`），以及 Rust 本地 IPC 监听器（`src-tauri/src/a2ui_bridge/`）。
+  服务器（`sidecar/src/tools/a2ui/tools.ts`），以及 Rust 本地 IPC 监听器（`src-tauri/src/a2ui_bridge/`）。
   三条相互独立的派发路径汇聚到 `useA2UIStore.getState().processMessage`。传输消息的封装格式固定为
   `{ type: "a2ui_dispatch", message }`；Tauri 通道恒为 `a2ui://dispatch`；工具名恒以
   `mcp__a2ui-bridge__*` 命名空间限定。
@@ -65,7 +65,7 @@ A2UI 的渲染器、parser 与 store 都活在 **webview** 里。但 A2UI 消息
 <Callout type="warn">
   **4 对 5 的漂移。** TS schema（`mcp-tool-schemas.ts`）声明了**5** 个工具 —— 它额外加入
   `a2ui_handle_connector_action`（`:121`），用于把 IM 通道动作注入回某个 surface。但**两个** sidecar
-  运行时 —— `sidecar/a2ui-mcp.mjs`（`TOOLS` 于 `:56`）与 `sidecar/a2ui-tools/index.mjs`（zod 工具
+  运行时 —— `sidecar/a2ui-mcp.mjs`（`TOOLS` 于 `:56`）与 `sidecar/src/tools/a2ui/tools.ts`（zod 工具
   `:60`–`:171`）—— 都只实现了最初的**4** 个（`create_surface`、`update_components`、
   `data_model_update`、`delete_surface`）。第五个工具在 sidecar 层是**已声明但未实现**：它存在于
   agent 所见的 schema 行中，但目前没有任何运行时 handler 会为它触发。
@@ -206,7 +206,7 @@ ipcSocket.write(JSON.stringify({ type: "a2ui_dispatch", source: "a2ui-mcp", mess
 ### 路径 B —— 进程内 Claude Agent SDK
 
 对于应用内的 Claude 会话，**没有 socket，也没有 Rust 转发**。`buildA2UIBridgeServer`
-（`sidecar/a2ui-tools/index.mjs:54`）经 `createSdkMcpServer` 构建一个 SDK MCP 服务器，其内部
+（`sidecar/src/tools/a2ui/tools.ts:54`）经 `createSdkMcpServer` 构建一个 SDK MCP 服务器，其内部
 `dispatch` 仅把同一信封发到 **sidecar 父进程的 stdout**（`:56`）：
 
 ```js

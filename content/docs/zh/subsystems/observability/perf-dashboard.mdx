@@ -127,7 +127,7 @@ pub fn percentile_micros(&self, q: f64) -> u64 {
 
 插桩（`span.rs`）是可选且符合人体工学的——一个 RAII guard 在 drop 时记录，因此在 `.await` 之间也安全：
 
-```rust title="src-tauri/src/perf/span.rs:57"
+```rust title="crates/cognia-instrument/src/span.rs:57"
 impl Drop for Guard {
     fn drop(&mut self) {
         REGISTRY.record(self.name, self.start.elapsed(), self.ok);
@@ -184,7 +184,7 @@ Pause 冻结 UI 而不停止后端；`setIntervalMs` 也会调用 `perfSetInterv
 
 | 目标 | 文件 |
 | --- | --- |
-| 插桩一个后端边界 | `crate::perf::guard("name")` / `timed(name, fut)`（`src-tauri/src/perf/span.rs`） |
+| 插桩一个后端边界 | `crate::perf::guard("name")` / `timed(name, fut)`（`crates/cognia-instrument/src/span.rs`） |
 | 更改采样间隔边界 | `src-tauri/src/perf/sampler.rs` 中的 `MIN/MAX_INTERVAL_MS` |
 | 添加一个 perf 命令 | `src-tauri/src/perf/commands.rs` + 在 `lib.rs` 中注册 + 在 `lib/perf/backend/commands.ts` 中封装 |
 | 添加一个仪表盘卡片/图表 | `components/performance/`（Recharts + `useThemeColors`） |

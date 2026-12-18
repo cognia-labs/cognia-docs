@@ -1,0 +1,76 @@
+---
+title: 崩溃循环恢复、更新中心、用量预算、电源与出站 Webhook
+description: 安全模式启动与可疑模块跳过（ADR-0260）、8 类资产签名更新中心（ADR-0265、ADR-0266）、用量账本与运行前费用估算（ADR-0165、ADR-0232、ADR-0253）、线上轮次 SLO（ADR-0259）、防休眠锁与签名出站 Webhook。
+---
+
+# 崩溃循环恢复、更新中心、用量预算、电源与出站 Webhook
+
+<Status variant="stable">ADR-0165 · ADR-0232 · ADR-0259 · ADR-0260 · ADR-0265 · ADR-0266 · /usage-dock</Status>
+
+<TLDR>
+  Cognia 的可靠性与运行治理平面包含五个核心子系统：**崩溃循环恢复与安全启动**（`lib/recovery/`、
+  `components/recovery/`，ADR-0260）监测启动探针、通过 keep-off 在加载前跳过可疑插件或模块并进入安全模式壳；
+  **更新中心**（`lib/updates/`、`crates/cognia-update-catalog/`，ADR-0265/0266）以签名目录统一协调 8 类资产
+  适配器（桌面端、宿主、CLI、移动端、浏览器扩展、插件、技能、角色包）；**用量、成本预算与预估**（`lib/usage/`、
+  `/usage-dock`，ADR-0165/0232/0253）提供轮前预算预扣、组织成员配额与只读费用估算；**线上性能与容量 SLO**
+  （`lib/perf/chat-turn-performance.ts`，ADR-0259）记录真实对话轮次指标与失败分类；**会话防休眠策略**
+  （`lib/power/`、`crates/cognia-power/`）与**出站 Webhook**（`lib/webhooks/`）保障长轮次不中断与签名回调投递。
+</TLDR>
+
+<StatGrid>
+  <Stat label="更新资产适配器" value="8" hint="桌面 · 宿主 · CLI · 移动 · 扩展 · 插件 · 技能 · 角色包" />
+  <Stat label="恢复探针" value="lib/recovery/" hint="安全模式壳 · 跳过可疑项（ADR-0260）" />
+  <Stat label="用量与预算" value="lib/usage/" hint="成本预扣 · 成员配额 · 运行估算 · /usage-dock" />
+  <Stat label="关联 ADR" value="6" hint="0165 · 0232 · 0253 · 0259 · 0260 · 0265/0266" />
+</StatGrid>
+
+架构决策记录：[ADR-0165](../adr/0165-ambient-cost-visibility-and-the-optimization-loop)、[ADR-0232](../adr/0232-a-long-run-shows-an-estimate-never-a-budget)、[ADR-0259](../adr/0259-a-journey-is-judged-by-its-field-slo-and-capacity-by-an-open-arrival-rate)、[ADR-0260](../adr/0260-a-crash-looping-host-boots-safe-and-skips-the-suspect-before-it-loads)、[ADR-0265](../adr/0265-the-update-agent-reaches-docker-through-a-scoped-proxy-and-admits-images-by-provenance) 与 [ADR-0266](../adr/0266-a-single-host-release-is-one-signed-stack-with-its-recovery-point)。
+
+## 运行可靠性平面全景
+
+```mermaid
+flowchart TB
+  Boot["启动与崩溃恢复（ADR-0260）<br/>lib/recovery/{probes,keep-off,startup-actions,host-startup-status}.ts<br/>components/recovery/（安全模式外壳）"]
+  Upd["统一更新中心（ADR-0265/0266）<br/>lib/updates/{coordinator,catalog-verify,trust-root,rollout}.ts<br/>crates/cognia-update-catalog/ · 8 类资产适配器"]
+  Usage["用量、预算与估算（ADR-0165/0232/0253）<br/>lib/usage/{cost-budget-gate,cost-budget-holds,context-usage}.ts<br/>lib/usage/run-estimate/ · /usage-dock"]
+  SLO["线上轮次 SLO（ADR-0259）<br/>lib/perf/{chat-turn-performance,turn-failure-class}.ts"]
+  Aux["电源防休眠与出站 Webhook<br/>lib/power/ + crates/cognia-power/ · lib/webhooks/"]
+
+  Boot -. "健康启动" .-> Upd
+  Boot -. "健康启动" .-> Usage
+  Usage --> SLO
+  Usage --> Aux
+
+  classDef boot fill:#7c2d12,stroke:#fb923c,color:#fed7aa
+  classDef ops fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef met fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Boot boot
+  class Upd,Aux ops
+  class Usage,SLO met
+```
+
+## 子系统详解
+
+- **崩溃循环恢复与安全启动（`lib/recovery/`、`components/recovery/`、`src-tauri/src/recovery/`，ADR-0260）**：`probes.ts` 与 `default-probes.ts` 跨重启追踪启动检查点；检测到崩溃循环后，`keep-off.ts` 在加载前自动跳过可疑插件或扩展，展示 `host-startup-status.ts` 状态，并在安全模式壳（`components/recovery/`）中提供显式修复动作（`startup-actions.ts`）。
+- **更新中心（`lib/updates/`、`crates/cognia-update-catalog/`，ADR-0265、ADR-0266）**：由单一协调器（`coordinator.ts`）驱动签名目录校验（`catalog-verify.ts`、`trust-root.ts`、`crates/cognia-update-catalog/src/{client,host_release,provenance,verify}.rs`）、灰度队列（`rollout.ts`、`backoff.ts`）、更新日志（`release-notes.ts`）与 8 类资产适配器（`desktop`、`host`、`cli`、`mobile`、`browser-extension`、`plugin`、`skill`、`character-pack`）。
+- **用量账本、预算预扣与费用估算（`lib/usage/`、`app/(app)/usage-dock/`，ADR-0165、ADR-0232、ADR-0253）**：记录轮次用量（`claimed-turn-usage.ts`）、上下文窗口拆解（`context-breakdown.ts`、`context-usage.ts`）、压缩指标（`compaction-metrics.ts`）、轮前预算预扣门控（`cost-budget-gate.ts`、`cost-budget-holds.ts`、`cost-budget-runtime.ts`）、组织成员配额以及只读运行前费用预估（`lib/usage/run-estimate/`）。
+- **线上性能与容量 SLO（`lib/perf/chat-turn-performance.ts`、`lib/perf/turn-failure-class.ts`，ADR-0259）**：按线上 SLO 与结构化失败分类记录真实对话轮次时延与宿主轮次观测指标。
+- **会话防休眠策略（`lib/power/`、`crates/cognia-power/`、`src-tauri/src/power_assertion.rs`）**：提供引用计数 OS 防休眠锁，由 sidecar、Companion worker 与桌面屏幕常亮控制共享，避免长耗时轮次被系统休眠中断。
+- **出站 Webhook（`lib/webhooks/`、`stores/webhooks/`）**：提供带重试退避、签名密钥、出站域名校验与审计记录的 HMAC 签名 Webhook 投递。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 崩溃循环恢复 | `lib/recovery/{probes,default-probes,keep-off,startup-actions,host-startup-status}.ts`、`components/recovery/`、`src-tauri/src/recovery/` |
+| 更新中心 | `lib/updates/{coordinator,catalog-client,catalog-verify,trust-root,rollout,backoff}.ts`、`lib/updates/adapters/`、`crates/cognia-update-catalog/` |
+| 用量与运行估算 | `lib/usage/{cost-budget-gate,cost-budget-holds,cost-budget-runtime,context-usage,claimed-turn-usage}.ts`、`lib/usage/run-estimate/`、`app/(app)/usage-dock/` |
+| 线上 SLO、电源与 Webhook | `lib/perf/{chat-turn-performance,turn-failure-class}.ts`、`lib/power/`、`crates/cognia-power/`、`lib/webhooks/` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 新增启动探针或可疑项跳过规则 | `lib/recovery/default-probes.ts` 与 `lib/recovery/keep-off.ts` |
+| 为更新中心新增资产适配器 | `lib/updates/adapters/` 并在 `lib/updates/coordinator.ts` 注册 |
+| 调整轮前预算预扣或价格目录 | `lib/usage/cost-budget-holds.ts` 与 `pnpm pricing:catalog:check` |

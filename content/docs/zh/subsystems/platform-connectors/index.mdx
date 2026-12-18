@@ -15,7 +15,7 @@ description: 把 AI 角色变成 11 个 IM 平台上的真实机器人 —— �
   （`lib/connectors/outbound-runner.ts:284`），外面包裹按会话串行执行的通道、熔断器、令牌桶、指数退避、
   幂等 LRU 和死信存储。三种模式 —— `auto`（PII 把关的 AI 回复）、`manual`（人工输入）、
   `draft`（AI 起草、人工审批）。Webhook 签名校验（HMAC / Ed25519 / AES-CBC）与 OneBot / Discord /
-  Lark 套接字运行在 Rust 侧（`src-tauri/src/connectors/`）。富交互内容经 **A2UI 桥**双向投影，回调绑定
+  Lark 套接字运行在 Rust 侧（`crates/cognia-connectors/src/`）。富交互内容经 **A2UI 桥**双向投影，回调绑定
   持久化在 Dexie 中。
 </TLDR>
 
@@ -25,7 +25,7 @@ description: 把 AI 角色变成 11 个 IM 平台上的真实机器人 —— �
   <Stat label="Dexie 表" value="10" hint="adapterInstances · platformIdentities · inboundLedger · outboundQueue · conversationOverrides · connectorAudit · connectorDrafts · connectorAttachments · connectorCallbackBindings · connectorHeartbeats" />
   <Stat label="审计种类" value="48" hint="types/connectors/audit.ts 中的 AuditKind 联合类型" />
   <Stat label="签名校验算法" value="5" hint="Telegram secret-token · Slack HMAC v0 · Discord Ed25519 · Lark AES-CBC · WeChat SHA-1+AES" />
-  <Stat label="Tauri 命令" value="18" hint="src-tauri/src/connectors/commands.rs" />
+  <Stat label="Tauri 命令" value="18" hint="crates/cognia-connectors/src/commands.rs" />
   <Stat label="审计上限" value="5000" hint="connectorAudit FIFO 环（lib/db/connector-audit.ts:13）" />
 </StatGrid>
 
@@ -63,7 +63,7 @@ flowchart TB
     TG[Telegram] & DC[Discord] & SL[Slack] & LK[Lark] & OB[OneBot] & WC[WeCom] & WO[WeChat OA] & WP[WeChat personal] & QQ[QQ official] & DT[DingTalk] & MX[Matrix]
   end
 
-  subgraph Rust["Rust · src-tauri/src/connectors/"]
+  subgraph Rust["Rust · crates/cognia-connectors/src/"]
     direction TB
     Axum["axum_app.rs:103<br/>webhook receiver + verify_webhook"]
     Sig["sigverify/*<br/>HMAC · Ed25519 · AES-CBC · SHA-1"]
@@ -247,13 +247,13 @@ sequenceDiagram
 | 「七个内置适配器」 | 实际发布 **11** 个（新增 QQ 官方、WeCom、WeChat OA、个人微信、钉钉、Matrix） | `lib/connectors/adapter-registry.ts:42` |
 | 「Dexie v18」 | 连接器表始于 v18；schema 现已 **v70**（回调绑定 v41、心跳 v51） | `lib/db/schema.ts:163`、`:1535` |
 | 「自动模式 AI 回路是 Phase 1 桩」 | 回路是**真实的** —— `safeSendPrompt` 在 PII 把关后跑完整 Claude 回合 | `lib/connectors/ai-loop/safe-send-prompt.ts:69` |
-| 「`connectorAttachments` 仅有 schema」 | 抓取 + AES-256-GCM 缓存流水线已**上线** | `lib/connectors/attachment-fetcher.ts:65`、`src-tauri/src/connectors/attachments.rs:40` |
+| 「`connectorAttachments` 仅有 schema」 | 抓取 + AES-256-GCM 缓存流水线已**上线** | `lib/connectors/attachment-fetcher.ts:65`、`crates/cognia-connectors/src/attachments.rs:40` |
 | （缺失）交互内容 | 双向 **A2UI 桥**双方向投影富卡片，并持久化回调绑定 | `lib/connectors/a2ui-bridge/`、`adapters/_shared/a2ui-mapper.ts:171` |
 | （缺失）存活 | 主动 + 被动**心跳**通过单一总线级扫描驱动健康标签 | `lib/connectors/health/heartbeat-sweep.ts:74` |
 
 ## 信任边界与 Web 模式降级
 
-- **签名校验在 Rust 侧。** Telegram secret-token、Slack HMAC v0（带 300 秒重放窗口）、Discord Ed25519、Lark AES-CBC 解密 + verification-token、WeChat SHA-1 + AES 全部在 `src-tauri/src/connectors/sigverify/` 中运行，任何负载到达 TS 之前都已校验。axum 服务器默认仅绑定回环（`connectors_start_server`，`commands.rs:57`）。
+- **签名校验在 Rust 侧。** Telegram secret-token、Slack HMAC v0（带 300 秒重放窗口）、Discord Ed25519、Lark AES-CBC 解密 + verification-token、WeChat SHA-1 + AES 全部在 `crates/cognia-connectors/src/sigverify/` 中运行，任何负载到达 TS 之前都已校验。axum 服务器默认仅绑定回环（`connectors_start_server`，`commands.rs:57`）。
 - **除 keyring 封装外，密钥从不以明文越过 IPC 边界。** App secret 在 Rust 内部读取以建立 Lark 长连接；TS 侧的凭证 getter 是惰性解析器，下一次调用即可取到轮换后的密钥。
 - **自动模式回路有 PII 把关。** 若入站文本或追加的系统提示未通过 `hasNoLeakingPii`，`safeSendPrompt` 会中止（不脱敏、不调用模型）—— 这是 Twin、Goal 和 Agent Team 共用的红线。
 - **Web 模式（无 Tauri）没有适配器。** 每种传输都需要 Rust 运行时。连接章节会显示横幅；收件箱的模式切换器与编辑器发送对平台绑定的会话被禁用。

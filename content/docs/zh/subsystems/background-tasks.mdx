@@ -1,0 +1,71 @@
+---
+title: 后台任务与结果回传
+description: 后台子智能体、长耗时 Shell 作业、监听器与 Room→Squad 交接的持久化发件箱、Rust 作业监督器、唤醒限流与单通道结构化回传（ADR-0249、ADR-0252）。
+---
+
+# 后台任务与结果回传
+
+<Status variant="stable">ADR-0249 · ADR-0252 · background-tasks 模块 · crates/cognia-jobs</Status>
+
+<TLDR>
+  `background-tasks` 模块（`lib/background-tasks/module.ts`）确保智能体启动的异步工作——后台子智能体、
+  长耗时 Shell 作业、文件/进程监听器以及从群聊（Room）交接给 Squad 的运行——绝不会在后台静默丢失。
+  `crates/cognia-jobs/` 负责进程组安全的原生作业监督并落盘结束记录；每条结束记录通过单消费者认领，
+  经统一投递路径（`lib/background-tasks/result-delivery.ts`）在唤醒限流（`wake-policy.ts`）与预算约束下，
+  以结构化轮次精准回传至所属对话。
+</TLDR>
+
+<StatGrid>
+  <Stat label="宿主清单" value="lib/background-tasks/module.ts" hint="提供 background-runs 端口" />
+  <Stat label="Rust 监督器" value="crates/cognia-jobs/" hint="进程组安全派生与终止" />
+  <Stat label="模块运行时" value="2" hint="background-job-delivery · room-result-delivery" />
+  <Stat label="关联 ADR" value="2" hint="0249 · 0252" />
+</StatGrid>
+
+架构决策记录：[ADR-0249](../adr/0249-a-background-jobs-completion-reaches-the-agent) 与 [ADR-0252](../adr/0252-a-room-talks-a-squad-works-a-delegation-promises)。
+
+## 架构与结算回传流
+
+```mermaid
+flowchart LR
+  Jobs["异步工作<br/>后台子智能体 · bash(run_in_background)<br/>监听器 · Room→Squad 交接"]
+  Sup["Rust 作业监督器<br/>crates/cognia-jobs/（store.rs · limits.rs · monitor）"]
+  Outbox["发件箱与结算消费器<br/>job-settlement.ts · job-settlement-consumer.ts<br/>squad-handoff-outbox.ts"]
+  Policy["唤醒策略与认领<br/>wake-policy.ts · redispatch.ts"]
+  Deliver["单一回传通道<br/>result-delivery.ts · completion-delivery.ts<br/>runtime-brain / runtime-room-lane / BackgroundTaskInitializer"]
+  Conv["归属对话<br/>结构化自动轮次"]
+
+  Jobs --> Sup --> Outbox --> Policy --> Deliver --> Conv
+
+  classDef work fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef core fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef out fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Jobs,Sup work
+  class Outbox,Policy,Deliver core
+  class Conv out
+```
+
+## 跨宿主运行时拓扑
+
+- **单一认领交付**：`crates/cognia-jobs/` 在 SQLite（`crates/cognia-jobs/src/store.rs`）持久化作业状态与结束记录，认领机制确保每条结束记录只交给**唯一**消费者，避免桌面窗口与无头宿主重复回传。
+- **桌面端与移动端窗口**：`BackgroundTaskInitializer` 在解锁保险库并确认监督器可达后运行，将窗口的聊天控制器通道注册到 `lib/background-tasks/result-delivery.ts`。
+- **无头宿主（`brain`）**：运行 `background-job-delivery`（`lib/background-tasks/runtime-brain.ts`），对宿主托管的会话以自动轮次送达作业结果。
+- **群聊结果回传（`room-result-delivery`）**：仅在桌面端与无头宿主运行（手机端不编排群聊），`lib/background-tasks/runtime-room-lane.ts` 将已完成的 Squad 交接结果（`squad-handoff-outbox.ts`）送回发起群聊。
+- **端口解耦**：`lib/background-tasks/ports/background-runs.ts` 提供 `background-runs` 端口，使内核子运行启动器在外部挂起作业结束时与 `renderer-subagent-registry.ts` 保持同步。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 模块清单与端口 | `lib/background-tasks/module.ts`、`lib/background-tasks/ports/background-runs.ts`、`types/modules/ports/background-runs.ts` |
+| 回传与发件箱 | `lib/background-tasks/{result-delivery,completion-delivery,job-settlement,job-settlement-consumer,squad-handoff-outbox,wake-policy,redispatch}.ts` |
+| 注册表与运行时 | `lib/background-tasks/{registry-core,renderer-subagent-registry,runtime-brain,runtime-room-lane}.ts` |
+| Rust 监督器 crate | `crates/cognia-jobs/src/{lib,commands,host,limits,store}.rs` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 调整唤醒限流或合并策略 | `lib/background-tasks/wake-policy.ts` 与 `lib/background-tasks/result-delivery.ts` |
+| 修改原生进程组限额或持久化 | `crates/cognia-jobs/src/limits.rs` 与 `crates/cognia-jobs/src/store.rs` |
+| 排查 Squad 交接发件箱恢复 | `lib/background-tasks/squad-handoff-outbox.ts` 与 `lib/background-tasks/runtime-room-lane.ts` |

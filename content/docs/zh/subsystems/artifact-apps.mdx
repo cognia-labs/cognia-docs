@@ -1,0 +1,73 @@
+---
+title: Artifact Apps 与托管桌面入口
+description: 将已发布的 HTML/React Artifact 安装为带不可变版本、隔离存储、可恢复 OS 入口收据的桌面应用，以及渐进发布门控状态（ADR-0261）。
+---
+
+# Artifact Apps 与托管桌面入口
+
+<Status variant="beta">ADR-0261 · TS 侧与 crates/cognia-desktop-entries 已落地 · 安装开关暂由 flag.ts 关闭</Status>
+
+<TLDR>
+  **Artifact Apps**（ADR-0261）允许把已保存的 HTML 或 React Artifact 发布为不可变快照
+  （`artifactPublications`，归属 `artifact` 模块），并作为独立桌面应用安装到本机，拥有独立 OS 应用入口、
+  图标、窗口以及按账号隔离的持久化数据（Dexie v265 新增 `artifactAppInstalls`、`artifactAppData`、
+  `artifactAppDataSnapshots`，归属 `lib/artifact-app/module.ts`）。截至当前提交，完整的 TypeScript 侧
+  （`lib/artifact-app/`、`components/artifact-app/module.ui.ts`）与通用无 Tauri 依赖的 OS 入口 crate
+  （`crates/cognia-desktop-entries/`，为 `~/Applications/Cognia Apps/` 下的 macOS `.app` 提供崩溃可恢复
+  归属收据）已落地；面向用户的安装入口在原生应用窗口运行时完工前，通过 `lib/artifact-app/flag.ts` 保持关闭。
+</TLDR>
+
+<StatGrid>
+  <Stat label="宿主与 UI 清单" value="2" hint="lib/artifact-app/module.ts + module.ui.ts（beta）" />
+  <Stat label="Dexie 表" value="3+1" hint="artifactApp{Installs,Data,DataSnapshots} + artifactPublications" />
+  <Stat label="原生入口 crate" value="crates/cognia-desktop-entries" hint="无 Tauri 依赖 · 崩溃可恢复收据" />
+  <Stat label="发布开关" value="lib/artifact-app/flag.ts" hint="待原生窗口侧完工后开启" />
+</StatGrid>
+
+架构决策记录：[ADR-0261](../adr/0261-an-artifact-app-runs-a-published-revision-in-a-window-the-cognia-host-owns)。
+
+## 架构与信任边界
+
+```mermaid
+flowchart TB
+  Source["Artifact 源码与不可变发布<br/>artifact 模块 · Dexie artifactPublications"]
+  Mod["artifact-app 模块（lib/artifact-app/）<br/>installs · data · operations · leases · requests · context · port (artifact-installs)"]
+  DB[("Dexie v265 表<br/>artifactAppInstalls · artifactAppData · artifactAppDataSnapshots")]
+  Flag["发布开关（lib/artifact-app/flag.ts）<br/>原生窗口运行时就绪前保持关闭"]
+  Native["crates/cognia-desktop-entries/（platform 层）<br/>manager · receipt · macos_bundle · info_plist · icns · signer · registrar"]
+
+  Source --> Mod
+  Mod <--> DB
+  Mod --> Flag -. "安装 / 卸载" .-> Native
+
+  classDef ts fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef db fill:#0f172a,stroke:#475569,color:#cbd5e1
+  classDef rust fill:#7c2d12,stroke:#fb923c,color:#fed7aa
+  class Source,Mod,Flag ts
+  class DB db
+  class Native rust
+```
+
+## 关键不变量与当前状态
+
+- **发布版本与安装解耦**：`artifactPublications` 归属 `artifact` 模块（每次用户确认发布生成一条不可变记录）；`artifactAppInstalls`、`artifactAppData` 与 `artifactAppDataSnapshots` 归属 `artifact-app`，且按 `artifactId`（而非 `installId`）建键，保证备份恢复后能平滑重连新安装。
+- **删除保护（`artifact-installs` 端口）**：`lib/artifact-app/port.ts` 提供 `artifact-installs` 端口，使 Artifact 存储与 UI 在删除已安装 Artifact 前先要求用户确认。
+- **Agent 上下文隐私边界（`lib/artifact-app/context.ts`）**：仅向模型透露会话中哪些 Artifact 已安装及其数据键名与值类型，**绝不**暴露真实数据值。
+- **托管 OS 入口（`crates/cognia-desktop-entries/`）**：通用无 Tauri 依赖的 platform 层 crate（`manager.rs`、`receipt.rs`、`macos_bundle.rs`、`info_plist.rs`、`icns.rs`、`signer.rs`、`registrar.rs`、`fsops.rs`），通过崩溃可恢复归属收据安全创建、更新、签名、注册与卸载托管 OS 应用入口。
+- **显式休眠策略**：`lib/artifact-app/module.ts` 保持 `stage: "beta"`（确保删除保护与数据导出/卸载设置生效），同时由 `lib/artifact-app/flag.ts` 在所有构建中关闭新安装入口，直至 `crates/cognia-artifact-apps` 与原生应用窗口落地。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| TypeScript 模块与 UI | `lib/artifact-app/{module,flag,installs,data,operations,leases,requests,native,icon,context,port}.ts`、`components/artifact-app/module.ui.ts` |
+| 端口契约 | `types/modules/ports/artifact-installs.ts` |
+| 原生 OS 入口 crate | `crates/cognia-desktop-entries/src/{lib,manager,receipt,macos_bundle,info_plist,icns,signer,registrar,root,fsops}.rs` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 调整发布/安装/存储桥逻辑 | `lib/artifact-app/operations.ts`、`installs.ts`、`data.ts` |
+| 扩展 OS 应用包生成或收据恢复 | `crates/cognia-desktop-entries/src/manager.rs` 与 `receipt.rs` |
+| 原生窗口落地后切换安装门控 | `lib/artifact-app/flag.ts` 与 `lib/artifact-app/native.ts` |

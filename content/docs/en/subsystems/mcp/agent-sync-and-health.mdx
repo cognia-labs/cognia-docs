@@ -9,7 +9,7 @@ description: Durable Agent projection, sidecar Runtime Gateway discovery, guarde
 
 <TLDR>
   Each `McpServer` row carries an `appsEnabled` matrix mapping `AgentId → boolean`. When you toggle a chip,
-  the CRUD layer debounces a write of that server into the agent's on-disk MCP config (`lib/claude/sync`).
+  the CRUD layer debounces a write of that server into the agent's on-disk MCP config (`lib/mcp/sync-coordinator.ts`).
   Because files can drift from Cognia's view (hand-edits, failed syncs), `use-agent-status` computes
   per-agent **drift** — `missing` (projected but absent from file) and `unmanaged` (in file, unknown to
   Cognia) — surfaced by the **drift banner** with a one-click re-sync. The **test** button uses the
@@ -91,7 +91,7 @@ in-file count vs projected count (amber when they disagree), and a per-agent + a
 
 The **Test** button and workflow tool picker call `discoverMcpServerViaSidecar`. The trusted host
 checks policy and resolves `SecretRef` values, then the allowlisted `mcp-discover` feature call reaches
-`sidecar/dispatch/mcp-runtime-gateway.mjs`. Discovery uses the official stdio, Streamable HTTP, and
+`sidecar/src/mcp/client/broker.ts`. Discovery uses the official stdio, Streamable HTTP, and
 legacy SSE transports, has a 15-second connect/list timeout, never retries tool calls, and always closes
 the client and DNS-guard dispatcher. The former hand-written Rust `test_mcp_server` command and its
 Companion/Tauri permission surface have been removed.

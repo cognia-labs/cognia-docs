@@ -8,7 +8,7 @@ description: The OCR type model (OcrInput, OcrResult, OcrProvider, UserOcrSettin
 <Status variant="beta">Core surface — lib/ocr/ types · index · registry · runtime</Status>
 
 <TLDR>
-  The subsystem uses four types in `lib/ocr/types.ts` — `OcrInput`,
+  The subsystem uses four types in `packages/ocr/src/types/index.ts` — `OcrInput`,
   `OcrResult`, `OcrProvider`, and `UserOcrSettings`. The single public function `extract(input, deps)`
   (`lib/ocr/index.ts:200`) is **fully dependency-injected**: the registry, settings, platform, credential
   resolver, and source resolvers all arrive via `ExtractDeps`, so tests stub each independently and production
@@ -18,7 +18,7 @@ description: The OCR type model (OcrInput, OcrResult, OcrProvider, UserOcrSettin
 
 ## The type model
 
-All public types are in `lib/ocr/types.ts` (235 lines). The discriminated `OcrSource` is what makes one
+All public types are in `packages/ocr/src/types/index.ts` (235 lines). The discriminated `OcrSource` is what makes one
 provider implementation reachable from four different caller contexts.
 
 ```ts

@@ -13,9 +13,10 @@ description: "文件页：在产物、画布文档、聊天图片、上传文件
   存在两张表里，并通过持有引用而不是复制来让条目的字节保持存活。
 </TLDR>
 
-决策记录：[ADR-0200](/docs/adr/0200-files-is-a-view-that-keeps-what-you-keep)（聚合视图与靠引用保留）和
-[ADR-0223](/docs/adr/0223-files-is-a-space-you-manage)（可管理的空间）。文件链接依托
-[ADR-0222](/docs/adr/0222-a-conversations-files-are-a-view-and-sharing-them-is-a-grant)。
+决策记录：[ADR-0200](../../adr/0200-files-is-a-view-that-keeps-what-you-keep)（聚合视图与靠引用保留）、
+[ADR-0223](../../adr/0223-files-is-a-space-you-manage)（可管理的空间）与
+[ADR-0262](../../adr/0262-team-files-are-a-files-location-the-collaboration-server-stores)（团队文件，归属 `lib/team-files/module.ts`，由协作服务器持久化）。文件链接依托
+[ADR-0222](../../adr/0222-a-conversations-files-are-a-view-and-sharing-them-is-a-grant)，对话旁的文件工作流遵循 [ADR-0267](../../adr/0267-file-work-happens-beside-the-conversation-and-each-capability-has-one-home)。
 
 ## 子系统全貌
 

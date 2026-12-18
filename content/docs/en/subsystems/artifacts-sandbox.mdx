@@ -147,7 +147,7 @@ Detection is the fallback, not the only path. Eight tools —
 `artifact_{create,update,read,delete}` and `canvas_{create,update,read,open}` —
 are published through the host-routed builtin-tool relay as the artifact
 module's tool contribution (`lib/artifacts/agent-tools.ts`, declared in
-`lib/artifacts/module.ts`, executed by `lib/claude/plugin-tool-ipc.ts`),
+`lib/artifacts/module.ts`, executed via `lib/claude/plugin-tool-dispatch-bridge.ts`),
 which is what lets a chart artifact carry its `chartType` and a real title:
 neither is recoverable from a fenced block by regex.
 
@@ -383,6 +383,8 @@ interface ArtifactStoreState {
 | Change HTML/SVG to `allow-scripts`    | `runtime-adapters.ts` (strongly discouraged — removes a security layer)                                               |
 | Add new Mermaid diagram types         | `lib/artifacts/constants.ts:MERMAID_TYPE_NAMES` + `MERMAID_TYPE_I18N_KEYS`                                            |
 | Let plugins register custom renderers | `lib/artifacts/renderer-registry.ts` + plugin API ([plugin-system](./plugin-system))                                  |
+
+- **Artifact Apps (ADR-0261 & `crates/cognia-desktop-entries/`)** — A saved HTML or React Artifact can publish immutable revisions (`artifactPublications`, `artifactAppInstalls`, `artifactAppData`, `artifactAppDataSnapshots` in Dexie since v265, owned by `lib/artifact-app/`). The TypeScript side (publications, installs, app data/snapshots, deletion guard, settings section, and App menu) and the generic managed OS entry crate (`crates/cognia-desktop-entries/`, crash-recoverable receipts for OS app shells) have landed; installation stays gated off (`lib/artifact-app/flag.ts`) until the remaining native app-window side completes.
 
 ## Next
 

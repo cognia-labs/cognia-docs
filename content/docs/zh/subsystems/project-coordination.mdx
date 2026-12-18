@@ -1,0 +1,76 @@
+---
+title: 项目协调器与工作区作用域
+description: 工作区级后台项目协调器、11 个协调工具、每日准入上限、暂停开关、PR 监听与同目录并发运行的 Diff 边界（ADR-0144、ADR-0147、ADR-0204、ADR-0229、ADR-0255）。
+---
+
+# 项目协调器与工作区作用域
+
+<Status variant="stable">ADR-0204 · ADR-0144 · ADR-0147 · ADR-0255 · project-coordinator 模块 · /projects</Status>
+
+<TLDR>
+  Cognia 将**工作区作用域**（`lib/workspace/`，把会话、审批、运行与仓库声明绑定到项目根目录）与
+  **项目协调器**（`lib/project-coordinator/module.ts`、`components/project-coordinator/module.ui.ts`，
+  ADR-0204）解耦。在工作区启用协调后，协调者会话可通过清单声明的 11 个 Agent 工具（`spawn_thread`、
+  `propose_threads`、`start_thread`、`message_thread`、`list_threads`、`read_thread_report`、
+  `stop_thread`、`resolve_thread`、`remember_project_note`、`set_project_preference`、
+  `report_to_coordinator`）在后台编排可检视的普通工作线程。共享同一目录并发运行的轮次保留各自 diff，
+  并显式关闭单次撤销以防误回滚他人改动（ADR-0255）。
+</TLDR>
+
+<StatGrid>
+  <Stat label="宿主与 UI 清单" value="2" hint="lib/project-coordinator/module.ts + module.ui.ts" />
+  <Stat label="Agent 工具" value="11" hint="10 项 allow + set_project_preference (ask)" />
+  <Stat label="主路由" value="/projects" hint="app/(app)/projects/（桌面与移动端）" />
+  <Stat label="关联 ADR" value="5" hint="0144 · 0147 · 0204 · 0229 · 0255" />
+</StatGrid>
+
+架构决策记录：[ADR-0144](../adr/0144-workspace-as-the-unit-of-work)、[ADR-0147](../adr/0147-repository-declared-workspace)、[ADR-0204](../adr/0204-a-project-coordinator-runs-threads-in-the-background)、[ADR-0229](../adr/0229-per-workspace-port-leases) 与 [ADR-0255](../adr/0255-runs-that-share-a-directory-keep-their-diffs-and-lose-undo)。
+
+## 协调器与线程架构
+
+```mermaid
+flowchart TB
+  Coord["协调者会话<br/>lib/project-coordinator/coordinator-session.ts<br/>context.ts（项目目标 + 动态状态）"]
+  Tools["11 个协调工具<br/>lib/project-coordinator/agent-tools.ts"]
+  Guard["准入上限、暂停与偏好<br/>admission.ts · pause.ts · preferences.ts"]
+  Threads["工作线程（普通可检视会话）<br/>thread-session.ts · thread-runtime.ts · thread-watcher.ts"]
+  Reports["汇报、摘要与 PR 监听<br/>report.ts · digest.ts · pr-watch.ts · pr-actions.ts"]
+  WS["工作区作用域与归因<br/>lib/workspace/（approvals · active-agent-runs · capability-overlay）"]
+
+  Coord --> Tools --> Guard --> Threads
+  Threads --> Reports --> Coord
+  Threads --> WS
+
+  classDef coord fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef run fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef ws fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Coord,Tools,Guard coord
+  class Threads,Reports run
+  class WS ws
+```
+
+## 协调能力与安全边界
+
+- **工作线程即普通会话**：由 `spawn_thread` 或 `start_thread` 创建的线程都是常规会话，用户随时可以打开、插话、停止或删除（`thread-session.ts`、`user-actions.ts`）。
+- **工具授权模型**（`lib/project-coordinator/module.ts`）：协调能力按工作区显式开启，并受每日创建上限（`admission.ts`）与全局暂停开关（`pause.ts`、`project-paused-banner.tsx`）约束；10 个运行类工具默认 `consent: "allow"`，仅修改配额限制的 `set_project_preference` 默认 `consent: "ask"`，用户显式规则优先生效。
+- **上下文与提示词注入**：`lib/project-coordinator/context.ts` 在工作区指令后注入稳定项目目标，并在每轮动态尾部追加实时线程状态；`lib/project-coordinator/protocol.ts` 向提示词中心暴露只读协调协议。
+- **PR 监听、摘要与升格为项目**：`pr-watch.ts` / `pr-actions.ts` 跟踪线程关联的 PR；`digest.ts` 汇总多线进展；`continue-as-project.ts` 与 `continue-eligibility.ts` 支持把普通对话升格为受协调项目。
+- **工作区作用域与共享目录规则（ADR-0255）**：`lib/workspace/` 管理工作区创建、有效访问权限（`effective-access.ts`）、归档、活跃运行追踪（`active-agent-runs.ts`）与仓库声明能力覆盖（`capability-overlay.ts`）。当多轮运行在无独立 worktree 下共享同一目录时，保留各自 diff 但关闭单轮撤销，避免误回滚并发修改。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 清单与 UI | `lib/project-coordinator/module.ts`、`components/project-coordinator/module.ui.ts`、`app/(app)/projects/` |
+| 协调者与线程 | `lib/project-coordinator/{coordinator-session,thread-session,thread-runtime,thread-state,thread-watcher,auto-resolve}.ts` |
+| 工具、上下文与协议 | `lib/project-coordinator/{agent-tools,context,protocol,tool-deps}.ts` |
+| 治理与 PR 监听 | `lib/project-coordinator/{admission,pause,preferences,report,digest,pr-watch,pr-actions}.ts` |
+| 工作区作用域 | `lib/workspace/{create-workspace,effective-access,approvals,active-agent-runs,capability-overlay}.ts` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 新增或调整协调工具 | `lib/project-coordinator/module.ts`（`tools.declare`）与 `lib/project-coordinator/agent-tools.ts` |
+| 调整线程准入上限或暂停行为 | `lib/project-coordinator/admission.ts` 与 `lib/project-coordinator/pause.ts` |
+| 校验工作区归因不变量 | `pnpm audit:workspace-attribution` |

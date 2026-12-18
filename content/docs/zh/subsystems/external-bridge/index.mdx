@@ -15,7 +15,7 @@ description: 一个默认拒绝的 MCP 服务器，把 Cognia 的运行时实体
   `permission-gate.ts:checkScope`，对照一张按 scope 划分的白名单做校验，且**默认拒绝**——全新安装只授予
   `retrieval:code` 和 `retrieval:project`，在授予工作区根目录之前它们访问不到任何内容——并向 `mcpAuditLog`（上限 10,000 行或 30 天）写入一行。
   MCP 服务器骨架（`mcp-server/server.ts:buildMcpServer`）与传输无关：一个 Node sidecar 通过 **stdio** 运行它，
-  而 Tauri Rust 侧（`src-tauri/src/mcp_server/`，axum）以 **HTTP** + bearer 鉴权对外提供同一个 sidecar。
+  而 Tauri Rust 侧（`crates/cognia-mcp-server/src/`，axum）以 **HTTP** + bearer 鉴权对外提供同一个 sidecar。
   `computer_use` 走一条专用的 `automation_proxy` 旁路，因此它会被与应用内 Computer Use 相同的自动化权限门
   做鉴权 + 限流。
 </TLDR>
@@ -55,7 +55,7 @@ flowchart TB
 
   subgraph Transport["传输层"]
     Stdio["stdio<br/>standalone-entry.ts (node sidecar)"]
-    Http["HTTP · axum<br/>src-tauri/src/mcp_server/ · bearer auth"]
+    Http["HTTP · axum<br/>crates/cognia-mcp-server/src/ · bearer auth"]
   end
 
   subgraph Server["mcp-server/server.ts · buildMcpServer"]
@@ -117,7 +117,7 @@ lib/external-bridge/
     scheduling.ts spawn-task.ts inbound.ts workflow.ts
     browser.ts workspace.ts
 
-src-tauri/src/mcp_server/
+crates/cognia-mcp-server/src/
   mod.rs commands.rs http_server.rs sidecar.rs types.rs automation_proxy.rs
 
 lib/db/mcp-audit-log.ts   # 桥拥有的唯一一张 Dexie 表（mcpAuditLog）

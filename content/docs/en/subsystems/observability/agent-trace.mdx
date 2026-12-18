@@ -8,7 +8,7 @@ description: The lib/agent-trace span pipeline — the OTel-GenAI-aligned AgentT
 <Status variant="stable" />
 
 <TLDR>
-  Agent-trace is a pure-TS span pipeline. `lib/agent-trace/emitter.ts` buffers in-progress spans in a
+  Agent-trace is a pure-TS span pipeline. `packages/agent-trace/src/emitter.ts` buffers in-progress spans in a
   `Map<spanId, AgentTraceSpan>`; `startSpan` → `recordEvent` → `endSpan` sends the finished span to a
   registered writer. `lib/logging/bootstrap.ts` wires that writer to `dispatchSpanToTransports`, which
   converts the span to a `StructuredLogEntry` (`spanToLogEntry`) and fans it to the transports — the
@@ -62,7 +62,7 @@ table (v55) is indexed by `id`(pk), `sessionId`, `[sessionId+startTime]`, `trace
 
 ## The Emitter
 
-```ts title="lib/agent-trace/emitter.ts (the lifecycle)"
+```ts title="packages/agent-trace/src/emitter.ts (the lifecycle)"
 const h = startSpan({ operationName: "invoke_agent", providerName: "anthropic",
   surface: "chat", traceId, sessionId })          // → SpanHandle { spanId, traceId }
 recordEvent(h.spanId, { name: "tool_call", at: Date.now() })
@@ -72,7 +72,7 @@ endSpan(h.spanId, { usage, costUsdEstimate, outputPreview })
 `endSpan` (`emitter.ts:165`) is idempotent and never throws into the caller — a writer error is
 swallowed:
 
-```ts title="lib/agent-trace/emitter.ts:165"
+```ts title="packages/agent-trace/src/emitter.ts:165"
 export function endSpan(spanId: string, input: EndSpanInput = {}): AgentTraceSpan | null {
   const span = activeSpans.get(spanId)
   if (!span) return null
@@ -122,12 +122,12 @@ Spans are seeded at curated boundaries (the same philosophy as the perf hotspot 
 
 | Producer | Span | Call site |
 | --- | --- | --- |
-| **Chat turn** | `invoke_agent` / `anthropic` / `chat`; traceId+spanId echoed into `SendOptions` | `hooks/chat/use-claude-chat.ts:855` (start), `:1534` (success), `:1257` (`turn_error`) |
+| **Chat turn** | `invoke_agent` / `anthropic` / `chat`; traceId+spanId echoed into `SendOptions` | `hooks/chat/use-agent-chat.ts:855` (start), `:1534` (success), `:1257` (`turn_error`) |
 | **Chat tool calls** | `execute_tool` children parented under the turn | `chat-tool-spans.ts:138` via `handleSdkEventForToolSpans` (`use-claude-chat.ts:1400`) |
 | **Agent Team dispatch** | `invoke_agent` / `cognia.team` / `agent-team` | `lib/squads/teammate/dispatch-teammate.ts:246` (start), `:290` (success w/ usage) |
 | **External agent bridge** | `invoke_agent`, provider via protocol, with `handoff` | `lib/ai/agent/external/session/agent-trace-bridge.ts:74` |
 | **Plugin hooks** | `execute_tool` / `cognia.plugin` / `plugin-hook`, self-measured | `lib/plugin/messaging/hooks-system.ts:125` (`emitFinishedSpan`) |
-| **Workflow LLM node** | `chat` / `cognia.workflow` / `workflow` | `lib/workflow/nodes/built-ins.ts:308` (`ai.classify`/`ai.extract` delegate through this) |
+| **Workflow LLM node** | `chat` / `cognia.workflow` / `workflow` | `lib/workflow/nodes/:308` (`ai.classify`/`ai.extract` delegate through this) |
 
 `chat-tool-spans.ts` bridges Claude SDK `tool_use`/`tool_result` blocks into child spans, keyed
 `sessionId → tool_use_id → spanId`; `mcp__`-prefixed tool names map to provider `cognia.plugin`,
@@ -289,7 +289,7 @@ via `queryByTrace`).
 
 | Goal | File |
 | --- | --- |
-| Instrument a new boundary | call `startSpan`/`endSpan` (or `emitFinishedSpan`) from `lib/agent-trace/emitter` |
+| Instrument a new boundary | call `startSpan`/`endSpan` (or `emitFinishedSpan`) from `packages/agent-trace/src/emitter.ts` |
 | Add a span field | `types/agent-trace/span.ts` + map it in `span-to-otlp.ts` + surface in the dashboard |
-| Add an OTLP attribute | `buildSpanAttributes` in `lib/agent-trace/span-to-otlp.ts:182` |
+| Add an OTLP attribute | `buildSpanAttributes` in `packages/agent-trace/src/span-to-otlp.ts:182` |
 | Persist/aggregate differently | `lib/db/agent-traces.ts` |

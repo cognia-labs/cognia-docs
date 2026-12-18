@@ -1,0 +1,74 @@
+---
+title: Cognia Sites
+description: 受限本地站点构建与不可变版本打包、发布至用户自有 Cloudflare 账号、3 个 Agent 工具、工作流节点与只读配对同步（ADR-0084、ADR-0251）。
+---
+
+# Cognia Sites
+
+<Status variant="stable">ADR-0084 · ADR-0251 · sites 宿主模块 · /sites · 7 张同步表</Status>
+
+<TLDR>
+  `sites` 模块（`lib/sites/module.ts`）是 Cognia 内置的可选 Web 发布应用。构建在受限环境中执行
+  （`confined-build.ts`），产出不可变本地版本（`artifact-package.ts`、`build-version.ts`），支持本地
+  预览（`preview.ts`）并发布至用户自己的 Cloudflare 账号（`lib/sites/cloudflare/`）。模块声明 3 个
+  Agent 工具（`list_sites`、`build_site`、`deploy_site`）、工作流节点（构建、部署、回滚、状态）以及跨
+  7 张 `site*` 表的只读 Companion 同步（构建产物与归档字节始终保留在宿主端）。
+</TLDR>
+
+<StatGrid>
+  <Stat label="宿主清单" value="lib/sites/module.ts" hint="stable · workflowNodes · syncHandlers" />
+  <Stat label="Agent 工具" value="3" hint="list_sites · build_site · deploy_site（ask/outbound）" />
+  <Stat label="同步表数" value="7" hint="siteProjects · siteVersions · siteDeployments · …" />
+  <Stat label="主路由" value="/sites" hint="app/(app)/sites/page.tsx" />
+</StatGrid>
+
+架构决策记录：[ADR-0084](../adr/0084-cognia-sites) 与 [ADR-0251](../adr/0251-sites-is-an-optional-app-published-through-the-users-cloudflare-account)。
+
+## 构建与发布生命周期
+
+```mermaid
+flowchart LR
+  Project["站点项目与清单<br/>lib/sites/{manifest,manifest-file,manifest-scaffold}.ts"]
+  Build["受限构建<br/>confined-build.ts → build-version.ts<br/>artifact-package.ts（不可变版本）"]
+  Preview["本地预览与日志<br/>preview.ts · build-log.ts"]
+  Publish["Cloudflare 发布（显式授权）<br/>publish-version.ts → cloudflare/{service,client,version-uploader,access-policy}.ts"]
+  Sync["只读配对同步（7 张表）<br/>lib/sites/sync/sync-handlers.ts"]
+
+  Project --> Build --> Preview --> Publish
+  Build -. "仅同步元数据（字节留在宿主）" .-> Sync
+  Publish -. "部署与操作事件" .-> Sync
+
+  classDef src fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef pub fill:#7c2d12,stroke:#fb923c,color:#fed7aa
+  classDef sync fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Project,Build,Preview src
+  class Publish pub
+  class Sync sync
+```
+
+## 工具权限、工作流集成与同步
+
+- **Agent 工具**（`lib/sites/agent-tools.ts`，在 `lib/sites/module.ts` 声明）：
+  - `list_sites`（`consent: "allow"`，`effect: "read"`）—— 查询用户的站点项目。
+  - `build_site`（`consent: "allow"`，`effect: "write"`）—— 生成不可变本地版本，不对外发布。
+  - `deploy_site`（`consent: "ask"`，`effect: "outbound"`）—— 向用户的 Cloudflare 账号公开部署，属于外部可见动作，始终要求用户显式确认。
+- **工作流节点**（`lib/sites/workflow-nodes.ts`）：向可视化工作流引擎贡献构建、部署、回滚与状态查询节点。
+- **配对同步**（`lib/sites/sync/sync-handlers.ts`）：将 `siteProjects`、`siteVersions`、`siteEnvironmentRevisions`、`siteDeployments`、`siteOperations`、`siteOperationEvents` 与 `siteResources` 只读镜像至配对手机和浏览器，构建归档字节不离开宿主。
+- **产物回收与探测**：`artifact-gc.ts` 清理过期本地版本包；`cloudflare/entry-probe.ts` 与 `cloudflare/observability-parse.ts` 探测上线入口并解析 Cloudflare 可观测日志。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 模块清单与工具 | `lib/sites/module.ts`、`lib/sites/agent-tools.ts`、`lib/sites/workflow-nodes.ts` |
+| 构建与打包 | `lib/sites/{manifest,manifest-file,build-inputs,confined-build,build-version,artifact-package,artifact-gc,preview}.ts` |
+| Cloudflare 发布 | `lib/sites/publish-version.ts`、`lib/sites/cloudflare/{service,client,version-uploader,access-policy,entry-probe}.ts` |
+| 同步与界面 | `lib/sites/sync/sync-handlers.ts`、`lib/sites/console-model.ts`、`app/(app)/sites/`、`components/sites/` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 调整受限构建隔离或打包格式 | `lib/sites/confined-build.ts` 与 `lib/sites/artifact-package.ts` |
+| 修改 Cloudflare 上传或访问策略 | `lib/sites/cloudflare/version-uploader.ts` 与 `lib/sites/cloudflare/access-policy.ts` |
+| 扩展 Sites 工作流节点或 Agent 工具 | `lib/sites/workflow-nodes.ts` 与 `lib/sites/agent-tools.ts` |

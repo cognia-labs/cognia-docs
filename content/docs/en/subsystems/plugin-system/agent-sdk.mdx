@@ -55,7 +55,7 @@ const result = await run.result   // final PluginAgentRunResult
 run.cancel()                      // abort mid-flight
 ```
 
-`runStreamed` returns a `PluginAgentRun` — an async-iterable of `text-delta` / `tool-call` / `tool-result` / `result` events, plus a `result` promise and `cancel()`. The streaming events are surfaced from the single assistant-block parse loop in `lib/claude/run-and-capture.ts` (via its `onEvent` hook) — no second event parser.
+`runStreamed` returns a `PluginAgentRun` — an async-iterable of `text-delta` / `tool-call` / `tool-result` / `result` events, plus a `result` promise and `cancel()`. The streaming events are surfaced from the single assistant-block parse loop in `lib/ai/agent/execution/run-and-capture.ts` (via its `onEvent` hook) — no second event parser.
 
 ## Structured output
 
@@ -195,7 +195,7 @@ await ctx.agent.run("...", {
 })
 ```
 
-`fallbackModel` retries a one-shot run once on primary failure (streamed runs do not retry — a retry would re-emit events). `trace` emits a `plugin-hook` span (start/end + usage + error) into the tracing dashboard via `lib/agent-trace/emitter.ts`.
+`fallbackModel` retries a one-shot run once on primary failure (streamed runs do not retry — a retry would re-emit events). `trace` emits a `plugin-hook` span (start/end + usage + error) into the tracing dashboard via `packages/agent-trace/src/emitter.ts`.
 
 ## Permission
 
@@ -210,7 +210,7 @@ await ctx.agent.run("...", {
 | `context.readSharedMemory` | `agent:shared-memory:read` |
 | `context.queryTwinMemory` | `twin:read` |
 
-Text-only runs, context-provider/guardrail **registration**, and `onStop` are ungated. New permissions are mirrored in `lib/plugin/core/validation.ts` and the Rust `crates/cognia-cli/src/cmd_lint.rs` allow-list (parity-tested).
+Text-only runs, context-provider/guardrail **registration**, and `onStop` are ungated. New permissions are mirrored in `lib/plugin/core/validation.ts` and the Rust `crates/cognia-cli/src/commands/lint/` allow-list (parity-tested).
 
 ## Authoring helpers
 
@@ -229,6 +229,6 @@ The trusted in-tree `cognia-web-tools` host module exercises the surface end-to-
 | Registries | `lib/plugin/registries/{guardrail,context-provider}-registry.ts` |
 | Wiring | `lib/plugin/core/context.ts` (`createAgentAPI`); disable cleanup in `manager.ts` |
 | Executor | `lib/ai/agent/agent-executor.ts` (sessionId · priorMessages · onPostToolUse) |
-| Streaming + consent + review seam | `lib/claude/run-and-capture.ts` · sidecar `ai-sdk.mjs` · `claude_tool_result_decision` |
+| Streaming + consent + review seam | `lib/ai/agent/execution/run-and-capture.ts` · sidecar `ai-sdk.mjs` · `claude_tool_result_decision` |
 | Tool invocation seam | `lib/plugin/core/invoke-plugin-tool.ts` |
-| Dispatch reuse | `lib/squads/agent-team.ts` · `agent-team-runtime.ts` |
+| Dispatch reuse | `lib/squads/agent-team-runtime.ts` · `agent-team-runtime.ts` |

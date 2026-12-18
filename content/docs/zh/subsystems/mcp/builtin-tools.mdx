@@ -8,7 +8,7 @@ description: sidecar 在每个会话挂载的进程内 cognia-tools MCP 服务�
 <Status variant="stable">稳定 · 44 个工具 · 7 个类别 · 安全门控</Status>
 
 <TLDR>
-  `sidecar/builtin-tools/index.mjs:buildCogniaToolsServer` 从按类别划分的工具模块中，组装出一个名为
+  `sidecar/src/tools/builtin/:buildCogniaToolsServer` 从按类别划分的工具模块中，组装出一个名为
   **`cognia-tools`** 的进程内 SDK MCP 服务器——`fileExtras`（13 个）、`git`（9 个）、`process`（9 个）、
   `environment`（3 个）、`shellAdvanced`（1 个）、`terminalRepl`（4 个）和 `lsp`（5 个，动态）——共计 **44 个工具**，
   命名空间为 `mcp__cognia-tools__<tool>`。类别由 `settings.builtinTools.<category>`
@@ -28,7 +28,7 @@ description: sidecar 在每个会话挂载的进程内 cognia-tools MCP 服务�
 
 ## 组装
 
-```javascript title="sidecar/builtin-tools/index.mjs:25"
+```javascript title="sidecar/src/tools/builtin/:25"
 const TOOLS_BY_CATEGORY = {
   fileExtras: fileExtrasTools,
   git: gitTools,
@@ -44,7 +44,7 @@ const TOOLS_BY_CATEGORY = {
 
 被禁用的类别会被双重阻止——既不挂载，*又*把它们的工具名称加入 `disallowedTools`：
 
-```javascript title="sidecar/builtin-tools/index.mjs:100"
+```javascript title="sidecar/src/tools/builtin/:100"
 export function namesForDisabledCategories(enabled) {
   /* returns mcp__cognia-tools__<tool> for every category turned off */
 }
@@ -76,7 +76,7 @@ export function namesForDisabledCategories(enabled) {
 
 `git_status` · `git_diff` · `git_log` · `git_branch` · `git_remote` · `git_tag` · `git_repo_inspect` · `git_changes` · `git_history`。每个工具都通过 `git rev-parse --git-dir` 校验仓库，经由 `execFile` 运行（无 shell 注入），并将输出上限设为 256 KB。
 
-```javascript title="sidecar/builtin-tools/git.mjs:124"
+```javascript title="sidecar/src/tools/builtin/git.mjs:124"
 const argv = ["log", "-n", String(args.limit), "--pretty=format:%H%x09%an%x09%ae%x09%aI%x09%s"]
 ```
 
@@ -84,7 +84,7 @@ const argv = ["log", "-n", String(args.limit), "--pretty=format:%H%x09%an%x09%ae
 
 只读：`list_processes` · `get_process` · `search_processes` · `top_memory_processes` · `check_program_allowed` · `get_process_manager_status` · `get_tracked_processes`。写入（高风险）：`start_process`（允许清单内的程序，追踪 PID）、`terminate_process`（除非传入 `allowUntracked`，否则拒绝未追踪的 PID）。跨平台——Windows PowerShell `Get-Process`，POSIX `ps`；只有本会话中派生的 PID 才对 `get_tracked_processes` 可见：
 
-```javascript title="sidecar/builtin-tools/process.mjs:24"
+```javascript title="sidecar/src/tools/builtin/process.mjs:24"
 /** @type {Set<number>} */
 const trackedPids = new Set()
 ```
@@ -93,7 +93,7 @@ const trackedPids = new Set()
 
 `list_env` · `get_env` · `system_info`。除非传入 `revealSecrets: true`，否则形似机密的键会被脱敏为 `********`：
 
-```javascript title="sidecar/builtin-tools/environment.mjs (isSecretKey)"
+```javascript title="sidecar/src/tools/builtin/environment.mjs (isSecretKey)"
 /(key|secret|token|password|credential|passwd|api[_-]?key)/i
 ```
 
@@ -109,7 +109,7 @@ const trackedPids = new Set()
 
 绑定到按会话划分的 LSP 解析器；仅在提供了 `lspResolver` 时才存在。`lsp_goto_definition` · `lsp_find_references` · `lsp_hover` · `lsp_document_symbols` · `lsp_diagnostics`。位置会从 1 起始（编辑器）转换为 0 起始（LSP）：
 
-```javascript title="sidecar/builtin-tools/lsp.mjs:87"
+```javascript title="sidecar/src/tools/builtin/lsp.mjs:87"
 tool(
   "lsp_goto_definition",
   "Find where the symbol at a position is defined. Returns file:line:col locations.",
@@ -128,11 +128,11 @@ tool(
 
 所有工具共享同一个防护模块。
 
-**路径穿越** — `assertPathInside(rootCwd, target)`（第 27 行）会规范化两个路径（在可能时使用 `fs.realpathSync.native`），并拒绝通过 `..` 或符号链接进行的逃逸——与 Rust 的 `src-tauri/src/files.rs` 防护保持一致。
+**路径穿越** — `assertPathInside(rootCwd, target)`（第 27 行）会规范化两个路径（在可能时使用 `fs.realpathSync.native`），并拒绝通过 `..` 或符号链接进行的逃逸——与 Rust 的 `crates/cognia-files/src/files.rs` 防护保持一致。
 
 **命令校验** — `validateShellCommand(command, args)`（第 336 行）执行三项检查：
 
-```javascript title="sidecar/builtin-tools/safety.mjs:336"
+```javascript title="sidecar/src/tools/builtin/safety.mjs:336"
 export function validateShellCommand(command, args) {
   if (typeof command !== "string" || command.trim().length === 0)
     return { safe: false, reason: "command must be a non-empty string" }
@@ -179,9 +179,9 @@ flowchart TB
 
 <Steps>
 <Step>在 `lib/settings/builtin-tools-data.json` 中某个类别下添加 `{ "name": "<tool>", "description": "…" }`。</Step>
-<Step>在 `sidecar/builtin-tools/<category>.mjs` 中用 `tool(name, description, zodShape, handler)` 注册 handler，并将其导出到 `<category>Tools` 数组中。</Step>
+<Step>在 `sidecar/src/tools/builtin/<category>.mjs` 中用 `tool(name, description, zodShape, handler)` 注册 handler，并将其导出到 `<category>Tools` 数组中。</Step>
 <Step>`index.mjs` 会通过 `TOOLS_BY_CATEGORY` 自动接收它，并由 `settings.builtinTools.<category>` 门控。</Step>
-<Step>设置 UI（`components/settings/system/builtin-tools-section.tsx`）会从同一份 JSON 渲染出新的开关——无需额外的前端代码。</Step>
+<Step>设置 UI（`components/settings/tools/tool-settings-section.tsx`）会从同一份 JSON 渲染出新的开关——无需额外的前端代码。</Step>
 </Steps>
 
 ## 相关页面

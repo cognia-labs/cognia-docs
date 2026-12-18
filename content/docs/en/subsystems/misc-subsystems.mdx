@@ -28,10 +28,10 @@ This page describes several small subsystems. Each section explains the subsyste
 | Connectivity        | mDNS / LAN /24 probe / cloudflared tunnel                                    | `lib/connectivity/`                                                          |
 | Queue               | Mobile outbound queue + backoff + deadletter                                 | `lib/queue/`                                                                 |
 | Wallpaper           | User wallpaper file persistence                                              | `src-tauri/src/wallpaper/`                                                   |
-| LaTeX               | KaTeX render LRU cache + macros                                              | `lib/latex/`                                                                 |
+| LaTeX               | KaTeX render LRU cache + macros                                              | `packages/latex/src/`                                                                 |
 | Monaco / Workbench  | Canvas Monaco options + active editor registry                               | `lib/monaco/` · `lib/editor-workbench/`                                      |
 | Media               | Plugin-generated media landing interface                                     | `lib/media/`                                                                 |
-| Time                | Minimal relative time formatter                                              | `lib/time/`                                                                  |
+| Time                | Minimal relative time formatter                                              | `packages/time/src/`                                                                  |
 | Perf dashboard      | Streamed CPU/RAM/event samples (ADR-0035)                                    | `src-tauri/src/perf/` · `app/(app)/performance/`                             |
 | Public share links  | Zero-knowledge share via Cloudflare Worker, with client-encrypted file blobs | `lib/share/` · `cognia-services/services/share-server/` · ADR-0037, ADR-0222 |
 
@@ -292,7 +292,7 @@ Key files: `src-tauri/src/wallpaper/{mod,commands}.rs` · `lib/themes/index.ts`.
 
 ## LaTeX
 
-`lib/latex/` is an LRU cache layer over KaTeX.
+`packages/latex/src/` is an LRU cache layer over KaTeX.
 
 `config.ts` centralizes KaTeX options:
 
@@ -376,9 +376,9 @@ Key file: `lib/media/media-ingest.ts`.
 
 ## Time
 
-`lib/time/relative.ts` is a ~15-line relative time formatter: `just now / Xm ago / Xh ago / Xd ago`. Five-bucket, no `date-fns` dependency.
+`packages/time/src/relative.ts` is a ~15-line relative time formatter: `just now / Xm ago / Xh ago / Xd ago`. Five-bucket, no `date-fns` dependency.
 
-```ts title="lib/time/relative.ts"
+```ts title="packages/time/src/relative.ts"
 export function formatRelative(epochMs: number, now = Date.now()): string {
   const delta = now - epochMs
   if (delta < 0) return "just now"
@@ -391,7 +391,7 @@ export function formatRelative(epochMs: number, now = Date.now()): string {
 
 Used for "X minutes ago" labels that do not need localization. Positions requiring i18n use `Intl.RelativeTimeFormat`, not this layer.
 
-Key file: `lib/time/relative.ts`.
+Key file: `packages/time/src/relative.ts`.
 
 ## Related Docs
 

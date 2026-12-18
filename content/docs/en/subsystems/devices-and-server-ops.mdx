@@ -1,0 +1,81 @@
+---
+title: Device Console, Remote Desktop, Always-On Host & Server Ops
+description: Paired device console and workspace grants (ADR-0143, ADR-0245), remote desktop streams (ADR-0234), always-on Host & cross-host thread handoff (ADR-0224, ADR-0235), SFTP (ADR-0162), and Ops Controller / Deploy Agent / Docker Proxy fleet updates (ADR-0265, ADR-0266).
+---
+
+# Device Console, Remote Desktop, Always-On Host & Server Ops
+
+<Status variant="stable">ADR-0143 · ADR-0224 · ADR-0234 · ADR-0245 · ADR-0265 · ADR-0266 · /devices · /servers</Status>
+
+<TLDR>
+  Cognia's multi-machine control plane spans four tightly linked subsystems: **Device Console**
+  (`lib/devices/`, `/devices`) administers paired phones, browsers, and Hosts with per-workspace
+  grants (ADR-0245: a paired device is granted specific workspaces, not an entire Host); **Remote
+  Desktop** (`lib/remote-desktop/`, `crates/cognia-remote-desktop/`, `/devices/remote-desktop`)
+  streams GUI sessions via provider adapters (RustDesk / VNC / web console) and port relays;
+  **Always-On Host & Handoff** (`lib/remote-host/`, `lib/thread-handoff/`, `lib/sftp/`,
+  `crates/cognia-host-service/`, `crates/cognia-host-installer/`) installs, migrates, and hands off
+  conversations across Hosts; and **Server Ops** (`lib/server-ops/`, `/servers`,
+  `crates/cognia-ops-controller/`, `crates/cognia-deploy-agent/`, `crates/cognia-docker-proxy/`)
+  rolls out provenance-verified signed stack releases with automatic recovery points (ADR-0265,
+  ADR-0266).
+</TLDR>
+
+<StatGrid>
+  <Stat label="Device console" value="/devices" hint="granted workspaces · remote desktop · pairing" />
+  <Stat label="Server ops" value="/servers" hint="ops-controller · deploy-agent · docker-proxy" />
+  <Stat label="Rust service crates" value="5" hint="ops-controller · deploy-agent · docker-proxy · host-service · host-installer" />
+  <Stat label="ADRs" value="8+" hint="0136 · 0143 · 0162 · 0224 · 0234 · 0245 · 0265 · 0266" />
+</StatGrid>
+
+Decision records: [ADR-0143](../adr/0143-device-console), [ADR-0224](../adr/0224-an-always-on-host-is-a-peer-the-user-brings), [ADR-0234](../adr/0234-a-remote-desktop-is-a-provider-binding-brokered-by-the-host), [ADR-0245](../adr/0245-a-paired-device-is-granted-workspaces-not-a-host), [ADR-0265](../adr/0265-the-update-agent-reaches-docker-through-a-scoped-proxy-and-admits-images-by-provenance), and [ADR-0266](../adr/0266-a-single-host-release-is-one-signed-stack-with-its-recovery-point).
+
+## Multi-host and server-ops topology
+
+```mermaid
+flowchart TB
+  DevUI["/devices & /devices/granted-workspaces<br/>lib/devices/ (workspace-grants · grant-capabilities · placement-directory)"]
+  RDesk["/devices/remote-desktop<br/>lib/remote-desktop/ · crates/cognia-remote-desktop/ (RustDesk · VNC · Web)"]
+  HostCli["Always-on Host, Handoff & SFTP<br/>lib/remote-host/ · lib/thread-handoff/ · lib/sftp/ · src-tauri/src/sftp_service.rs"]
+  SrvUI["/servers & /servers/detail<br/>lib/server-ops/ · src-tauri/src/server_ops.rs (SSE)"]
+  OpsCtrl["crates/cognia-ops-controller/<br/>enrollment · agent_gateway · api · store"]
+  DeployAg["crates/cognia-deploy-agent/<br/>host_updates/{agent,provenance,docker,state}"]
+  Proxy["crates/cognia-docker-proxy/<br/>scoped Docker policy proxy (ADR-0265)"]
+
+  DevUI --> HostCli
+  RDesk --> HostCli
+  SrvUI --> OpsCtrl --> DeployAg --> Proxy
+
+  classDef ui fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef ctrl fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef sec fill:#7c2d12,stroke:#fb923c,color:#fed7aa
+  class DevUI,RDesk,HostCli,SrvUI ui
+  class OpsCtrl,DeployAg ctrl
+  class Proxy sec
+```
+
+## Subsystems in detail
+
+- **Device Console & Workspace Grants (`lib/devices/`, `app/(app)/devices/`, ADR-0143, ADR-0245)**: manages paired devices, capability matrices (`grant-capabilities.ts`, `capability-cells.ts`), cross-device placement (`placement-directory.ts`, ADR-0136), execution-host guards (`execution-host-guard.ts`), SSH probing (`ssh-probe-store.ts`), and per-workspace grants (`workspace-grants.ts`, `/devices/granted-workspaces`) so a paired device accesses only explicitly granted workspaces.
+- **Remote Desktop (`lib/remote-desktop/`, `crates/cognia-remote-desktop/`, `/devices/remote-desktop`, ADR-0234)**: provider registry (`provider-registry.ts`) supporting pluggable providers (`plugins/remote-desktop-rustdesk/`, `plugins/remote-desktop-vnc/`, `plugins/remote-desktop-web-console/`), launch orchestration (`launch.ts`), native/web streams (`stream.ts`, `native-stream.ts`, `frames.ts`), and port relay (`port-relay.ts`).
+- **Always-On Host, Handoff & SFTP (`lib/remote-host/`, `lib/thread-handoff/`, `lib/sftp/`, ADR-0162, ADR-0224, ADR-0235)**: provisions OS services (`crates/cognia-host-service/` for launchd/systemd, `crates/cognia-host-installer/`, `crates/cognia-bootstrap-agent/`), manages remote Host targets, liveness, secrets, and org models (`lib/remote-host/`), transfers active conversation threads between Hosts (`lib/thread-handoff/`), and runs queued SFTP transfers over synchronized SSH profiles (`lib/sftp/`, `src-tauri/src/sftp_service.rs`).
+- **Server Ops & Scoped Docker Updates (`lib/server-ops/`, `app/(app)/servers/`, `crates/cognia-ops-controller/`, `crates/cognia-deploy-agent/`, `crates/cognia-docker-proxy/`, ADR-0265, ADR-0266)**:
+  - `cognia-ops-controller` enrolls managed Hosts (`enrollment.rs`), terminates operator SSE streams (`src-tauri/src/server_ops.rs`, `crates/cognia-net/src/sse_stream.rs`), and dispatches signed single-host stack releases (`agent_gateway.rs`).
+  - `cognia-deploy-agent` verifies image digests and provenance (`host_updates/provenance.rs`), records a recovery point (`host_updates/state.rs`, ADR-0266), and applies compose updates strictly through `cognia-docker-proxy` (`policy.rs`, `compose.rs`) instead of mounting raw `/var/run/docker.sock` into the update agent (ADR-0265).
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Device console | `lib/devices/{build-device-rows,grant-capabilities,workspace-grants,placement-directory,execution-host-guard}.ts`, `app/(app)/devices/` |
+| Remote desktop | `lib/remote-desktop/{provider-registry,launch,stream,native-stream,port-relay}.ts`, `crates/cognia-remote-desktop/` |
+| Always-on Host & SFTP | `lib/remote-host/`, `lib/thread-handoff/`, `lib/sftp/`, `src-tauri/src/sftp_service.rs`, `crates/cognia-host-{service,installer}/` |
+| Server ops & updates | `lib/server-ops/`, `app/(app)/servers/`, `crates/cognia-ops-controller/`, `crates/cognia-deploy-agent/`, `crates/cognia-docker-proxy/` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Modify paired workspace grants or device capabilities | `lib/devices/workspace-grants.ts` & `lib/devices/grant-capabilities.ts` |
+| Add a remote desktop provider | `lib/remote-desktop/provider-registry.ts` & `crates/cognia-remote-desktop/` |
+| Tighten Docker proxy policy or image provenance admission | `crates/cognia-docker-proxy/src/policy.rs` & `crates/cognia-deploy-agent/src/host_updates/provenance.rs` |

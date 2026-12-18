@@ -107,7 +107,7 @@ function buildRawUrl(source: string, sourceType: string, skillPath?: string): st
 
 ### token 解锁的 `/api/v1` 视图（可选）
 
-把一个 **Vercel OIDC token** 粘贴进内联的 teaser 卡片，会将其存入 `AppSettings.skillsShToken`（`lib/claude/types.ts:1304` —— 一个短时存活的普通设置，而非 keyring），并经由 `v1Get` 辅助函数（`marketplace-skillssh.ts:209`，把 token 作为 Bearer 头附加）解锁受 OIDC 保护的 `/api/v1` 面。
+把一个 **Vercel OIDC token** 粘贴进内联的 teaser 卡片，会将其存入 `AppSettings.skillsShToken`（`packages/agent-config-types/src/index.ts:1304` —— 一个短时存活的普通设置，而非 keyring），并经由 `v1Get` 辅助函数（`marketplace-skillssh.ts:209`，把 token 作为 Bearer 头附加）解锁受 OIDC 保护的 `/api/v1` 面。
 
 | 视图 | 端点 | 辅助函数 |
 | --- | --- | --- |
@@ -157,7 +157,7 @@ flowchart TD
   CAP --> JSON
 ```
 
-- **Tauri desktop** → Rust 命令 `skills_fetch_remote_json`（`src-tauri/src/skills/remote.rs:75`）。与 SKILL.md 代理不同，它把非 2xx 状态 **返回** 在响应结构里（让前端可对 401/404/429 分支），携带可选的 Bearer token，暴露 `Retry-After`，并把 body 上限设为 `MAX_JSON_BYTES` = 4 MiB（`remote.rs:13`）。
+- **Tauri desktop** → Rust 命令 `skills_fetch_remote_json`（`crates/cognia-skills/src/remote.rs:75`）。与 SKILL.md 代理不同，它把非 2xx 状态 **返回** 在响应结构里（让前端可对 401/404/429 分支），携带可选的 Bearer token，暴露 `Retry-After`，并把 body 上限设为 `MAX_JSON_BYTES` = 4 MiB（`remote.rs:13`）。
 - **Capacitor mobile** → 原生 `CapacitorHttp`（`getViaCapacitor`，`skillssh-http.ts:70`），它免于 CORS 并转发 `Authorization` 头。
 - **纯 web** → 直接 `fetch`；网络/CORS 拒绝会变成类型化的 `CorsUnavailableError`（`skillssh-http.ts:37`）。此时 `isSkillsShWebBlocked()`（`skillssh-http.ts:50`）为真，Browse 面降级为 **仅 registry** 并显示横幅（`skill-marketplace.tsx:229`）。
 
@@ -165,7 +165,7 @@ flowchart TD
 
 ## 远程拉取 Rust 代理
 
-`src-tauri/src/skills/remote.rs` 暴露了 **两个** Tauri 命令，二者都拒绝非 `http(s)` scheme（`validate_scheme`，`remote.rs:16`），使用 UA `cognia-next-skills/0.1` 与 15 秒超时：
+`crates/cognia-skills/src/remote.rs` 暴露了 **两个** Tauri 命令，二者都拒绝非 `http(s)` scheme（`validate_scheme`，`remote.rs:16`），使用 UA `cognia-next-skills/0.1` 与 15 秒超时：
 
 - `skills_fetch_remote_md`（`remote.rs:24`）—— 用于 **registry** 适配器的原始 SKILL.md 代理。上限为 `MAX_BYTES` = 1 MiB（`remote.rs:11`）；非 2xx 变为 `Err`。
 - `skills_fetch_remote_json`（`remote.rs:75`）—— 用于 **skills.sh** 的市场 JSON 代理。上限 4 MiB，携带 Bearer token，并把非 2xx 状态（`RemoteGetResponse { status, body, retryAfter }`）返回而非报错，让渲染端可对状态分支。

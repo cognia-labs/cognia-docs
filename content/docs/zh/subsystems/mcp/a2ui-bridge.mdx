@@ -12,7 +12,7 @@ description: a2ui-bridge MCP 服务器的两种形态——每个会话挂载的
   一个**进程内**的 SDK 服务器（`a2ui-tools/index.mjs`，由 sidecar 在每个会话挂载，
   `alwaysLoad: true`），以及一个**独立**的 stdio 服务器（`a2ui-mcp.mjs`，由 Claude Code 或 Cursor
   等外部 CLI 派生，通过 stdin/stdout 进行 JSON-RPC 通信）。两者的**五个**工具名称、
-  描述、schema 和分发映射都来自同一个模块——`sidecar/a2ui-tools/tool-defs.mjs`——
+  描述、schema 和分发映射都来自同一个模块——`sidecar/src/tools/a2ui/tool-defs.ts`——
   从而保证两个服务器遵循相同契约（一个 Node 测试会断言该契约）。进程内形态会 `emit()` 一个
   分发事件；独立形态则会把它写入 `COGNIA_BRIDGE_SOCKET` Unix socket / 命名管道。
   两者最终都汇聚到渲染端的 A2UI store。第五个工具 `a2ui_handle_connector_action` 会把一个
@@ -21,7 +21,7 @@ description: a2ui-bridge MCP 服务器的两种形态——每个会话挂载的
 
 ## 一个源头，两个服务器
 
-```javascript title="sidecar/a2ui-tools/tool-defs.mjs:43"
+```javascript title="sidecar/src/tools/a2ui/tool-defs.ts:43"
 export const TOOL_NAMES = [
   "a2ui_create_surface",
   "a2ui_update_components",
@@ -41,7 +41,7 @@ export const TOOL_NAMES = [
 
 `tool-defs.mjs` 导出 `TOOL_NAMES`、`TOOL_DESCRIPTIONS`、`RAW_INPUT_SCHEMAS`（JSON Schema）、一个 `rawTools()` helper，以及 `buildDispatch(name, args)`——两个服务器都用它把工具参数转换为一个分发信封：
 
-```javascript title="sidecar/a2ui-tools/tool-defs.mjs:221"
+```javascript title="sidecar/src/tools/a2ui/tool-defs.ts:221"
 case "a2ui_handle_connector_action":
   return {
     type: "connectorAction",
@@ -58,7 +58,7 @@ case "a2ui_handle_connector_action":
 
 一个漂移防护测试钉住了该契约：
 
-```javascript title="sidecar/a2ui-tools/tool-defs.test.mjs:20"
+```javascript title="sidecar/src/tools/a2ui/tool-defs.test.mjs:20"
 test("exposes the five contracted tool names", () => {
   assert.deepEqual(TOOL_NAMES, [
     "a2ui_create_surface", "a2ui_update_components", "a2ui_data_model_update",
@@ -73,7 +73,7 @@ test("exposes the five contracted tool names", () => {
 
 `a2ui-tools/index.mjs:buildA2UIBridgeServer({ sessionId, emit, alwaysLoad })` 构建一个名为 `a2ui-bridge` 的 SDK MCP 服务器。每个工具的 handler 会调用 `buildDispatch`，然后调用 `dispatch`，后者会 `emit()` 一个单一事件，由 host 写入 stdout：
 
-```javascript title="sidecar/a2ui-tools/index.mjs:69"
+```javascript title="sidecar/src/tools/a2ui/tools.ts:69"
 const dispatch = (message) => {
   emit({ type: "a2ui_dispatch", sessionId, message })
 }
@@ -81,7 +81,7 @@ const dispatch = (message) => {
 
 它被挂载为分发的 [layer 3](./session-resolution#stage-3--merge-layers-sidecar)，并带有 `alwaysLoad: true`——交互式 surface 绝不能被延后到 tool-search 之后：
 
-```javascript title="sidecar/dispatch/anthropic.mjs:132"
+```javascript title="sidecar/src/runtimes/claude-agent-sdk/engine.ts:132"
 const a2uiServer = buildA2UIBridgeServer({ sessionId, emit, alwaysLoad: true })
 ```
 

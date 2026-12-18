@@ -73,7 +73,7 @@ absolute paths, because the bundle location is only known at runtime. `builtin-m
 them. Two operations: substitute `${COGNIA_SIDECAR_DIR}` across `command`/`args`/`env`, and — for the
 a2ui-bridge row only — inject `COGNIA_BRIDGE_SOCKET` so the spawned child can dispatch back to the renderer:
 
-```typescript title="lib/claude/builtin-mcp/resolve.ts:93"
+```typescript title="lib/mcp/builtin/resolve.ts:93"
 export function resolveBuiltinMcpConfig(server: McpServer, ctx: BuiltinMcpResolveContext): McpServer {
   const config = server.config ?? {}
   let changed = false
@@ -93,7 +93,7 @@ export function resolveBuiltinMcpConfig(server: McpServer, ctx: BuiltinMcpResolv
 
 The substitution avoids regex so Windows backslashes never need escaping:
 
-```typescript title="lib/claude/builtin-mcp/resolve.ts:33"
+```typescript title="lib/mcp/builtin/resolve.ts:33"
 function substitute(value: string, sidecarDir: string): string {
   if (!value.includes(COGNIA_SIDECAR_DIR_TOKEN)) return value
   return value.split(COGNIA_SIDECAR_DIR_TOKEN).join(sidecarDir)
@@ -103,7 +103,7 @@ function substitute(value: string, sidecarDir: string): string {
 The runtime paths come from Rust over IPC and are cached for the process lifetime (they only change on
 app restart):
 
-```typescript title="lib/claude/builtin-mcp/runtime-context.ts:23"
+```typescript title="lib/mcp/builtin/runtime-context.ts:23"
 async function fetchRuntimePaths(): Promise<BuiltinMcpResolveContext | null> {
   if (!isTauri()) return null // web preview / jsdom → caller short-circuits
   const raw = await invoke<RuntimePathsRaw>("a2ui_bridge_runtime_paths")
@@ -113,7 +113,7 @@ async function fetchRuntimePaths(): Promise<BuiltinMcpResolveContext | null> {
 
 ## Stage 3 — merge layers (sidecar)
 
-`sidecar/dispatch/anthropic.mjs` receives `sendOptions.mcpServers` and assembles the final map in four
+`sidecar/src/runtimes/claude-agent-sdk/engine.ts` receives `sendOptions.mcpServers` and assembles the final map in four
 layers. Each layer checks `hasOwnProperty` first, so a user-defined server with a reserved name
 **shadows** (wins over) the built-in and logs a warning:
 
@@ -124,7 +124,7 @@ layers. Each layer checks `hasOwnProperty` first, so a user-defined server with 
 | 3 | A2UI bridge | `a2ui-bridge` | **true** (never deferred) |
 | 4 | plugin tools | `cognia-plugin-tools` | per policy, only if present |
 
-```javascript title="sidecar/dispatch/anthropic.mjs:116"
+```javascript title="sidecar/src/runtimes/claude-agent-sdk/engine.ts:116"
 const baseUserServers = stampUserServersAlwaysLoad(sendOptions.mcpServers, serverAlwaysLoad)
 const withBuiltins = builtinServer
   ? Object.prototype.hasOwnProperty.call(baseUserServers, BUILTIN_SERVER_NAME)
@@ -135,14 +135,14 @@ const withBuiltins = builtinServer
 
 A2UI is always added (interactive surfaces must stay resident, never tool-searched):
 
-```javascript title="sidecar/dispatch/anthropic.mjs:132"
+```javascript title="sidecar/src/runtimes/claude-agent-sdk/engine.ts:132"
 const a2uiServer = buildA2UIBridgeServer({ sessionId, emit, alwaysLoad: true })
 ```
 
 Plugin tools are conditional on `sendOptions.pluginTools` and build an in-process proxy that round-trips
 each call back to the renderer (see [Built-in tools › plugin-tools bridge](./builtin-tools#plugin-tools-bridge)):
 
-```javascript title="sidecar/dispatch/anthropic.mjs:149"
+```javascript title="sidecar/src/runtimes/claude-agent-sdk/engine.ts:149"
 if (Array.isArray(sendOptions.pluginTools) && sendOptions.pluginTools.length > 0) {
   const pluginToolsServer = buildPluginToolsServer({ tools: sendOptions.pluginTools, emit, sessionId, /* … */ })
   if (pluginToolsServer) mergedMcpServers = { ...withA2UI, [PLUGIN_TOOLS_SERVER_NAME]: pluginToolsServer }
@@ -151,7 +151,7 @@ if (Array.isArray(sendOptions.pluginTools) && sendOptions.pluginTools.length > 0
 
 The merged map is then handed straight to the SDK (undefined/null keys stripped first):
 
-```javascript title="sidecar/dispatch/anthropic.mjs"
+```javascript title="sidecar/src/runtimes/claude-agent-sdk/engine.ts"
 const options = { cwd, model, mcpServers: mergedMcpServers, /* … */ }
 const q = query({ prompt: inputStream.iterable, options })
 ```

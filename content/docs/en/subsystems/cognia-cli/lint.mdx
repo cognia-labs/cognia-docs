@@ -24,7 +24,7 @@ description: cognia plugin lint — the diagnostic-code validation catalog over 
 in `main.rs` — `plugin.json` at the root, falling back to `manifest/plugin.json`.
 
 ```rust
-// crates/cognia-cli/src/cmd_lint.rs (abridged)
+// crates/cognia-cli/src/commands/lint/ (abridged)
 pub enum Severity { Error, Warning, Notice }    // serialized lowercase
 
 pub struct Diagnostic {

@@ -1,0 +1,81 @@
+---
+title: Bot Control Plane
+description: Installed bots, triggers, durable event deliveries, four execution backends (agent turn, workflow, Squad, host step), policy ceilings, and paired-device lifecycle control (ADR-0174).
+---
+
+# Bot Control Plane
+
+<Status variant="stable">ADR-0174 · bot host module · /bots console · 4 executors</Status>
+
+<TLDR>
+  The `bot` module (`lib/bot/module.ts`) turns inbound IM messages, integration webhooks, desktop
+  events, and completed runs into durable, policy-bounded bot executions. IM connectors and
+  workflows hand events to it through the `bot-dispatch` port (`types/modules/ports/bot-dispatch.ts`)
+  so the dispatch plane never creates an import cycle with the executors. Each delivery moves
+  through a leased Dexie queue (`botEventDeliveries`) with deduplication, retry backoff, and
+  concurrency keys, then runs one of four executors (`agent-turn`, `workflow`, `squad`, `host-step`).
+  Paired browsers and phones manage installations on `/bots` through synced tables and remote
+  control writes.
+</TLDR>
+
+<StatGrid>
+  <Stat label="Host manifest" value="lib/bot/module.ts" hint="provides bot-dispatch port" />
+  <Stat label="Executors" value="4" hint="agent-turn · workflow · squad · host-step" />
+  <Stat label="Synced tables" value="3" hint="botInstallations · botEventDeliveries · botDefinitions" />
+  <Stat label="Console route" value="/bots" hint="desktop, web & mobile route bodies" />
+</StatGrid>
+
+Decision record: [ADR-0174](../adr/0174-the-bot-control-plane).
+
+## Architecture and event flow
+
+```mermaid
+flowchart LR
+  Sources["Event sources<br/>IM connectors · integration events · workflows · completed runs"]
+  Port["bot-dispatch port<br/>lib/bot/ports/bot-dispatch.ts"]
+  Router["Event envelope & router<br/>lib/bot/events/{envelope,conditions,router,input-binding}.ts"]
+  Queue[("Dexie botEventDeliveries<br/>dedupKey · concurrencyKey · leaseExpiresAt")]
+  Runner["Delivery runner & policy<br/>lib/bot/runtime/delivery-runner.ts<br/>lib/bot/policy/{ceilings,run-authority}.ts"]
+  Exec["Executors<br/>agent-turn · workflow · squad · host-step"]
+  Out["Outbound & IM presentation<br/>lib/bot/runtime/{im-presentation,run-publication,journal}.ts"]
+
+  Sources --> Port --> Router --> Queue --> Runner --> Exec --> Out
+
+  classDef src fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef core fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef store fill:#0f172a,stroke:#475569,color:#cbd5e1
+  class Sources,Out src
+  class Port,Router,Runner,Exec core
+  class Queue store
+```
+
+## Key subsystems and responsibilities
+
+- **Event routing & provenance** (`lib/bot/events/`): `envelope.ts` normalizes inbound payloads, `conditions.ts` evaluates trigger predicates, `input-binding.ts` maps payload fields into executor inputs, `provenance.ts` stamps actor/origin chains (ADR-0243), and `router.ts` fans matching triggers into `botEventDeliveries`.
+- **Durable delivery queue** (`botEventDeliveries` table, `lib/bot/runtime/delivery-runner.ts`): enforces `dedupKey` idempotency, `concurrencyKey` serialization, `leaseExpiresAt` crash recovery, and exponential backoff via `[status+nextAttemptAt]`. Cancelling a conversation cancels its pending deliveries through the `bot-dispatch` port.
+- **Policy ceilings & run authority** (`lib/bot/policy/ceilings.ts`, `lib/bot/policy/run-authority.ts`): clamps budgets, model/tool permissions, and workspace scope (`resolve-cwd.ts`) before launching a run; records cost attribution via `lib/bot/runtime/run-cost.ts`.
+- **Executors** (`lib/bot/runtime/executors/`):
+  - `agent-turn.ts` — dispatches a single bounded agent turn.
+  - `workflow.ts` — launches a visual workflow run with bound inputs.
+  - `squad.ts` — triggers a named Squad execution.
+  - `host-step.ts` (`lib/bot/runtime/host-step.ts`) — executes Host-owned steps with step journaling (`journal.ts`, `step.ts`).
+- **Paired control writes & console** (`lib/bot/control-writes/`, `lib/bot/console/`, `app/(app)/bots/`): `botInstallations`, `botEventDeliveries`, and `botDefinitions` sync down to paired clients via `lib/bot/sync/sync-handlers.ts`; installation lifecycle mutations route locally or remotely through `lib/bot/control-writes/{route,local,remote,lifecycle,lifecycle-host}.ts`.
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Module manifest & port | `lib/bot/module.ts`, `lib/bot/ports/bot-dispatch.ts`, `types/modules/ports/bot-dispatch.ts` |
+| Event pipeline | `lib/bot/events/{envelope,conditions,input-binding,dispatch,router,provenance}.ts` |
+| Delivery runtime & executors | `lib/bot/runtime/{delivery-runner,run,owned-run,run-cost,journal,host-step}.ts`, `lib/bot/runtime/executors/` |
+| Policy & config | `lib/bot/policy/{ceilings,run-authority}.ts`, `lib/bot/config/resolve-effective.ts`, `lib/bot/composition/project-bot-composition.ts` |
+| Console & paired writes | `app/(app)/bots/`, `lib/bot/console/`, `lib/bot/control-writes/`, `lib/bot/sync/sync-handlers.ts` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a new bot event source | Emit via `loadPort("bot-dispatch")` (see `lib/bot/sources/integration-event.ts`) |
+| Adjust delivery retries or lease TTL | `lib/bot/runtime/delivery-runner.ts` |
+| Change bot permission/budget ceilings | `lib/bot/policy/ceilings.ts` & `lib/bot/policy/run-authority.ts` |
+| Extend `/bots` console or paired lifecycle | `lib/bot/console/` & `lib/bot/control-writes/` |

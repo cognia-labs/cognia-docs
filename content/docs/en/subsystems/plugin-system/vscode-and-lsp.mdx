@@ -20,6 +20,10 @@ Cognia runs **real** VS Code extensions as plugins on the desktop. A `.vsix` fro
   <Stat label="vsix cap" value="200 MB" hint="MAX_FULL_VSIX_BYTES, vsix-installer.ts" />
 </StatGrid>
 
+<Callout type="info" title="ADR-0263 convergence">
+  Under [ADR-0263](../../adr/0263-third-party-vsix-extensions-converge-on-code-server), full third-party `.vsix` extension execution converges on the embedded Pro IDE `code-server` runtime (Code `1.128.0`, `crates/cognia-codeserver/`, `sidecar/codeserver-agent-ext/`). The standalone Monaco `1.91.0` shim described below keeps a frozen API boundary for lightweight embedded-Monaco LSP routing and declarative assets (themes, TextMate grammars, icon themes, snippets, and language configurations).
+</Callout>
+
 ## 1. Where things live
 
 | Layer | Path | Owns |
@@ -76,7 +80,7 @@ Otherwise starting it fails with `PluginFrontendTrustError` (`reason: "unsigned-
 
 **Managed Pro IDE uses its existing Code host.** Its governed broker now fires `onCustomEditor:*`, `onFileSystem:*`, `onDebugResolve:*`, `onNotebook:*` before the actual custom-editor, filesystem, debug configuration or serializer/kernel consumer. Only verified manifest metadata determines the event and addressed owner; disabled intent, workspace trust, permissions, version and connection generation are rechecked around activation. A waking plugin reuses the initiating signed proxy. Filesystem writes require `filesystem:write`; virtual URI paths are interpreted only within their declared scheme. Walkthroughs get an owned command-palette entry that awaits `onWalkthrough:*` activation before opening Code's native page, with contained package media and native completion tracking. Direct Code Welcome tiles and `workbench.action.openWalkthrough` do not notify the Cognia owner; use the generated command when owner activation is required. These implementations do not enable the corresponding unsupported APIs in the standalone 1.91 shim described below.
 
-The host mounts the VS Code 1.91 API (`sidecar/vscode-ext-host/src/vscode-shim/index.ts`). `scripts/gates/vscode-api-coverage.mjs` diffs `@types/vscode` against it into `vscode-api-coverage.generated.json` (`pnpm audit:vscode-api-coverage`): every member is implemented or listed as unsupported with a reason, and none is missing. `engine-compat.ts` reads the same report to warn about extensions that use unsupported namespaces. That warning is advisory and never blocks an install.
+The host mounts the VS Code 1.91 API (`sidecar/vscode-ext-host/src/vscode-shim/index.ts`). `scripts/gates/check-vscode-api-coverage.mjs` diffs `@types/vscode` against it into `lib/plugin/vscode-shim/vscode-api-coverage.generated.json` (`pnpm audit:vscode-api-coverage`): every member is implemented or listed as unsupported with a reason, and none is missing. `engine-compat.ts` reads the same report to warn about extensions that use unsupported namespaces. That warning is advisory and never blocks an install.
 
 Calls the host makes arrive as `vscode://rpc/<pluginId>` events. `rpc-dispatcher.ts` routes them by method to the handlers `setup-handlers.ts` installs, and replies through `plugin_vscode_send_response`. Every handler checks the request is the calling extension's own.
 

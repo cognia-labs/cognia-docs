@@ -1,6 +1,6 @@
 ---
 title: Presets & Import
-description: Where MCP server rows come from — the 15 built-in presets (lib/claude/mcp-presets.ts) with their field-substitution engine, the plugin overlay registry that lets plugins contribute presets, the blank-server seed that pre-projects to all writable agents, and the three-step import dialog that pulls servers out of existing CLI config files.
+description: Where MCP server rows come from — the 15 built-in presets (lib/mcp/presets.ts) with their field-substitution engine, the plugin overlay registry that lets plugins contribute presets, the blank-server seed that pre-projects to all writable agents, and the three-step import dialog that pulls servers out of existing CLI config files.
 ---
 
 # Presets & Import
@@ -9,7 +9,7 @@ description: Where MCP server rows come from — the 15 built-in presets (lib/cl
 
 <TLDR>
   Most users never type a stdio command by hand. The **Preset Market** ships 15 curated presets
-  (`MCP_PRESETS`, `lib/claude/mcp-presets.ts:46`) — filesystem, github, postgres, slack, deepwiki, and
+  (`MCP_PRESETS`, `lib/mcp/presets.ts:46`) — filesystem, github, postgres, slack, deepwiki, and
   generic http/sse — each declaring typed `fields` (env vars, arg tokens, URLs, headers) that
   `applyPresetFields` substitutes into a config blob. Plugins add their own presets through an
   **overlay registry** (`registerMcpServerPreset`) that layers atop the static catalog. The import path reads existing configurations: the **import dialog** reads an external CLI's config file (Claude Desktop,
@@ -19,7 +19,7 @@ description: Where MCP server rows come from — the 15 built-in presets (lib/cl
 
 ## Built-in preset catalog
 
-```typescript title="lib/claude/mcp-presets.ts:46"
+```typescript title="lib/mcp/presets.ts:46"
 export const MCP_PRESETS: McpPreset[] = [/* 15 presets */]
 ```
 
@@ -57,7 +57,7 @@ The 15 presets (line ranges in `mcp-presets.ts`):
 
 A `McpPresetField` declares **where** its value goes via `placement`:
 
-```typescript title="lib/claude/mcp-presets.ts:9"
+```typescript title="lib/mcp/presets.ts:9"
 export interface McpPresetField {
   key: string
   label: string
@@ -73,7 +73,7 @@ export interface McpPresetField {
 env vars into `config.env`, token replacement across `config.args`, URLs/headers for http/sse — and
 returns a fresh object (never mutating the catalog):
 
-```typescript title="lib/claude/mcp-presets.ts:365"
+```typescript title="lib/mcp/presets.ts:365"
 export function applyPresetFields(
   preset: McpPreset,
   values: Record<string, string>

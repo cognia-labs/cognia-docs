@@ -9,7 +9,7 @@ description: The McpServer config model and its Dexie store — the transport un
 
 <TLDR>
   One Dexie table, `mcpServers`, holds every MCP server definition. Its row type (`McpServer`,
-  `lib/claude/types.ts:1969`) carries a `transport` discriminator and a transport-shaped `config`
+  `packages/agent-config-types/src/index.ts:1969`) carries a `transport` discriminator and a transport-shaped `config`
   blob (stdio → `{ command, args?, env? }`; http/sse → `{ url, headers? }`). `mcp-servers.ts` is the
   CRUD layer: every create/update/delete updates `updatedAt` and fires a **fire-and-forget**
   `scheduleSyncFor(appsEnabled)` so the change is mirrored to the relevant external-CLI config files.
@@ -20,11 +20,11 @@ description: The McpServer config model and its Dexie store — the transport un
 
 ## The config model
 
-```typescript title="lib/claude/types.ts:1948"
+```typescript title="packages/agent-config-types/src/index.ts:1948"
 export type McpTransport = "stdio" | "sse" | "http"
 ```
 
-```typescript title="lib/claude/types.ts:1969"
+```typescript title="packages/agent-config-types/src/index.ts:1969"
 export interface McpServer {
   id: string // mcp_${timestamp}_${random} (newId(), mcp-servers.ts:5)
   name: string // trimmed; "" coerces to "unnamed"
@@ -149,9 +149,9 @@ A representative output:
 ### → Sidecar discovery (`discoverMcpServerViaSidecar`)
 
 The Test button and workflow tool picker pass the stored server to
-`lib/claude/feature-call.ts`. That wrapper evaluates MCP policy, resolves `SecretRef` values in the
+`sidecar/src/host/feature-call/index.ts`. That wrapper evaluates MCP policy, resolves `SecretRef` values in the
 trusted host, and sends the ephemeral definition through the allowlisted `mcp-discover` feature call.
-`sidecar/dispatch/mcp-runtime-gateway.mjs` uses the official client-managed transports, applies the
+`sidecar/src/mcp/client/broker.ts` uses the official client-managed transports, applies the
 same socket-level DNS/redirect guard as AI SDK and OAuth, lists tools/resources/prompts, and guarantees
 client and dispatcher teardown.
 

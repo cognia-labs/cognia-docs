@@ -1,0 +1,73 @@
+---
+title: Background Tasks & Result Delivery
+description: Durable outbox for background subagent runs, shell jobs, monitors, and Squad handoffs, Rust job supervision, wake rate limiting, and single-lane framed delivery back into conversations (ADR-0249, ADR-0252).
+---
+
+# Background Tasks & Result Delivery
+
+<Status variant="stable">ADR-0249 · ADR-0252 · background-tasks module · crates/cognia-jobs</Status>
+
+<TLDR>
+  The `background-tasks` module (`lib/background-tasks/module.ts`) ensures that asynchronous work an
+  agent starts — background subagent runs, long-running shell jobs, file/process monitors, and Squad
+  runs handed off from a Room — never disappears silently. `crates/cognia-jobs/` supervises native
+  process-group-safe jobs and emits durable settlement records; each settlement is claimed by one
+  consumer and routed through a single delivery path (`lib/background-tasks/result-delivery.ts`) back
+  into the conversation that owns it as a framed turn, bounded by wake policy (`wake-policy.ts`) and
+  run budgets.
+</TLDR>
+
+<StatGrid>
+  <Stat label="Host manifest" value="lib/background-tasks/module.ts" hint="provides background-runs port" />
+  <Stat label="Rust supervisor" value="crates/cognia-jobs/" hint="process-group-safe spawn & kill" />
+  <Stat label="Module runtimes" value="2" hint="background-job-delivery · room-result-delivery" />
+  <Stat label="ADRs" value="2" hint="0249 · 0252" />
+</StatGrid>
+
+Decision records: [ADR-0249](../adr/0249-a-background-jobs-completion-reaches-the-agent) and [ADR-0252](../adr/0252-a-room-talks-a-squad-works-a-delegation-promises).
+
+## Architecture and settlement delivery
+
+```mermaid
+flowchart LR
+  Jobs["Async work<br/>Background subagents · bash(run_in_background)<br/>monitors · Room→Squad handoffs"]
+  Sup["Rust job supervisor<br/>crates/cognia-jobs/ (store.rs · limits.rs · monitor)"]
+  Outbox["Outbox & settlement consumer<br/>job-settlement.ts · job-settlement-consumer.ts<br/>squad-handoff-outbox.ts"]
+  Policy["Wake policy & claim<br/>wake-policy.ts · redispatch.ts"]
+  Deliver["Single delivery lane<br/>result-delivery.ts · completion-delivery.ts<br/>runtime-brain / runtime-room-lane / BackgroundTaskInitializer"]
+  Conv["Owning conversation<br/>Framed automated turn"]
+
+  Jobs --> Sup --> Outbox --> Policy --> Deliver --> Conv
+
+  classDef work fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef core fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef out fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Jobs,Sup work
+  class Outbox,Policy,Deliver core
+  class Conv out
+```
+
+## Runtime topology across hosts
+
+- **Single-claim delivery**: `crates/cognia-jobs/` persists job lifecycles and completion records in SQLite (`crates/cognia-jobs/src/store.rs`). A supervisor claim hands each job completion to **at most one** consumer so an open desktop window and a headless brain never double-deliver the same result.
+- **Desktop & mobile windows**: `BackgroundTaskInitializer` runs behind vault unlock and supervisor reachability, registering the window's chat controller lane with `lib/background-tasks/result-delivery.ts`.
+- **Headless Host (`brain`)**: runs the `background-job-delivery` runtime (`lib/background-tasks/runtime-brain.ts`) to deliver job completions into Host-owned conversations via automated turns.
+- **Room results (`room-result-delivery`)**: on desktop and brain (never on a phone), `lib/background-tasks/runtime-room-lane.ts` delivers finished Squad handoffs (`squad-handoff-outbox.ts`) back into the originating Room.
+- **Port seam**: `lib/background-tasks/ports/background-runs.ts` provides the `background-runs` port so the kernel's child-run launcher stays synchronized with `renderer-subagent-registry.ts` when a parked external job settles.
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Module manifest & port | `lib/background-tasks/module.ts`, `lib/background-tasks/ports/background-runs.ts`, `types/modules/ports/background-runs.ts` |
+| Delivery & outbox | `lib/background-tasks/{result-delivery,completion-delivery,job-settlement,job-settlement-consumer,squad-handoff-outbox,wake-policy,redispatch}.ts` |
+| Registries & runtimes | `lib/background-tasks/{registry-core,renderer-subagent-registry,runtime-brain,runtime-room-lane}.ts` |
+| Rust supervisor crate | `crates/cognia-jobs/src/{lib,commands,host,limits,store}.rs` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Adjust wake rate limits or batching | `lib/background-tasks/wake-policy.ts` & `lib/background-tasks/result-delivery.ts` |
+| Modify native process-group limits or persistence | `crates/cognia-jobs/src/limits.rs` & `crates/cognia-jobs/src/store.rs` |
+| Trace Squad handoff outbox recovery | `lib/background-tasks/squad-handoff-outbox.ts` & `lib/background-tasks/runtime-room-lane.ts` |

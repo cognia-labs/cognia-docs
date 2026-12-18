@@ -243,7 +243,7 @@ flowchart LR
 | 路由              | 文件                                     | 行号 | 行为                                                                                                  |
 | ----------------- | ---------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------- |
 | `/workflows`      | `app/(app)/workflows/page.tsx`           | 26   | `WorkflowLibrary`（桌面）或 `WorkflowList`（移动端，经 `usePlatform`）                                |
-| `/workflows/[id]` | `app/(app)/workflows/[id]/page.tsx`      | 26   | 服务端占位 `generateStaticParams [{id:"_"}]` 用于 `output:"export"` `:16`                             |
+| `/workflows/[id]` | `app/(app)/workflows/editor/page.tsx`      | 26   | 服务端占位 `generateStaticParams [{id:"_"}]` 用于 `output:"export"` `:16`                             |
 | 编辑器客户端      | `page-client.tsx`                        | 27   | `getWorkflow(id)`，为空则 `notFound`，移动端或 `WorkflowEditorCanvas` `data-bg-target="canvas"` `:66` |
 | 运行 / 运行详情   | `runs/page.tsx`、`runs/[runId]/page.tsx` | —    | `RunList`/`RunDetail`（+ 移动端变体）                                                                 |
 

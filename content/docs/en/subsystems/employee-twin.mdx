@@ -126,7 +126,7 @@ Decides which downstream parser to invoke based on `TwinSource.format`. Supporte
 
 ### 2. parse
 
-Delegates to `lib/document/document-processor`. Outputs a normalised text + metadata structure:
+Delegates to `packages/document/src/document-processor.ts`. Outputs a normalised text + metadata structure:
 
 - Markdown: heading tree preserved.
 - Code: structured by AST (Babel for JS/TS, language servers for others).
@@ -369,7 +369,7 @@ Cron-driven retries (e.g., "re-ingest weekly") via the scheduler executor are a 
 
 | Goal                              | Files                                                                           |
 | --------------------------------- | ------------------------------------------------------------------------------- |
-| Add a new ingest format           | `lib/retrieval/ingest/dispatch.ts`, `lib/document/document-processor.ts`, `lib/retrieval/ingest/parse.ts` |
+| Add a new ingest format           | `lib/retrieval/ingest/dispatch.ts`, `packages/document/src/document-processor.ts`, `lib/retrieval/ingest/parse.ts` |
 | Tighten redaction                 | `packages/redact/src/index.ts` (and its tests!)                                    |
 | Add a new distill agent           | `lib/twin/distill/agents/`, register in `orchestrator.ts`                       |
 | Tweak runtime context shape       | `lib/twin/runtime/system-prompt-template.ts`                                    |

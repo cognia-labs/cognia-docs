@@ -1,0 +1,84 @@
+---
+title: Security Policy, Outbound Authorization, Governance & External Services
+description: Risk-to-ceremony policies (ADR-0070), request-scoped outbound action review (ADR-0239), decision provenance ledger (ADR-0112), System-1 decisions (ADR-0194), granted external services (ADR-0246), PII redaction, and credential isolation (ADR-0256).
+---
+
+# Security Policy, Outbound Authorization, Governance & External Services
+
+<Status variant="stable">ADR-0070 · ADR-0112 · ADR-0194 · ADR-0239 · ADR-0246 · ADR-0256 · PII & egress gates</Status>
+
+<TLDR>
+  Cognia's trust and policy layer guards every outbound effect, secret, and autonomous decision:
+  **PII Redaction & Content Safety** (`packages/redact/`, `packages/content-safety/`,
+  `packages/security-findings/`, `packages/network-guard/`) gate all locally derived text sent to
+  models or external networks; **Outbound Authorization** (`lib/policy/action-review/`, ADR-0239)
+  requires every outbound tool call, delivery, integration, or browser write to be authorized by the
+  request that triggered it; **Risk→Ceremony** (`lib/policy/risk/`, ADR-0070) maps action risk to
+  approval rigor; **Provider Credential Split** (`lib/settings/provider-secret-split.ts`, ADR-0256)
+  keeps secrets out of the Dexie settings row; **External Services** (`lib/external-services/`,
+  ADR-0246) mediates plugin/agent access to third-party OpenAPI/MCP services through granted
+  connections; **System-1 Decisions** (`lib/decisions/`, ADR-0194) funnels fast utility-LLM calls
+  through one redacted chokepoint; and the **Governance Ledger** (`lib/governance/`, ADR-0112)
+  records provenance and pre-merge conflict classifications.
+</TLDR>
+
+<StatGrid>
+  <Stat label="Safety packages" value="4" hint="redact · content-safety · network-guard · security-findings" />
+  <Stat label="Governance producers" value="8" hint="action-review · memory · connector · workflow · …" />
+  <Stat label="Audit gates" value="3+" hint="audit:pii-boundaries · audit:network-egress · audit:llm-ledger-boundary" />
+  <Stat label="ADRs" value="6" hint="0070 · 0112 · 0194 · 0239 · 0246 · 0256" />
+</StatGrid>
+
+Decision records: [ADR-0070](../adr/0070-risk-ceremony-policy-layer), [ADR-0112](../adr/0112-unified-decision-provenance-conflict-ledger), [ADR-0194](../adr/0194-a-judgment-is-a-provider-not-a-prompt), [ADR-0239](../adr/0239-an-outbound-action-is-authorized-by-the-request), [ADR-0246](../adr/0246-a-business-plugin-reaches-a-service-through-a-granted-connection), and [ADR-0256](../adr/0256-provider-credentials-leave-the-settings-row).
+
+## Policy chokepoints
+
+```mermaid
+flowchart LR
+  Req["User turn / trigger / plugin call"]
+  PII["PII & content safety<br/>packages/redact (hasNoLeakingPii)<br/>packages/content-safety · packages/network-guard"]
+  Risk["Risk & Action Review<br/>lib/policy/risk/ (ADR-0070)<br/>lib/policy/action-review/ (ADR-0239)"]
+  ExtSvc["Granted External Services<br/>lib/external-services/ (ADR-0246)<br/>OpenAPI · MCP · Browser · Sync leases"]
+  Creds["Platform Secret Store<br/>lib/settings/provider-secret-split.ts (ADR-0256)<br/>crates/cognia-secrets (OS keyring)"]
+  Ledger["Provenance & Conflict Ledger<br/>lib/governance/ (ADR-0112 · 8 producers)"]
+
+  Req --> PII --> Risk
+  Risk --> ExtSvc
+  ExtSvc --> Creds
+  Risk -. "receipts & audit" .-> Ledger
+
+  classDef gate fill:#7c2d12,stroke:#fb923c,color:#fed7aa
+  classDef core fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef store fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class PII,Risk,Creds gate
+  class Req,ExtSvc core
+  class Ledger store
+```
+
+## Subsystems in detail
+
+- **Outbound Action Authorization (`lib/policy/action-review/`, ADR-0239)**: enforces request-scoped authorization at every outbound chokepoint — `plan-context.ts`, `plan-tool-call.ts`, `plan-delivery.ts`, `plan-integration.ts`, `plan-browser.ts`, `allow-recipient.ts`, `gh-targets.ts` / `github-targets.ts`, `human-github-write.ts`, and `outbound-receipt.ts` — preventing prompt-injected turns from messaging unauthorized recipients or writing to ungranted repositories.
+- **Risk→Ceremony Policy (`lib/policy/risk/`, ADR-0070)**: classifies operation risk tiers and escalates Squad/tool execution to matching human-in-the-loop review ceremonies (`lib/squads/risk-input.ts`).
+- **PII Redaction, Content Safety & Egress (`packages/redact/`, `packages/content-safety/`, `packages/network-guard/`, `packages/security-findings/`)**: `hasNoLeakingPii` gates outbound LLM and embedding payloads (`pnpm audit:pii-boundaries`), `packages/network-guard/` enforces SSRF/egress policies (`pnpm audit:network-egress`), and `packages/security-findings/` standardizes security scanner output.
+- **Provider Credentials Split (`lib/settings/provider-secret-split.ts`, `lib/settings/provider-secret-store.ts`, ADR-0256)**: strips provider secrets out of the Dexie `settings` row at the boundary and stores them strictly in the platform secret store (`crates/cognia-secrets` OS keyring on desktop/Host, encrypted Browser Vault in web) so synced settings never carry raw API keys.
+- **External Services (`lib/external-services/`, ADR-0246)**: manages a catalog of third-party services (`catalog.ts`), OpenAPI importer/compiler/runtime (`openapi/{importer,compiler,runtime}.ts`), MCP/browser providers (`providers/{mcp,mcp-chat,browser}.ts`), explicit connection grants and teardown (`grants.ts`, `lifecycle.ts`, `access-teardown.ts`), derived-data cleanup (`derived-data-registry.ts`), and background sync leases (`sync/`).
+- **System-1 Decisions (`lib/decisions/`, ADR-0194)**: `run-decision.ts` is the single entry point for low-latency utility classifications (reply copilot, routing, triage): validate → redact + PII gate → provider (`decision-sdk.ts` / `decisions-http.ts`), also exposed to plugins via `lib/plugin/api/decisions-api.ts`.
+- **Decision & Provenance Ledger (`lib/governance/`, ADR-0112)**: classifies pre-merge conflicts (`conflict.ts`) and collects provenance across 8 producers (`producers/{action-review,capture,connector,harness-adoption,memory,tool-authorization,twin,workflow}.ts`).
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Outbound authorization & risk | `lib/policy/action-review/`, `lib/policy/risk/` |
+| Safety & egress packages | `packages/redact/src/index.ts`, `packages/content-safety/src/`, `packages/network-guard/src/`, `packages/security-findings/src/` |
+| Credential isolation | `lib/settings/provider-secret-split.ts`, `lib/settings/provider-secret-store.ts`, `crates/cognia-secrets/` |
+| External services | `lib/external-services/{catalog,grants,lifecycle,access-teardown,routing}.ts`, `lib/external-services/{openapi,providers,sync}/` |
+| Decisions & governance ledger | `lib/decisions/{run-decision,validate,registry,presets}.ts`, `lib/governance/{conflict.ts,producers/}` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a new outbound authorization target or chokepoint | `lib/policy/action-review/` + `lib/governance/producers/action-review.ts` |
+| Add an external service provider or OpenAPI runtime rule | `lib/external-services/openapi/` & `lib/external-services/grants.ts` |
+| Verify PII, egress, and LLM ledger boundaries | `pnpm audit:pii-boundaries`, `pnpm audit:network-egress`, `pnpm audit:llm-ledger-boundary` |

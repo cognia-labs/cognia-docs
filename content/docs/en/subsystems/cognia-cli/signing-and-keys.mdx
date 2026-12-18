@@ -1,6 +1,6 @@
 ---
 title: Signing & keys
-description: Ed25519 author signing (keygen / sign / verify), bundle or directory inspection with cognia plugin info, the SHA-256 public-key fingerprint, and the three-copy release-key mirror kept in lockstep by scripts/release-sync-keys.mjs.
+description: Ed25519 author signing (keygen / sign / verify), bundle or directory inspection with cognia plugin info, the SHA-256 public-key fingerprint, and the three-copy release-key mirror kept in lockstep by scripts/sync/release-sync-keys.mjs.
 ---
 
 # Signing & keys
@@ -12,7 +12,7 @@ description: Ed25519 author signing (keygen / sign / verify), bundle or director
   and verifies against `plugin.json author.publicKey`. The **release key**
   (`RELEASE_PUBLIC_KEY_BASE64`, canonical in `crates/cognia-cli/src/release_key.rs:25`, currently
   an all-zero placeholder) signs CLI release tarballs and is mirrored into the Tauri downloader
-  and a TS module by `scripts/release-sync-keys.mjs` (CI runs `--check`). Identity everywhere is
+  and a TS module by `scripts/sync/release-sync-keys.mjs` (CI runs `--check`). Identity everywhere is
   the SHA-256 hex fingerprint of the raw 32 public-key bytes (`signing.rs:55-59`).
 </TLDR>
 
@@ -148,7 +148,7 @@ and signature failures in the same
 `schemaVersion: 1` stdout payload; non-zero exits use the quiet JSON failure path so scripts do not
 need to strip human diagnostics from stderr.
 
-`scripts/release-sync-keys.mjs` keeps the mirrors honest: it regex-extracts the constant from the
+`scripts/sync/release-sync-keys.mjs` keeps the mirrors honest: it regex-extracts the constant from the
 canonical file (`release-sync-keys.mjs:31-39`), rewrites both mirrors (`:41-62`), and in
 `--check` mode (`:68-75`) exits non-zero on drift — the CI guard. The private release key never
 enters the repo; it lives on the release runner.

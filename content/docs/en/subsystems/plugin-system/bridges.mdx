@@ -266,7 +266,7 @@ await dispatchTrigger({ workflowId, kind: prefixedKind as never, payload, origin
 - **chat-middleware-bridge (`:30`)** — registers each `manifest.chatMiddlewares[]` with
   `priority`/`timeoutMs` (`:49-55`). Registration is not execution: the runner
   `runChatMiddlewareChain` fires only behind a default-off flag
-  (`lib/claude/chat-middleware/feature-flag.ts`; `module-bridge-map.ts:216-232`). Disable clears the
+  (`lib/plugin/messaging/chat-middleware/feature-flag.ts`; `module-bridge-map.ts:216-232`). Disable clears the
   breaker (`:65`).
 - **tools-bridge vs sidecar-tools-bridge** — in-process (`PluginToolsBridge:30`, JSON-Schema to Zod at
   `:177`, an `AgentTool` with a live `execute` at `:108-152`) versus out-of-process

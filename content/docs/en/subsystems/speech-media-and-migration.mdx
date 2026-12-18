@@ -1,0 +1,59 @@
+---
+title: Speech / TTS, Native Media Processing, Coding-Agent Migration & Public Status
+description: The speech port for TTS and live voice (ADR-0075), native FFmpeg/FFprobe video processing and media module (ADR-0205), coding-agent settings/commands migration (ADR-0107), and the public status route (ADR-0211).
+---
+
+# Speech / TTS, Native Media Processing, Coding-Agent Migration & Public Status
+
+<Status variant="stable">ADR-0075 · ADR-0107 · ADR-0205 · ADR-0211 · speech & media modules · /status</Status>
+
+<TLDR>
+  This page documents four self-contained capability domains: **Speech & Live Voice**
+  (`lib/speech/module.ts`, `components/speech/module.ui.ts`, `packages/tts/`, `crates/cognia-tts/`,
+  ADR-0075) exposing TTS and real-time voice behind the `speech` port; **Native Media Processing**
+  (`lib/media/module.ts`, `crates/cognia-media/`, ADR-0205) for local FFmpeg/FFprobe probing, frame
+  extraction, trimming, and agent video generation tools; **Coding-Agent Migration**
+  (`lib/agent-migration/`, `lib/settings-import/`, `lib/commands-import/`, ADR-0107) for importing
+  settings, slash commands, and profiles from existing coding-agent CLIs; and **Public Status**
+  (`lib/status/`, `app/(public)/status/`, ADR-0211) consuming `@cognia/status-contract` on a
+  runtime-free public route.
+</TLDR>
+
+<StatGrid>
+  <Stat label="Speech port" value="types/modules/ports/speech.ts" hint="TTS + live voice (ADR-0075)" />
+  <Stat label="Native video crate" value="crates/cognia-media/" hint="FFmpeg / FFprobe · ADR-0205" />
+  <Stat label="Migration importers" value="3" hint="agent-migration · settings-import · commands-import" />
+  <Stat label="Public route" value="/status" hint="app/(public)/status/ (zero app-runtime imports)" />
+</StatGrid>
+
+Decision records: [ADR-0075](../adr/0075-voice-tts-subsystem), [ADR-0107](../adr/0107-coding-agent-migration), [ADR-0205](../adr/0205-video-generation-runs-as-durable-jobs), and [ADR-0211](../adr/0211-public-status-measures-the-relay-it-names).
+
+## Subsystems in detail
+
+- **Speech, TTS & Live Voice (`lib/speech/module.ts`, `components/speech/module.ui.ts`, `packages/tts/`, `crates/cognia-tts/`, `src-tauri/src/voice_live.rs`, ADR-0075)**:
+  - The M3 pilot for capability ports: chat, desktop pet, selection toolbar, and connectors ask for `loadPort("speech")` (`types/modules/ports/speech.ts`) rather than importing `lib/tts/` or `lib/voice/` directly.
+  - Supports multi-provider TTS synthesis (OpenAI, ElevenLabs, Edge, Mistral, native OS TTS via `crates/cognia-tts/`), CJK pronunciation normalization, SHA-256 audio caching, and policy-constrained live-voice WebSocket sessions (`voice_live_ws_open` in `lib/tauri.ts`) without exposing provider API keys to the renderer.
+- **Native Video & Media Processing (`lib/media/module.ts`, `crates/cognia-media/`, ADR-0205)**:
+  - `crates/cognia-media/` discovers FFmpeg/FFprobe, probes metadata, extracts bounded video frames, analyzes scenes, and trims clips behind the plugin media API (`ctx.media`) and Host transport.
+  - `lib/media/module.ts` also contributes agent video-generation tools (`lib/media/agent-tools.ts`) over the Host tool bridge.
+- **Coding-Agent Migration (`lib/agent-migration/`, `lib/settings-import/`, `lib/commands-import/`, `components/agent-migration/`, ADR-0107)**:
+  - Guides users migrating from Claude Code, Codex, Cursor, OpenCode, and other coding tools by importing settings (`lib/settings-import/`), custom slash commands (`lib/commands-import/`), MCP configs, and project instructions without destructive overwrites.
+- **Public Status Surface (`lib/status/`, `app/(public)/status/`, `components/status/`, ADR-0211)**:
+  - Renders live Cognia cloud service health using the frozen v1 `@cognia/status-contract` owned by `cognia-labs/cognia-services`. Lives inside `app/(public)/` (`PublicFrame`), strictly audited by `pnpm audit:public-entry` to reach zero application runtime chunks.
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Speech & Live Voice | `lib/speech/module.ts`, `components/speech/module.ui.ts`, `types/modules/ports/speech.ts`, `packages/tts/`, `crates/cognia-tts/`, `src-tauri/src/voice_live.rs` |
+| Native Media | `lib/media/module.ts`, `lib/media/agent-tools.ts`, `crates/cognia-media/` |
+| Coding-Agent Migration | `lib/agent-migration/`, `lib/settings-import/`, `lib/commands-import/`, `components/agent-migration/` |
+| Public Status | `lib/status/`, `app/(public)/status/`, `components/status/` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a TTS provider or live-voice backend | `packages/tts/`, `crates/cognia-tts/`, `lib/speech/module.ts` |
+| Extend native FFmpeg/FFprobe video operations | `crates/cognia-media/src/` & `lib/media/module.ts` |
+| Add a new external CLI migration source | `lib/agent-migration/`, `lib/settings-import/`, `lib/commands-import/` |

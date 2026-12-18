@@ -20,6 +20,10 @@ Cognia 在桌面端把**真实**的 VS Code 扩展作为插件运行。来自 Op
   <Stat label="vsix 上限" value="200 MB" hint="MAX_FULL_VSIX_BYTES，vsix-installer.ts" />
 </StatGrid>
 
+<Callout type="info" title="ADR-0263 收敛方向">
+  按照 [ADR-0263](../../adr/0263-third-party-vsix-extensions-converge-on-code-server)，完整的第三方 `.vsix` 扩展执行统一收敛到内嵌 Pro IDE `code-server` 运行时（Code `1.128.0`，`crates/cognia-codeserver/`、`sidecar/codeserver-agent-ext/`）。下文所述的独立 Monaco `1.91.0` shim 保持冻结 API 边界，仅服务于嵌入式 Monaco 的轻量 LSP 路由与声明式资产（主题、TextMate 语法、图标主题、代码片段与语言配置）。
+</Callout>
+
 ## 1. 代码位置
 
 | 层 | 路径 | 负责 |
@@ -76,7 +80,7 @@ Rust 安装器把解压后的文件写入 `<data>/cognia/vscode-extensions/<id>`
 
 **Managed Pro IDE 复用现有 Code 宿主。** 受控 broker 在实际调用自定义编辑器、文件系统、调试配置、Notebook serializer/kernel 前，触发 `onCustomEditor:*`、`onFileSystem:*`、`onDebugResolve:*` 和 `onNotebook:*`。事件和目标归属只从已校验的清单元数据派生，激活前后重查禁用意图、工作区信任、权限、版本和连接 generation。唤醒插件时复用发起请求的签名代理，避免重装自身。文件写入额外要求 `filesystem:write`，虚拟 URI 路径只按其已声明的 scheme 解释。Walkthrough 提供专属命令面板入口，等待 `onWalkthrough:*` 激活后再打开 Code 原生页面，复用包内媒体和原生完成进度。直接点击 Code Welcome 磁贴或调用 `workbench.action.openWalkthrough` 不会通知 Cognia 插件；需要唤醒归属插件时应使用生成的命令。这些实现不改变下文 standalone 1.91 shim 对相应 API 的不支持声明。
 
-宿主挂载 VS Code 1.91 API（`sidecar/vscode-ext-host/src/vscode-shim/index.ts`）。`scripts/gates/vscode-api-coverage.mjs` 把 `@types/vscode` 与之比对，生成 `vscode-api-coverage.generated.json`（`pnpm audit:vscode-api-coverage`）：每个成员要么已实现，要么带原因列为不支持，没有缺失。`engine-compat.ts` 读取同一份报告，对使用了不支持命名空间的扩展给出提示。该提示仅供参考，从不阻止安装。
+宿主挂载 VS Code 1.91 API（`sidecar/vscode-ext-host/src/vscode-shim/index.ts`）。`scripts/gates/check-vscode-api-coverage.mjs` 把 `@types/vscode` 与之比对，生成 `lib/plugin/vscode-shim/vscode-api-coverage.generated.json`（`pnpm audit:vscode-api-coverage`）：每个成员要么已实现，要么带原因列为不支持，没有缺失。`engine-compat.ts` 读取同一份报告，对使用了不支持命名空间的扩展给出提示。该提示仅供参考，从不阻止安装。
 
 宿主发起的调用以 `vscode://rpc/<pluginId>` 事件到达。`rpc-dispatcher.ts` 按方法名路由到 `setup-handlers.ts` 安装的处理器，并通过 `plugin_vscode_send_response` 回复。每个处理器都会检查请求属于发起调用的扩展本身。
 

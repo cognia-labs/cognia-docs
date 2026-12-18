@@ -56,7 +56,7 @@ await executeDeployedWorkflow({
 
 `webhook-bridge.ts` 将节点配置映射到 Rust 注册形状。`flow.wait(event)` 会先持久化事件，再按 key、可选 correlation id 和 run start 边界匹配；未匹配事件 24 小时后过期。**恢复不经过 `dispatchTrigger`**：它复用冻结快照、原 run id、trace、lineage、security context 与已完成步骤缓存，也不会重复触发插件 hook。
 
-## Rust 后端（src-tauri/src/workflow/）
+## Rust 后端（crates/cognia-scheduling/src/workflow/）
 
 | 文件 | Symbol:line | 职责 |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ await executeDeployedWorkflow({
 启动接线（`lib.rs:872-903`）：`default_mirror_path` -> `AppHandleEmitter` -> `WorkflowState::open` -> `cron.clone().spawn()` `L884` -> `async_runtime::spawn webhook.start(emitter, 0)` `L894-896`（port 0 = OS 选）-> `app.manage(state)`。Web 模式永不到达此分支。`triggers/mod.rs:1` 只暴露 `cron_daemon` 与 `webhook_router`（连接器入站 + 聊天接入点留在 TS 侧）。
 
 ```rust
-// src-tauri/src/workflow/mod.rs:38
+// crates/cognia-scheduling/src/workflow/mod.rs:38
 impl TriggerEmitter for AppHandleEmitter {
     fn emit(&self, event: types::TriggerEvent) {
         if let Err(err) = tauri::Emitter::emit(&self.handle, "workflow:trigger", event) {
@@ -87,7 +87,7 @@ impl TriggerEmitter for AppHandleEmitter {
 cron 守护进程不同于 `crate::scheduler`（OS 级）：它是进程内的，只要进程运行就触发（托盘 / 最小化）。`CronEntry:34` 缓存 `next_fire_at`；`recompute:46` 用 `schedule.after(&anchor).next()`；`next_fire:66` 是已启用条目的最小值；`due_ids:76` 收集可触发 id。`spawn:177` 必须用 `tauri::async_runtime::spawn`（普通 `tokio::spawn` 在 setup 中会 panic）；`run_loop:186` 睡到下次触发（下限 25ms，空闲上限 1h 由 `Notify` 唤醒）；`fire:229` 发出 `kind:"trigger.cron"`，`originAt` 为时间槽，载荷 `{triggerId, firedAt, scheduledFor}`。运行以 `originAt` 为键，因此迟到触发的时间槽仍保持该时间槽的身份（ADR-0224 A9）。
 
 ```rust
-// src-tauri/src/workflow/triggers/cron_daemon.rs:66
+// crates/cognia-scheduling/src/workflow/triggers/cron_daemon.rs:66
 fn next_fire(&self) -> Option<DateTime<Utc>> { self.entries.values().filter(|e| e.enabled).filter_map(|e| e.next_fire_at).min() }
 // run_loop sleep: Some(t) => from_millis(((t - now).max(0)).max(25)), None => from_secs(3600)
 // tokio::select! { _ = sleep(sleep_dur) => {} _ = self.notify.notified() => {} }
@@ -113,7 +113,7 @@ sequenceDiagram
 `start:210` 绑定 `127.0.0.1`，路由 `/webhook/{*path}`（任意方法）外加 404 的 `/webhook/`，套用 `RequestBodyLimitLayer`，并经 `stop:257` 支持优雅关停。`upsert:153` 以 path 为键并拒绝跨触发器冲突；`bound_url_for_path:197` 返回 `http://{addr}/webhook/{path}`（仅在绑定后经 `workflow_get_webhook_url` 可知）。`handle_webhook:292` 按序把关：404 未知 -> 503 禁用 -> 405 方法 -> 401 HMAC -> 解析 body -> 发出 `kind:"trigger.webhook"` -> 以 `response_status` / `response_body` 响应。`SignatureMode:63` 默认 `Cognia`（头 `x-signature-256`）vs `github`（`x-hub-signature-256`）；注册在 kind 为 github 风味时默认 github，否则 cognia。发出事件的 `occurrenceKey` 是发送方的投递 ID，从触发器指定的请求头（`deliveryIdHeader`）或 `Idempotency-Key` 读取。重试的投递会重复这个 ID，不会再次启动运行；没有投递 ID 时运行不带键，因此同一秒内的两个请求就是两次运行。
 
 ```rust
-// src-tauri/src/workflow/triggers/webhook_router.rs:404
+// crates/cognia-scheduling/src/workflow/triggers/webhook_router.rs:404
 fn verify_hmac_signature(secret, body, headers, mode) -> bool {
     let Some(raw) = headers.get(mode.header_name()) else { return false };
     let Ok(value) = raw.to_str() else { return false };
@@ -146,7 +146,7 @@ sequenceDiagram
 镜像是薄影子，非权威——Dexie 事件日志才是数据源。`open:60` 是懒的（注册路径，不碰磁盘）；`conn:96` 在首次真正使用时做 `get_or_try_init`（mkdir、打开、DDL）。`persist:134` 保留已有 snapshot/started_at（`INSERT ... ON CONFLICT(run_id) DO UPDATE`），因此快照仅首次持久化时必需。`list_in_flight:192` 选取 `status IN (pending/running/waiting/paused) ORDER BY started_at ASC`；`ack_completed:231` 直接 `DELETE` 该行。启动时 `reloadInFlightRuns`（`tauri-bridge.ts:63`）读取幸存者，恢复控制器以 `trigger.manual` 重跑（不经 `dispatchTrigger`，故钩子不重发）。
 
 ```rust
-// src-tauri/src/workflow/run_mirror.rs:111
+// crates/cognia-scheduling/src/workflow/run_mirror.rs:111
 CREATE TABLE IF NOT EXISTS workflow_run_mirror (
     run_id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL, status TEXT NOT NULL,
     last_step_id TEXT, snapshot_json TEXT NOT NULL, started_at INTEGER NOT NULL, updated_at INTEGER NOT NULL

@@ -1,0 +1,82 @@
+---
+title: Fleet, Agent Runs Cockpit & Harness Evolution
+description: Unified live fleet control across local/external agent sessions and terminals, the cross-kind Agent Runs task cockpit, and evidence-gated harness evolution (ADR-0040, ADR-0066, ADR-0169, ADR-0237, ADR-0264).
+---
+
+# Fleet, Agent Runs Cockpit & Harness Evolution
+
+<Status variant="stable">ADR-0040 · ADR-0066 · ADR-0169 · ADR-0237 · /fleet · /agent-runs · /agents/evolution</Status>
+
+<TLDR>
+  Three operational surfaces unify how users observe, steer, and improve running agents:
+  **Fleet** (`lib/fleet/`, `crates/cognia-fleet/`, `/fleet`) tracks live external and managed agent
+  sessions (Claude Code hooks, Codex hooks, OpenCode, ACP, terminals) with remote control and crash
+  recovery; the **Agent Runs cockpit** (`components/agent-runs/`, `/agent-runs`) projects every
+  execution kind (chat turns, Squads, workflows, delivery loops, managed-desktop results) onto one
+  task board; and **Harness Evolution** (`lib/harness/`, `/agents/evolution`, ADR-0237) turns
+  verified run evidence into budgeted, reviewable harness upgrades.
+</TLDR>
+
+<StatGrid>
+  <Stat label="Fleet route" value="/fleet" hint="crates/cognia-fleet/ + lib/fleet/" />
+  <Stat label="Task cockpit" value="/agent-runs" hint="components/agent-runs/ (all execution kinds)" />
+  <Stat label="Evolution route" value="/agents/evolution" hint="lib/harness/ (ADR-0237)" />
+  <Stat label="ADRs" value="5" hint="0040 · 0066 · 0169 · 0237 · 0264" />
+</StatGrid>
+
+Decision records: [ADR-0040](../adr/0040-hooks-mechanism-completion), [ADR-0066](../adr/0066-agent-team-task-board), [ADR-0169](../adr/0169-one-runtime-one-review-one-control-machine), [ADR-0237](../adr/0237-an-agents-harness-evolves-through-probed-approved-versions), and [ADR-0264](../adr/0264-a-delivery-plugin-drives-the-stages-and-the-host-keeps-acceptance).
+
+## Architecture across the three surfaces
+
+```mermaid
+flowchart TB
+  Agents["Live agent processes<br/>Claude Code · Codex · OpenCode · ACP · Managed sessions · Terminals"]
+  RustFleet["crates/cognia-fleet/src/<br/>registry · routes · control · terminal · recovery · outbox"]
+  WebFleet["lib/fleet/<br/>unified-fleet-store · canonical-projection · acp-fleet-projection · fleet-remote-actions"]
+  Cockpit["/agent-runs task cockpit<br/>components/agent-runs/ · executionRuns projection"]
+  Harness["/agents/evolution (ADR-0237)<br/>lib/harness/ (machine · ledger · evidence · benchmark · budget · experience · overlay)"]
+
+  Agents --> RustFleet --> WebFleet
+  WebFleet --> Cockpit
+  Cockpit --> Harness
+
+  classDef agent fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef fleet fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef evo fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Agents agent
+  class RustFleet,WebFleet,Cockpit fleet
+  class Harness evo
+```
+
+## Fleet Control Center (`crates/cognia-fleet/`, `lib/fleet/`, `/fleet`)
+
+- **Rust fleet daemon** (`crates/cognia-fleet/src/`): `registry.rs` tracks active external and local sessions; `routes.rs` exposes ingress routes for Claude Code hooks (`lib/fleet/claude-code-hooks.ts`), Codex hooks (`codex_hooks.rs`, `codex.rs`), and OpenCode (`opencode.rs`); `control.rs` and `terminal.rs` send pause/stop/focus commands; `install.rs` installs hook integrations; `recovery.rs` and `outbox.rs` reconcile interrupted sessions; `companion.rs` mirrors live Fleet state to paired phones and browsers (also consumed by the mobile Glance drawer).
+- **Frontend projection** (`lib/fleet/`): `unified-fleet-store.ts`, `canonical-projection.ts`, `acp-fleet-projection.ts`, and `managed-session-projection.ts` normalize heterogeneous sessions into one live status stream (`fleet-stream-store.ts`, `now-ticker-store.ts`) with remote action dispatch (`fleet-remote-actions.ts`).
+
+## Agent Runs Cockpit (`components/agent-runs/`, `/agent-runs`)
+
+- Renders a single task cockpit over `executionRuns` / `executionRunEvents` (ADR-0169), unifying chat runs, Squad executions, workflow runs, delivery decisions (ADR-0264), and managed-desktop results.
+- Paired devices inspect and control Host runs through the same projection and Companion RPC control actions.
+
+## Harness Evolution (`lib/harness/`, `/agents/evolution`, ADR-0237)
+
+- **State machine & budget**: `lib/harness/machine.ts`, `budget.ts`, and `risk.ts` govern propose → probe → benchmark → review → adopt transitions with strict token/iteration ceilings.
+- **Evidence & experience library**: `evidence.ts`, `ledger.ts`, `benchmark.ts`, `checks.ts`, `reflect.ts`, and `experience.ts` capture structured run outcomes, compare candidate harness versions (`overlay.ts`, `context-tree.ts`), and offer targeted evolution proposals after repeated failures (`failure-offer.ts`).
+- **Governance**: harness adoptions feed into the pre-merge conflict ledger (`lib/governance/`) and reuse `lib/ai/eval/recommendation-application.ts`.
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Rust Fleet crate | `crates/cognia-fleet/src/{registry,routes,control,terminal,codex,codex_hooks,opencode,install,recovery,companion,commands}.rs` |
+| Frontend Fleet | `lib/fleet/{unified-fleet-store,canonical-projection,acp-fleet-projection,managed-session-projection,fleet-remote-actions}.ts`, `app/(app)/fleet/` |
+| Agent Runs cockpit | `app/(app)/agent-runs/`, `components/agent-runs/`, `hooks/agent-runs/`, `types/agent-runs/` |
+| Harness evolution | `lib/harness/{machine,ledger,evidence,benchmark,budget,checks,experience,overlay,reflect,risk,failure-offer}.ts`, `app/(app)/agents/evolution/` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a new external CLI hook ingress to Fleet | `crates/cognia-fleet/src/routes.rs` & `lib/fleet/canonical-projection.ts` |
+| Extend `/agent-runs` cockpit columns or delivery cards | `components/agent-runs/` & `hooks/agent-runs/` |
+| Tune harness evolution budgets or checks | `lib/harness/budget.ts`, `lib/harness/checks.ts`, `lib/harness/machine.ts` |

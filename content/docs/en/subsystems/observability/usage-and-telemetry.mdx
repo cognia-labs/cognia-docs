@@ -1,6 +1,6 @@
 ---
 title: Usage & Telemetry
-description: The token/cost and connector-telemetry surfaces that round out observability — lib/claude/usage.ts context-window math (1M window for Claude 4.6+), per-turn session usage (Dexie v24), Anthropic quota acquisition via passive headers + an opt-in probe, and the inbox connector telemetry ring-buffer. Three standalone data planes that feed the Subscription Usage tab and the composer context indicator, not the dashboards.
+description: The token/cost and connector-telemetry surfaces that round out observability — lib/usage/context-usage.ts context-window math (1M window for Claude 4.6+), per-turn session usage (Dexie v24), Anthropic quota acquisition via passive headers + an opt-in probe, and the inbox connector telemetry ring-buffer. Three standalone data planes that feed the Subscription Usage tab and the composer context indicator, not the dashboards.
 ---
 
 # Usage & Telemetry
@@ -9,7 +9,7 @@ description: The token/cost and connector-telemetry surfaces that round out obse
 
 <TLDR>
   Three standalone surfaces sit beside the dashboards. **Context-window math** —
-  `lib/claude/usage.ts` is the canonical util sizing the window (1M for Claude 4.6+, 200k otherwise)
+  `lib/usage/context-usage.ts` is the canonical util sizing the window (1M for Claude 4.6+, 200k otherwise)
   and computing occupancy; the composer `ContextUsageIndicator` and `/context` read it. **Per-turn
   usage** — `lib/db/session-usage.ts` persists one token/cost row per SDK result (Dexie v24);
   `lib/usage/session-analytics.ts` back-fills cost for non-SDK turns and aggregates by model/day/
@@ -32,11 +32,11 @@ description: The token/cost and connector-telemetry surfaces that round out obse
 
 ## Context-Window Math (Canonical)
 
-`lib/claude/usage.ts` is the single source of truth for context-window sizing — it owns its own
+`lib/usage/context-usage.ts` is the single source of truth for context-window sizing — it owns its own
 model→window table so the composer bundle doesn't pull in the provider catalog. First-match-wins, with
 explicit `[1m]` build markers checked before family defaults:
 
-```ts title="lib/claude/usage.ts:44"
+```ts title="lib/usage/context-usage.ts:44"
 const MODEL_CONTEXT_WINDOWS: Array<{ pattern: RegExp; window: number }> = [
   { pattern: /\[1m\]/i, window: 1_000_000 },
   { pattern: /[-._]1m(\b|$)/i, window: 1_000_000 },
@@ -199,7 +199,7 @@ for visual consistency.
 
 | Goal | File |
 | --- | --- |
-| Add a model's context window | `MODEL_CONTEXT_WINDOWS` in `lib/claude/usage.ts:44` |
+| Add a model's context window | `MODEL_CONTEXT_WINDOWS` in `lib/usage/context-usage.ts:44` |
 | Change cache cost multipliers | `CACHE_READ_MULT` / `CACHE_WRITE_MULT` in `lib/usage/session-analytics.ts` |
 | Add a quota metric | `lib/subscription/anthropic/parser.ts` + `usage-analytics.ts` |
 | Add an inbox telemetry kind | `InboxTelemetryKind` + `trackInboxEvent` call sites |

@@ -44,7 +44,7 @@ description: ADR-0026 的类型化工具层级——经过代码审查、由助�
 | `lib/skills/built-in/plugin-conversion/` | 仅桌面可用的整插件确定性转换 inspect/apply 工具 |
 | `lib/plugin/convert/agent-service.ts` | 源快照、过期计划、空目标校验和文件系统写入适配器 |
 | `lib/claude/build-options.ts:895` | 闸门 + 清单构建 + 折叠进 `allowedTools` / `pluginTools` |
-| `lib/claude/plugin-tool-ipc.ts:144` | 渲染端 IPC 回退：MCP 工具名 → `runBuiltInSkill` |
+| `lib/claude/plugin-tool-dispatch-bridge.ts:144` | 渲染端 IPC 回退：MCP 工具名 → `runBuiltInSkill` |
 | `lib/connectors/bus.ts:893` | `skill_invoke` 回调短路（HITL 确认重新触发） |
 | `components/settings/built-in-skills/` | 设置外壳 + 按家族 / 按技能的开关 |
 | `components/inbox/overrides/conversation-override-form.tsx` | 按会话的白名单 + HITL 覆盖 UI |
@@ -274,7 +274,7 @@ env: {
 
 ### build-options 闸门与清单折叠
 
-`resolveSendOptions`（`build-options.ts:895`）仅在会话绑定到 IM **或**活跃角色通过 `Character.enableBuiltInSkills`（`lib/claude/types.ts:2210`）选择加入时，才暴露内置技能。它惰性导入 `@/lib/skills/built-in` 以便注册得以运行（`build-options.ts:904`），构建清单（`build-options.ts:906`），将每个工具名并入 `opts.allowedTools`（`build-options.ts:916-918`），并随后把清单条目折叠进插件工具桥所产出的同一条 `opts.pluginTools` 流（`build-options.ts:1099-1108`）。sidecar 通过合成的 `cognia-plugin-tools` MCP 服务器同时暴露两者，并按工具名路由调用——因此 `cognia-builtin-skills` 命名空间与真正的插件工具共存而不冲突。
+`resolveSendOptions`（`build-options.ts:895`）仅在会话绑定到 IM **或**活跃角色通过 `Character.enableBuiltInSkills`（`packages/agent-config-types/src/index.ts:2210`）选择加入时，才暴露内置技能。它惰性导入 `@/lib/skills/built-in` 以便注册得以运行（`build-options.ts:904`），构建清单（`build-options.ts:906`），将每个工具名并入 `opts.allowedTools`（`build-options.ts:916-918`），并随后把清单条目折叠进插件工具桥所产出的同一条 `opts.pluginTools` 流（`build-options.ts:1099-1108`）。sidecar 通过合成的 `cognia-plugin-tools` MCP 服务器同时暴露两者，并按工具名路由调用——因此 `cognia-builtin-skills` 命名空间与真正的插件工具共存而不冲突。
 
 ```ts
 // lib/claude/build-options.ts:895 — gate

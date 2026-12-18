@@ -1,0 +1,78 @@
+---
+title: 设备控制台、远程桌面、常驻宿主与服务器运维
+description: 配对设备控制台与工作区粒度授权（ADR-0143、ADR-0245）、远程桌面流（ADR-0234）、常驻宿主与跨宿主会话交接（ADR-0224、ADR-0235）、SFTP（ADR-0162）以及 Ops Controller / Deploy Agent / Docker Proxy 签名升级（ADR-0265、ADR-0266）。
+---
+
+# 设备控制台、远程桌面、常驻宿主与服务器运维
+
+<Status variant="stable">ADR-0143 · ADR-0224 · ADR-0234 · ADR-0245 · ADR-0265 · ADR-0266 · /devices · /servers</Status>
+
+<TLDR>
+  Cognia 的多机控制面由四个紧密协作的子系统构成：**设备控制台**（`lib/devices/`、`/devices`）管理配对手机、
+  浏览器与宿主，并实施工作区粒度授权（ADR-0245：配对设备获授的是具体工作区，而非整台宿主）；**远程桌面**
+  （`lib/remote-desktop/`、`crates/cognia-remote-desktop/`、`/devices/remote-desktop`）通过可插拔提供者
+  （RustDesk / VNC / Web 控制台）与端口中继传输图形会话；**常驻宿主与交接**（`lib/remote-host/`、
+  `lib/thread-handoff/`、`lib/sftp/`、`crates/cognia-host-service/`、`crates/cognia-host-installer/`）
+  负责安装、迁移与跨宿主会话交接；**服务器运维**（`lib/server-ops/`、`/servers`、`crates/cognia-ops-controller/`、
+  `crates/cognia-deploy-agent/`、`crates/cognia-docker-proxy/`）以来源校验和恢复点安全滚动发布签名宿主栈
+  （ADR-0265、ADR-0266）。
+</TLDR>
+
+<StatGrid>
+  <Stat label="设备控制台" value="/devices" hint="工作区授权 · 远程桌面 · 配对管理" />
+  <Stat label="服务器运维" value="/servers" hint="ops-controller · deploy-agent · docker-proxy" />
+  <Stat label="Rust 服务 crate" value="5" hint="ops-controller · deploy-agent · docker-proxy · host-service · host-installer" />
+  <Stat label="关联 ADR" value="8+" hint="0136 · 0143 · 0162 · 0224 · 0234 · 0245 · 0265 · 0266" />
+</StatGrid>
+
+架构决策记录：[ADR-0143](../adr/0143-device-console)、[ADR-0224](../adr/0224-an-always-on-host-is-a-peer-the-user-brings)、[ADR-0234](../adr/0234-a-remote-desktop-is-a-provider-binding-brokered-by-the-host)、[ADR-0245](../adr/0245-a-paired-device-is-granted-workspaces-not-a-host)、[ADR-0265](../adr/0265-the-update-agent-reaches-docker-through-a-scoped-proxy-and-admits-images-by-provenance) 与 [ADR-0266](../adr/0266-a-single-host-release-is-one-signed-stack-with-its-recovery-point)。
+
+## 多宿主与服务器运维拓扑
+
+```mermaid
+flowchart TB
+  DevUI["/devices 与 /devices/granted-workspaces<br/>lib/devices/（workspace-grants · grant-capabilities · placement-directory）"]
+  RDesk["/devices/remote-desktop<br/>lib/remote-desktop/ · crates/cognia-remote-desktop/（RustDesk · VNC · Web）"]
+  HostCli["常驻宿主、会话交接与 SFTP<br/>lib/remote-host/ · lib/thread-handoff/ · lib/sftp/ · src-tauri/src/sftp_service.rs"]
+  SrvUI["/servers 与 /servers/detail<br/>lib/server-ops/ · src-tauri/src/server_ops.rs（SSE）"]
+  OpsCtrl["crates/cognia-ops-controller/<br/>enrollment · agent_gateway · api · store"]
+  DeployAg["crates/cognia-deploy-agent/<br/>host_updates/{agent,provenance,docker,state}"]
+  Proxy["crates/cognia-docker-proxy/<br/>受限 Docker 策略代理（ADR-0265）"]
+
+  DevUI --> HostCli
+  RDesk --> HostCli
+  SrvUI --> OpsCtrl --> DeployAg --> Proxy
+
+  classDef ui fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef ctrl fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef sec fill:#7c2d12,stroke:#fb923c,color:#fed7aa
+  class DevUI,RDesk,HostCli,SrvUI ui
+  class OpsCtrl,DeployAg ctrl
+  class Proxy sec
+```
+
+## 子系统详解
+
+- **设备控制台与工作区授权（`lib/devices/`、`app/(app)/devices/`，ADR-0143、ADR-0245）**：管理配对设备、能力矩阵（`grant-capabilities.ts`、`capability-cells.ts`）、跨设备放置目录（`placement-directory.ts`，ADR-0136）、执行宿主守卫（`execution-host-guard.ts`）、SSH 探测（`ssh-probe-store.ts`）与工作区授权（`workspace-grants.ts`、`/devices/granted-workspaces`），确保配对设备只能访问明确授权的工作区。
+- **远程桌面（`lib/remote-desktop/`、`crates/cognia-remote-desktop/`、`/devices/remote-desktop`，ADR-0234）**：通过 `provider-registry.ts` 接入可插拔后端（`plugins/remote-desktop-rustdesk/`、`plugins/remote-desktop-vnc/`、`plugins/remote-desktop-web-console/`），统一处理启动（`launch.ts`）、原生/Web 视频流（`stream.ts`、`native-stream.ts`、`frames.ts`）与端口中继（`port-relay.ts`）。
+- **常驻宿主、会话交接与 SFTP（`lib/remote-host/`、`lib/thread-handoff/`、`lib/sftp/`，ADR-0162、ADR-0224、ADR-0235）**：通过 `crates/cognia-host-service/`（launchd/systemd）、`crates/cognia-host-installer/` 与 `crates/cognia-bootstrap-agent/` 部署常驻宿主；管理远程目标、活性探测、密钥与组织模型（`lib/remote-host/`）；支持跨宿主无缝交接对话线程（`lib/thread-handoff/`）与基于同步 SSH 配置的队列化 SFTP 传输（`lib/sftp/`、`src-tauri/src/sftp_service.rs`）。
+- **服务器运维与受限 Docker 更新（`lib/server-ops/`、`app/(app)/servers/`、`crates/cognia-ops-controller/`、`crates/cognia-deploy-agent/`、`crates/cognia-docker-proxy/`，ADR-0265、ADR-0266）**：
+  - `cognia-ops-controller` 负责托管宿主纳管（`enrollment.rs`）、运维端 SSE 状态流（`src-tauri/src/server_ops.rs`、`crates/cognia-net/src/sse_stream.rs`）与签名宿主栈发布分发（`agent_gateway.rs`）。
+  - `cognia-deploy-agent` 校验镜像摘要与构建溯源（`host_updates/provenance.rs`）、落盘可回滚恢复点（`host_updates/state.rs`，ADR-0266），并强制经由 `cognia-docker-proxy`（`policy.rs`、`compose.rs`）执行 Compose 变更，绝不把原始 `/var/run/docker.sock` 直接暴露给更新代理（ADR-0265）。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 设备控制台 | `lib/devices/{build-device-rows,grant-capabilities,workspace-grants,placement-directory,execution-host-guard}.ts`、`app/(app)/devices/` |
+| 远程桌面 | `lib/remote-desktop/{provider-registry,launch,stream,native-stream,port-relay}.ts`、`crates/cognia-remote-desktop/` |
+| 常驻宿主与 SFTP | `lib/remote-host/`、`lib/thread-handoff/`、`lib/sftp/`、`src-tauri/src/sftp_service.rs`、`crates/cognia-host-{service,installer}/` |
+| 服务器运维与更新 | `lib/server-ops/`、`app/(app)/servers/`、`crates/cognia-ops-controller/`、`crates/cognia-deploy-agent/`、`crates/cognia-docker-proxy/` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 调整配对工作区授权或设备能力矩阵 | `lib/devices/workspace-grants.ts` 与 `lib/devices/grant-capabilities.ts` |
+| 新增远程桌面提供者 | `lib/remote-desktop/provider-registry.ts` 与 `crates/cognia-remote-desktop/` |
+| 收紧 Docker 代理策略或镜像溯源准入 | `crates/cognia-docker-proxy/src/policy.rs` 与 `crates/cognia-deploy-agent/src/host_updates/provenance.rs` |

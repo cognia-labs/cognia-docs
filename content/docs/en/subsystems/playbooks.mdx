@@ -1,0 +1,67 @@
+---
+title: Playbooks
+description: Composable skills whose references/flow.yaml compiles deterministically to derived read-only workflows exposed via the fresh-workflows port (ADR-0254).
+---
+
+# Playbooks
+
+<Status variant="beta">ADR-0254 · playbooks host module (beta) · fresh-workflows port</Status>
+
+<TLDR>
+  A **Playbook** (ADR-0254) is a skill composed of other skills whose `references/flow.yaml` file
+  compiles deterministically into a derived, read-only visual workflow. The pure schema, parser, and
+  compiler live in `lib/skills/playbook/`; the `playbooks` module (`lib/playbooks/module.ts`) keeps
+  each playbook's derived workflow stored and fresh in Dexie with zero imports of other modules, and
+  exposes `loadFreshWorkflow` to `/workflow` and eval targets through the `fresh-workflows` port
+  (`types/modules/ports/fresh-workflows.ts`).
+</TLDR>
+
+<StatGrid>
+  <Stat label="Host manifest" value="lib/playbooks/module.ts" hint="stage: beta · dependsOn: []" />
+  <Stat label="Pure compiler" value="lib/skills/playbook/" hint="flow-schema · parse-flow · compile" />
+  <Stat label="Provided port" value="fresh-workflows" hint="lib/playbooks/fresh-workflows-port.ts" />
+  <Stat label="ADR" value="0254" hint="skill → read-only derived workflow" />
+</StatGrid>
+
+Decision record: [ADR-0254](../adr/0254-a-playbook-is-a-skill-that-compiles-to-a-workflow).
+
+## Compilation pipeline
+
+```mermaid
+flowchart LR
+  Skill["Skill with references/flow.yaml"]
+  Parse["Pure parser & schema<br/>lib/skills/playbook/{flow-schema,parse-flow}.ts"]
+  Compile["Pure compiler<br/>lib/skills/playbook/compile.ts"]
+  Sync["Derived workflow sync<br/>lib/playbooks/derived-workflow.ts"]
+  Port["fresh-workflows port<br/>lib/playbooks/fresh-workflows-port.ts"]
+  Runners["Consumers<br/>Workflow editor ('Open as workflow') · /workflow · Eval targets"]
+
+  Skill --> Parse --> Compile --> Sync --> Port --> Runners
+
+  classDef pure fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  classDef mod fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef ui fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  class Parse,Compile pure
+  class Sync,Port mod
+  class Skill,Runners ui
+```
+
+## Key design invariants
+
+- **Single source of truth**: the skill's `references/flow.yaml` is authoritative; the generated workflow row is **derived and read-only**, recomputed whenever the source skill changes so the workflow graph never drifts from the skill.
+- **Zero module dependencies**: `lib/playbooks/module.ts` declares `dependsOn: []`, reading skills and writing workflows strictly through the data layer.
+- **Port-mediated fresh reads**: non-UI runners (`/workflow` slash command, eval targets) call the `fresh-workflows` port (`lib/playbooks/fresh-workflows-port.ts`) through the workflow module so they never import `lib/playbooks/` directly. UI "Open as workflow" deep links use `lib/skills/playbook/open-href.ts`.
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Pure flow format & compiler | `lib/skills/playbook/{flow-schema,parse-flow,compile,open-href}.ts` |
+| Playbooks module & port | `lib/playbooks/{module,derived-workflow,fresh-workflows-port}.ts`, `types/modules/ports/fresh-workflows.ts` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a new `flow.yaml` step kind or validation rule | `lib/skills/playbook/flow-schema.ts`, `parse-flow.ts`, and `compile.ts` |
+| Adjust derived workflow staleness or persistence | `lib/playbooks/derived-workflow.ts` |

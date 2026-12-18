@@ -161,7 +161,7 @@ if (!check.allowed) { /* recordCall({ tool: "resources/read:character", … }); 
 const parts = parseResourceUri(uri.href)
 ```
 
-每个 `list`/`read` 路径直接调用 `recordCall`（资源处理器不走 `runWithGate`），记录 `resources/list:skill`、`resources/read:character` 等。skill 资源经 `lib/claude/skills-io.ts:serializeSkill` 渲染为 SKILL.md；character 资源把行返回为美化的 JSON。
+每个 `list`/`read` 路径直接调用 `recordCall`（资源处理器不走 `runWithGate`），记录 `resources/list:skill`、`resources/read:character` 等。skill 资源经 `lib/skills/bundle/loader.ts:serializeSkill` 渲染为 SKILL.md；character 资源把行返回为美化的 JSON。
 
 ## Prompt —— 加载角色
 

@@ -69,7 +69,7 @@ erDiagram
 `TwinSourceFormat` (`packages/plugin-contract/src/types/twin/index.ts:36-63`) is the union every importer and the ingest dispatcher key
 off. The families line up with `lib/retrieval/ingest/dispatch.ts:72` (`KIND_BY_FORMAT`):
 
-- **Document** → `markdown · pdf · docx · xlsx · pptx · odt · odp · html · csv · epub · rtf · code` (routed to `lib/document/document-processor`; `xlsx` also covers `.xls/.xlsm/.ods` spreadsheets).
+- **Document** → `markdown · pdf · docx · xlsx · pptx · odt · odp · html · csv · epub · rtf · code` (routed to `packages/document/src/document-processor.ts`; `xlsx` also covers `.xls/.xlsm/.ods` spreadsheets).
 - **Chat** → `chatgpt-export · claude-export · gemini-export · slack-export · lark-export · dingtalk-export · wechat-export`.
 - **Email** → `mbox · eml`.
 - **Code** → `git-repo`.

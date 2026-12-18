@@ -8,7 +8,7 @@ description: 节点执行器注册表、调色板目录、各 kind 的 Zod 参�
 <Status variant="stable" />
 
 <TLDR>
-每个工作流步骤都是一个 `kind@typeVersion` 对，通过一个 overlay 注册表（`lib/workflow/nodes/registry.ts:131`）解析，跨插件冲突时始终优先使用内置项（`registry.ts:77`）。调色板与搜索索引存放在单独的目录中（`lib/workflow/nodes/catalog.ts:489`），按相同的 kind 键控；各 kind 的 Zod schema（`lib/workflow/nodes/params-schemas.ts:384`）同时供给编辑期校验门（`lib/workflow/nodes/validate-params.ts:101`）与编译期 `TypedWorkflowNode` 可辨识联合（`lib/workflow/nodes/typed-params.ts:47`）。宿主内置项在 import 时注册（`lib/workflow/nodes/built-ins.ts:1`，副作用导入 `./desktop` 与 `./terminal`），覆盖 flow / data / io / action 家族。AI 原语与 6 个 `pattern.*` 节点见同级页面 <a href="./ai-pattern-nodes">AI 与 pattern 节点</a>。`typeVersion` 为精确匹配——版本号上调却没有对应注册，会变成可恢复的「No executor registered」运行失败。
+每个工作流步骤都是一个 `kind@typeVersion` 对，通过一个 overlay 注册表（`lib/workflow/nodes/registry.ts:131`）解析，跨插件冲突时始终优先使用内置项（`registry.ts:77`）。调色板与搜索索引存放在单独的目录中（`lib/workflow/nodes/catalog.ts:489`），按相同的 kind 键控；各 kind 的 Zod schema（`lib/workflow/nodes/params-schemas.ts:384`）同时供给编辑期校验门（`lib/workflow/nodes/validate-params.ts:101`）与编译期 `TypedWorkflowNode` 可辨识联合（`lib/workflow/nodes/typed-params.ts:47`）。宿主内置项在 import 时注册（`lib/workflow/nodes/:1`，副作用导入 `./desktop` 与 `./terminal`），覆盖 flow / data / io / action 家族。AI 原语与 6 个 `pattern.*` 节点见同级页面 <a href="./ai-pattern-nodes">AI 与 pattern 节点</a>。`typeVersion` 为精确匹配——版本号上调却没有对应注册，会变成可恢复的「No executor registered」运行失败。
 </TLDR>
 
 <StatGrid>
@@ -143,7 +143,7 @@ const LoopParams = z.object({
 | `TypedWorkflowNode` | L47-49 | 按 `type` 辨识的联合。 |
 | `TypedStepExecutionContext` | L52-54 | 收窄到该节点 params 的上下文。 |
 
-## 内置执行器家族（`lib/workflow/nodes/built-ins.ts`)
+## 内置执行器家族（`lib/workflow/nodes/`)
 
 所有宿主内置项在 import 时注册（`built-ins.ts:1`），该模块副作用导入 `./desktop`（L37）与 `./terminal`（L41）。AI 辅助位于 L51-82；共享辅助（`sha256Hex`、`nonRetryable`、`isTruthy`、`firstUpstream`、`evalItemExpression`、`evalLoopExpression`）位于 L1835-1907。
 
@@ -182,12 +182,12 @@ execute: async (ctx) => {
 | --- | --- | --- |
 | `data.transform` | L170 | `map` / `filter` / `sort` / `flatten` / `reduce`。 |
 | `data.template` | L566 | 字符串模板。 |
-| `data.code` | `@2` | 通过 `lib/workflow/nodes/data/code-sandbox/` 在 QuickJS（WebAssembly）中运行代码体：没有 `process`、`require`、定时器、网络和应用存储；绑定和返回值都是 JSON 数据；5 秒后停止；`console` 写入运行日志；失败时不可重试。页面上引擎在 Web Worker 中运行，超时即终止该 Worker，同时最多 2 个 Worker，其余代码体按顺序排队，60 秒内未分到 Worker 即失败；headless Brain 中在调用线程运行，单次长的原生调用可能超出 5 秒。`@1`（在 Host 中 `new Function`）在校验时被拒绝。`data.aggregate` 的自定义归约（以及 `flow.join` 的汇集后归约）在同一引擎的一次运行中折叠全部条目。 |
+| `data.code` | L582 | `new Function`，`timeoutMs 5000`，失败时不可重试。 |
 | `io.http` | L612 | `fetch(url, { signal: ctx.signal })`；5xx 可重试，4xx 不可。 |
 | `io.webhook.respond` | L1281 | 透传，`deliveryDeferred: true`。 |
 
 ```ts
-// lib/workflow/nodes/built-ins.ts:170
+// lib/workflow/nodes/:170
 // data.transform：input = firstUpstream(ctx)；若非数组则返回 { output: input }；
 // 用 evalItemExpression 在 map / filter / sort / flatten / reduce 间分支
 ```

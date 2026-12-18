@@ -156,7 +156,7 @@ const virtualizer = useVirtualizer({
 
 ## 过滤、URL 同步与健康度
 
-`useLogPanelFilters`（`hooks/logging/use-log-panel-filters.ts`）掌管整个过滤/视图/分页/ 书签/预设/搜索历史/密度状态，由 localStorage 支撑（书签存于 `cognia-log-bookmarks`，密度存于 `cognia-log-density`，预设经由 `lib/logging/filter-presets.ts`）。`useLogPanelUrlSync` 把该状态镜像到查询字符串 —— 挂载时读取一次（ref 保护），通过 `window.history.replaceState` 写入（相对 `router.replace` 而言选它是为了静态导出构建）——从而使一个过滤后的视图成为一个可分享的 URL。`useTransportHealth` 每 3 秒轮询 `getTransportHealthSnapshot()` + `getNativeLoggingReadiness()`，为统计条的火花线保留一个 30 样本的队列深度历史。
+`useLogPanelFilters`（`hooks/logging/use-log-panel-filters.ts`）掌管整个过滤/视图/分页/ 书签/预设/搜索历史/密度状态，由 localStorage 支撑（书签存于 `cognia-log-bookmarks`，密度存于 `cognia-log-density`，预设经由 `packages/logging/src/filter-presets.ts`）。`useLogPanelUrlSync` 把该状态镜像到查询字符串 —— 挂载时读取一次（ref 保护），通过 `window.history.replaceState` 写入（相对 `router.replace` 而言选它是为了静态导出构建）——从而使一个过滤后的视图成为一个可分享的 URL。`useTransportHealth` 每 3 秒轮询 `getTransportHealthSnapshot()` + `getNativeLoggingReadiness()`，为统计条的火花线保留一个 30 样本的队列深度历史。
 
 ## 设置
 

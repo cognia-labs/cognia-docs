@@ -157,7 +157,7 @@ OpenCode-style endpoints) are handled here:
   The generic (`ai-sdk`) path has no `resume` — the conversation lives **only** in the dispatcher's
   in-process `conversation[]`. The sidecar therefore keeps that dispatcher alive across turns: its
   session is tagged `multiTurn` and is retired **only** on an explicit close (`session_closed`), never
-  on a per-turn `session_ended` (`sidecar/claude-host.mjs` `makeWrappedEmit`, `sidecar/dispatch/ai-sdk.mjs`).
+  on a per-turn `session_ended` (`sidecar/claude-host.mjs` `makeWrappedEmit`, `sidecar/src/runtimes/ai-sdk/engine.ts`).
   An interrupt ends the current turn but keeps the session, so the next message continues the
   conversation. Without this, every turn on a non-Anthropic provider started from an empty history.
 - **Agentic step budget (manual agent loop).** The Anthropic path runs an unbounded agentic loop
@@ -174,7 +174,7 @@ OpenCode-style endpoints) are handled here:
   via `aiSdkMaxSteps` in `config.json` (default `256`).
 - **Idle (read) watchdog.** A streaming turn that stalls mid-flight — the socket stays open but the
   provider stops sending bytes — would otherwise hang until the 5-minute wall-clock cap. The capture
-  loop (`lib/claude/run-and-capture.ts`) arms an idle timer that resets on every streamed event;
+  loop (`lib/ai/agent/execution/run-and-capture.ts`) arms an idle timer that resets on every streamed event;
   after `streamIdleTimeoutMs` of silence it interrupts the turn and fails with a **recoverable**
   error, so the conversation stays intact and the next message just continues. The watchdog arms only
   **after** the first streamed event (a slow cold start is bounded by the wall-clock timeout, not this
@@ -185,7 +185,7 @@ OpenCode-style endpoints) are handled here:
   (default `60000`; `0` disables).
 - **Per-tool execution deadline (read-only built-ins).** Because the idle watchdog *pauses* while a
   tool runs, a tool that never returns would still hang the turn until the 5-minute wall-clock. The
-  ai-sdk tool bridge (`sidecar/dispatch/ai-sdk-tools.mjs`) therefore bounds each **read-only** built-in
+  ai-sdk tool bridge (`sidecar/src/tools/adapters/ai-sdk.ts`) therefore bounds each **read-only** built-in
   handler (`content_search`, `file_search`, `glob`, `grep`, `read`, the git read tools, `lsp_*`) — these
   walk the workspace with no internal deadline, so a huge / cyclic tree makes them hang. On timeout the
   handler is abandoned and surfaced as a recoverable `tool-error` (the model can react), which re-arms
@@ -409,7 +409,7 @@ turn's gate/signal, and a turn's `AbortSignal` only fires on user interrupt, nev
 The parked result lives in `agent/subagent-background-registry.ts` (a module-level map, independent of the
 per-turn dispatch context that is cleared at turn end), and the model collects it later — typically in a
 **subsequent turn** — with `dispatch_agent({ collect: "<runId>" })`. A `⧗ N bg` footer chip counts the
-detached runs still in flight. This mirrors the desktop's `lib/claude/agents/background-registry.ts`, but
+detached runs still in flight. This mirrors the desktop's `lib/background-tasks/module.ts`, but
 parks the already-formatted CLI result string rather than a structured dispatch envelope.
 
 ### Auto-compaction

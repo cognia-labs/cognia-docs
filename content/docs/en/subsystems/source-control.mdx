@@ -74,6 +74,14 @@ unit-testable without a model in the loop. `ai-commit.ts` exposes `buildCommitSy
 model — and `stripFences()`, with `generateCommitMessage()` (`lib/git/ai-commit.ts:102`) as the only
 model-touching function. `ai-explain.ts` follows the same shape with `generateDiffExplanation()`.
 
+## Agent Changesets, Integration Queue, Stacked PRs & Bare-Mirror Cache
+
+Beyond interactive Git staging, Cognia's source-control plane adds three automated engineering workflows:
+
+- **Agent Changesets & Host Integration Queue (ADR-0227, ADR-0111, ADR-0264)**: `lib/scm/module.ts` is the TypeScript door onto `crates/cognia-task-workspace/src/{changeset,integration,integration_lock,provenance}.rs`. Agent edits are captured as pinned changesets (`refs/cognia/changesets/<id>`), reviewed against the live head (`lib/scm/review/{review-changeset,review-policy}.ts`), checked (`lib/scm/verify/changeset-checks.ts`), queued into one serialized Host integration queue (`lib/scm/integration/orchestrator.ts`), and published/merged as PRs (`lib/scm/pull-request.ts`). The module provides the `changeset-acceptance` port and exposes `ctx.changesets` to plugins (`lib/scm/plugin-api/plugin-api.ts`).
+- **Stacked PRs (ADR-0151)**: `lib/stack/`, `crates/cognia-git/src/stack.rs`, `hooks/git/use-stacks.ts`, and `components/source-control/stack-panel.tsx` manage dependent branch stacks, cascading rebases, and stack-aware PR updates (plus workflow stack nodes under `lib/workflow/nodes/`).
+- **Shared Bare-Mirror Object Cache (ADR-0150, ADR-0176)**: `crates/cognia-git-mirror/` (`acquire.rs`, `credential.rs`, `plan.rs`, `runner.rs`) keeps one shared bare-mirror object cache with a unified credential policy and clone budget across `cognia-git`, `cognia-task-workspace`, and desktop/headless workspaces so repeated agent clones never re-download repository history.
+
 ## Related
 
 <Cards>

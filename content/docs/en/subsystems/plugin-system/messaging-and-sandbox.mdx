@@ -8,7 +8,7 @@ description: How Cognia plugins are isolated and how they talk — the new Funct
 <Status variant="experimental" />
 
 <TLDR>
-Plugins never run with raw host privileges. JS plugins evaluate through `PluginSandbox` (`lib/plugin/core/sandbox.ts:34`) — a permission-gated globals surface fed to `new Function` / `AsyncFunction`, never ambient `eval`. OS-level isolation is a separate Node 24 `--permission` re-exec (`lib/plugin/launcher/launchPluginJs.ts:107`). WASM plugins split into a Tauri-IPC client (`lib/plugin/core/wasm-loader.ts:56`) and a browser fallback bounded by the `wasm-grant` preopen ledger (`lib/plugin/core/wasm-runtime.ts:79`). Traffic uses two RPC surfaces — renderer→Rust `transport.ts` and plugin↔plugin `ipc.ts` — plus a typed `message-bus.ts` event bus, all sharing `PLUGIN_MESSAGE_HISTORY_MAX = 500` (`messaging/constants.ts:14`).
+Plugins never run with raw host privileges. JS plugins evaluate through `PluginSandbox` (`lib/plugin/core/sandbox.ts:34`) — a permission-gated globals surface fed to `new Function` / `AsyncFunction`, never ambient `eval`. OS-level isolation is a separate Node 26 `--permission` re-exec (`lib/plugin/launcher/launchPluginJs.ts:107`). WASM plugins split into a Tauri-IPC client (`lib/plugin/core/wasm-loader.ts:56`) and a browser fallback bounded by the `wasm-grant` preopen ledger (`lib/plugin/core/wasm-loader.ts:79`). Traffic uses two RPC surfaces — renderer→Rust `transport.ts` and plugin↔plugin `ipc.ts` — plus a typed `message-bus.ts` event bus, all sharing `PLUGIN_MESSAGE_HISTORY_MAX = 500` (`messaging/constants.ts:14`).
 </TLDR>
 
 <StatGrid>
@@ -177,7 +177,7 @@ That is `hooks-system.ts:884-901`.
 
 ## 5. wasm-loader.ts + wasm-runtime.ts
 
-`wasm-loader.ts` is the **production Tauri path**: `isWasmHostAvailable = isTauri()` (`:44`). `loadWasmDefinition` (`:56`) validates `wasmMain` and `wasm.apiVersion` (`:60-65`), returns a warn-only stub in the browser (`:67-78`), and otherwise calls `invoke("plugin_wasm_load")` (`:88`). It returns `activate → plugin_wasm_activate` (which yields the guest exports, `:100`) and `deactivate → plugin_wasm_deactivate` (`:116`). `callWasmExport → plugin_wasm_call` wraps JSON into a `list<u8>` (`:131-149`); `unloadWasmPlugin → plugin_wasm_unload` (`:155`). The heavy work — compile, capability gating, store lifetime, epoch interruption — lives in Rust under `src-tauri/src/plugin_api/wasm/`.
+`wasm-loader.ts` is the **production Tauri path**: `isWasmHostAvailable = isTauri()` (`:44`). `loadWasmDefinition` (`:56`) validates `wasmMain` and `wasm.apiVersion` (`:60-65`), returns a warn-only stub in the browser (`:67-78`), and otherwise calls `invoke("plugin_wasm_load")` (`:88`). It returns `activate → plugin_wasm_activate` (which yields the guest exports, `:100`) and `deactivate → plugin_wasm_deactivate` (`:116`). `callWasmExport → plugin_wasm_call` wraps JSON into a `list<u8>` (`:131-149`); `unloadWasmPlugin → plugin_wasm_unload` (`:155`). The heavy work — compile, capability gating, store lifetime, epoch interruption — lives in Rust under `crates/cognia-plugin-runtime/src/wasm/`.
 
 `wasm-runtime.ts` is the **browser-side** runtime. Its grant model resolves preopens from `getGrantedPreopens(pluginId)` (`lib/plugin/security/wasm-grant.ts`) **before** building the runtime — an empty or missing grant is a hard early failure (`:79-89`). Host-function imports are pure, with no real FS or net (`:169-182`):
 
@@ -195,7 +195,7 @@ const importObject: WebAssembly.Imports = {
 
 ## 6. launchPluginJs.ts
 
-ADR-0028 Phase 5 — re-exec a plugin JS entry under Node 24 `--permission` so the FS / net / child-process surface is bounded by the manifest's `PluginPermission[]`. The module is pure flag-construction with no I/O. `nodePermissionArgs(scope)` (`:55`) emits `--permission` and then conditionally `--allow-fs-read` / `--allow-fs-write` / `--allow-net` / `--allow-child-process` from CSV lists; **empty lists OMIT the flag** (fail-safe deny, never `*`) (`:56-69`). `deriveScopeFromManifest` (`:81`) maps coarse permissions to concrete path / host / subprocess lists with conservative empty defaults (`:89-96`). `buildLaunchArgv(entryPath, scope, extra)` (`:107`) produces `[...nodePermissionArgs, entryPath, ...extra]`.
+ADR-0028 Phase 5 — re-exec a plugin JS entry under Node 26 `--permission` so the FS / net / child-process surface is bounded by the manifest's `PluginPermission[]`. The module is pure flag-construction with no I/O. `nodePermissionArgs(scope)` (`:55`) emits `--permission` and then conditionally `--allow-fs-read` / `--allow-fs-write` / `--allow-net` / `--allow-child-process` from CSV lists; **empty lists OMIT the flag** (fail-safe deny, never `*`) (`:56-69`). `deriveScopeFromManifest` (`:81`) maps coarse permissions to concrete path / host / subprocess lists with conservative empty defaults (`:89-96`). `buildLaunchArgv(entryPath, scope, extra)` (`:107`) produces `[...nodePermissionArgs, entryPath, ...extra]`.
 
 ## 7. error-bus.ts
 

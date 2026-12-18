@@ -46,7 +46,7 @@ Every adapter directory is the same shape, so once you know one you know all ele
 | `capability.ts` | The static capability flags + A2UI capability matrix for this platform. |
 | `index.ts` | The `createXxxAdapter(opts)` factory that assembles all of the above into a `PlatformAdapter`. |
 
-Signature verification, where it exists, lives in **Rust** (`src-tauri/src/connectors/sigverify/*`) because the
+Signature verification, where it exists, lives in **Rust** (`crates/cognia-connectors/src/sigverify/*`) because the
 static-export caveat means there is no Next.js HTTP server to receive webhooks — the axum server owns the socket
 and hands already-verified frames to TS through Tauri events.
 

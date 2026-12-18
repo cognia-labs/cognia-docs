@@ -1,0 +1,81 @@
+---
+title: Retrieval, Knowledge Bases, Code Graph & Grounding
+description: Unified BM25 + vector RRF retrieval kernel, bindable knowledge bases and workspace knowledge, Tree-sitter + FTS5 Code Graph, chat answer grounding, and encrypted compaction checkpoints (ADR-0115).
+---
+
+# Retrieval, Knowledge Bases, Code Graph & Grounding
+
+<Status variant="stable">ADR-0115 · retrieval · knowledge-base · project-knowledge · sidecar code-graph · lib/rag</Status>
+
+<TLDR>
+  Cognia's retrieval stack converges every domain onto one shared kernel (`lib/retrieval/module.ts`,
+  `components/retrieval/module.ui.ts`, ADR-0115 §12). **Knowledge Bases**
+  (`lib/knowledge-base/module.ts`), **Project Knowledge** (`lib/project-knowledge/module.ts`), and
+  the **Digital Twin** (`lib/twin/module.ts`) participate as members of the `retrieval-domain`
+  collection port so `lib/retrieval/search.ts` ranks them together with BM25 + vector RRF,
+  reranking, and token budgets. Alongside document retrieval, `sidecar/src/services/code-graph/`
+  builds per-repository Tree-sitter + SQLite FTS5 symbol/relation/Markdown graphs, and `lib/rag/` +
+  `packages/rag/` provide chat answer grounding and encrypted compaction checkpoints.
+</TLDR>
+
+<StatGrid>
+  <Stat label="Retrieval modules" value="3" hint="retrieval · knowledge-base · project-knowledge" />
+  <Stat label="Collection port" value="retrieval-domain" hint="workspace · KB · Twin join one RRF ranker" />
+  <Stat label="Code Graph" value="Tree-sitter + FTS5" hint="TS · JS · Python · Rust · Markdown" />
+  <Stat label="ADR" value="0115" hint="unified memory & RAG infrastructure" />
+</StatGrid>
+
+Decision record: [ADR-0115](../adr/0115-unified-memory-rag-infrastructure).
+
+## Unified retrieval and code-graph topology
+
+```mermaid
+flowchart TB
+  Domains["retrieval-domain port members<br/>project-knowledge (workspace files)<br/>knowledge-base (reusable KBs · revisions)<br/>twin (Digital Twin)"]
+  Ingest["Shared ingest & rebuild<br/>lib/retrieval/ingest/{parse,chunk,embed,generation-ingest}.ts<br/>Chat-export importers (ChatGPT · Claude · Slack · Lark · WeChat · DingTalk · Gemini)"]
+  Kernel["Retrieval kernel (lib/retrieval/module.ts)<br/>search.ts (BM25 + vector RRF + rerank + budget)<br/>context.ts (turn retrieval slot) · external.ts (MCP retrieval_* tools)"]
+  CodeGraph["Code Graph (sidecar/src/services/code-graph/)<br/>Tree-sitter extractor · SQLite FTS5 · watcher · markdown.ts"]
+  RAG["Grounding & Compaction (lib/rag/ · packages/rag/)<br/>chat-grounding.ts · compaction-checkpoint.ts · compaction-runtime.ts"]
+
+  Domains --> Ingest --> Kernel
+  Kernel --> RAG
+  CodeGraph --> Kernel
+
+  classDef dom fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef kern fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef cg fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Domains,Ingest dom
+  class Kernel,RAG kern
+  class CodeGraph cg
+```
+
+## Subsystems in detail
+
+- **Retrieval kernel (`lib/retrieval/module.ts`, `components/retrieval/module.ui.ts`)**:
+  - Owns one shared profile (embedding model, vector backend, reranker, query expansion, turn budget) in its own `settings` row (`retrieval-runtime`), plus `lib/retrieval/ingest/` (including chat-export importers for ChatGPT, Claude, DingTalk, Gemini, Lark, Slack, and WeChat) and OCR fallback via the optional `ocr?` port.
+  - Exposes `lib/retrieval/external.ts` for External Bridge `retrieval_*` MCP tools and `lib/retrieval/code-search.ts` for repository code search.
+- **Knowledge Bases (`lib/knowledge-base/module.ts`)**:
+  - Bindable knowledge bases independent of any single workspace or Twin, with revision pinning (`revisions.ts`, `knowledge-base-revisions` port for workflow deployments), progressive session reading (`runtime/{progressive-reading,session-reader}.ts`), reading-scope context (`context.ts`), and workflow ingestion/retrieval nodes.
+- **Project Knowledge (`lib/project-knowledge/module.ts`)**:
+  - Ingests workspace-scoped knowledge files (`Project.knowledgeBase`) into keyword + vector indices (`ingest/{ingest-file,persist}.ts`, `wire-ingest.ts`) and participates in automatic turn retrieval and reindexing via `retrieval-domain`.
+- **Code Graph (`sidecar/src/services/code-graph/`)**:
+  - Extracts symbols, call/import relations, and Markdown heading sections (`markdown.ts`) via Tree-sitter (`languages/{typescript,javascript,python,rust}.ts`, `extractor.ts`, `extraction-pool.ts`, `resolver-pass.ts`) into a per-repository SQLite FTS5 store (`store-sqlite.ts`, `schema.sql`, `index-writer-worker.ts`) kept live by `watcher.ts` and queried via `code-search.ts`.
+- **Chat Grounding & Compaction Checkpoints (`lib/rag/`, `packages/rag/`)**:
+  - `lib/rag/chat-grounding.ts` and `packages/rag/src/{answer-grounding,citation-formatter,hybrid-search,rag-guardrails}.ts` ground assistant answers against retrieved sources; `lib/rag/{compaction-checkpoint,compaction-runtime,profile-dek-store}.ts` persist encrypted compaction checkpoints for hybrid and sliding-window context compaction (optical and plugin compaction strategies were removed in ADR-0268 P3).
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Retrieval kernel | `lib/retrieval/{module,search,context,code-search,external,fingerprint,reindex}.ts`, `lib/retrieval/ingest/` |
+| Knowledge bases & project knowledge | `lib/knowledge-base/{module,revisions,context}.ts`, `lib/project-knowledge/{module,retrieval-domain,wire-ingest}.ts` |
+| Sidecar Code Graph | `sidecar/src/services/code-graph/{code-search,extractor,graph,index-service,store-sqlite,watcher,markdown}.ts` |
+| Grounding & compaction | `lib/rag/{chat-grounding,compaction-checkpoint,compaction-runtime,profile-dek-store}.ts`, `packages/rag/src/` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a new Tree-sitter language to Code Graph | `sidecar/src/services/code-graph/languages/` & register in `languages/index.ts` |
+| Add a new retrieval domain | Provide `retrieval-domain` in the domain's `lib/<id>/module.ts` |
+| Adjust grounding or compaction checkpoints | `lib/rag/chat-grounding.ts` & `lib/rag/compaction-checkpoint.ts` |

@@ -67,7 +67,7 @@ erDiagram
 
 `TwinSourceFormat`（`packages/plugin-contract/src/types/twin/index.ts:36-63`）是每个导入器与 ingest 分发器所依据的联合类型。各族与 `lib/retrieval/ingest/dispatch.ts:72`（`KIND_BY_FORMAT`）一一对应：
 
-- **文档** → `markdown · pdf · docx · xlsx · pptx · odt · odp · html · csv · epub · rtf · code`（路由到 `lib/document/document-processor`；`xlsx` 同时覆盖 `.xls/.xlsm/.ods` 表格）。
+- **文档** → `markdown · pdf · docx · xlsx · pptx · odt · odp · html · csv · epub · rtf · code`（路由到 `packages/document/src/document-processor.ts`；`xlsx` 同时覆盖 `.xls/.xlsm/.ods` 表格）。
 - **聊天** → `chatgpt-export · claude-export · gemini-export · slack-export · lark-export · dingtalk-export · wechat-export`。
 - **邮件** → `mbox · eml`。
 - **代码** → `git-repo`。

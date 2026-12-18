@@ -5,16 +5,16 @@ description: Bidirectional sync between the Dexie skill store and on-disk ~/.cla
 
 # Native sync & security
 
-<Status variant="stable">Desktop only — lib/skills/sync.ts · src-tauri/src/skills (7 files, 13 commands)</Status>
+<Status variant="stable">Desktop only — lib/skills/sync.ts · crates/cognia-skills/src (7 files, 13 commands)</Status>
 
 <TLDR>
   The Dexie skill store is the source of truth; the on-disk `SKILL.md` tree is what other Claude
   tooling actually reads. `lib/skills/sync.ts` pushes rows out and pulls disk edits back in, matching by
   `nativeDirectory` then name slug (`sync.ts:260-262`) and gating every direction with a SHA-256
-  `fingerprint` (`sync.ts:58-86`). The Rust side (`src-tauri/src/skills/`) writes the canonical copy under
+  `fingerprint` (`sync.ts:58-86`). The Rust side (`crates/cognia-skills/src/`) writes the canonical copy under
   `<appData>/cognia/skills/` and projects it to `~/.claude/skills/` + `~/.agents/skills/` as **symlinks on
   Unix, copies on Windows** (`install.rs:226-304`), moving prior copies to `.trash/` on fingerprint change.
-  A 13-command IPC surface (`lib/claude/ipc.ts:381-440`, registered `lib.rs:398-410`) covers scan, install,
+  A 13-command IPC surface (`lib/ai/agent/execution/sidecar-client.ts:381-440`, registered `lib.rs:398-410`) covers scan, install,
   trash, remote-fetch, registry, and an **advisory-only** 9-rule regex security scanner (`scanner.rs:59-126`).
   These operations do not run in the browser — `isTauri()` guards return an `(env)` error (`sync.ts:147-148`).
 </TLDR>
@@ -246,7 +246,7 @@ validating that `dir_name` contains no `/`, `\`, or `..` first.
 
 ## The IPC surface — 13 commands
 
-All declared in `lib/claude/ipc.ts` and dispatched through `transport.call()`; registered in
+All declared in `lib/ai/agent/execution/sidecar-client.ts` and dispatched through `transport.call()`; registered in
 `src-tauri/src/lib.rs:398-410`.
 
 | TS function | Rust command | file:line (TS) | Rust |

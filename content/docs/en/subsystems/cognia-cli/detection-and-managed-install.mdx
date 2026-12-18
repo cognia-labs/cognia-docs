@@ -114,7 +114,7 @@ Signature verification when key is configured."
   Until a real release key is published, authenticity rests on GitHub Releases TLS + the SHA-256
   manifest fetched from the same origin — integrity against corruption, not against a
   compromised release pipeline. The Ed25519 path is fully built and self-arms the moment
-  `RELEASE_PUBLIC_KEY_BASE64` stops being all-zero; `scripts/release-sync-keys.mjs --check`
+  `RELEASE_PUBLIC_KEY_BASE64` stops being all-zero; `scripts/sync/release-sync-keys.mjs --check`
   keeps all three copies in lockstep in CI.
 </Callout>
 

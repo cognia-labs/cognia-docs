@@ -24,7 +24,7 @@ T1–T5 cover orthogonal threat surfaces. Not every session touches every tier.
 | Tier   | Protects                                   | Mechanism                                                          | Lives in                                                       |
 | ------ | ------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------- |
 | **T1** | `Bash` / `Edit` / `Write` / `text_editor`  | OS-native: `bwrap` (Linux), `sandbox-exec` (macOS), runner (Win)  | [OS backends](./os-backends)                                  |
-| **T2** | Plugin JS executors                        | Node 24 `--permission` re-exec from manifest permissions          | [Plugin isolation](./plugin-isolation)                       |
+| **T2** | Plugin JS executors                        | Node 26 `--permission` re-exec from manifest permissions          | [Plugin isolation](./plugin-isolation)                       |
 | **T3** | Plugin WASM modules                        | Wasmtime + WASI, preopens from the grant ledger                   | [Plugin isolation](./plugin-isolation)                       |
 | **T4** | Opt-in stronger isolation for T1's tools   | e2b Firecracker microVM (per-character / per-app tier)            | [microVM & Web](./microvm-and-web)                           |
 | **T5** | `computer_use` (cannot be process-sandboxed) | Per-action policy gate (app / window / url / screen-region)      | [Observability & UI](./observability-and-ui)                 |
@@ -70,15 +70,15 @@ One reference now carries all three — see [microVM & Web](./microvm-and-web).
 
 ### Config field map
 
-All three config fields live on interfaces in `lib/claude/types.ts` (not `lib/db/schema.ts`):
+All three config fields live on interfaces in `packages/agent-config-types/src/index.ts` (not `lib/db/schema.ts`):
 
 | Field                   | Interface     | Location               | Type                          |
 | ----------------------- | ------------- | ---------------------- | ----------------------------- |
-| `sandboxEnabled`        | `ChatSession` | `lib/claude/types.ts:689`  | `boolean \| undefined`        |
-| `sandboxEnabled`        | `Character`   | `lib/claude/types.ts:2054` | `boolean \| undefined`        |
-| `sandboxDefaultEnabled` | `AppSettings` | `lib/claude/types.ts:1545` | `boolean \| undefined`        |
-| `sandboxTier`           | `Character`   | `lib/claude/types.ts:2062` | `"os" \| "microvm" \| undefined` |
-| `sandboxTier`           | `AppSettings` | `lib/claude/types.ts:1555` | `"os" \| "microvm" \| undefined` |
+| `sandboxEnabled`        | `ChatSession` | `packages/agent-config-types/src/index.ts:689`  | `boolean \| undefined`        |
+| `sandboxEnabled`        | `Character`   | `packages/agent-config-types/src/index.ts:2054` | `boolean \| undefined`        |
+| `sandboxDefaultEnabled` | `AppSettings` | `packages/agent-config-types/src/index.ts:1545` | `boolean \| undefined`        |
+| `sandboxTier`           | `Character`   | `packages/agent-config-types/src/index.ts:2062` | `"os" \| "microvm" \| undefined` |
+| `sandboxTier`           | `AppSettings` | `packages/agent-config-types/src/index.ts:1555` | `"os" \| "microvm" \| undefined` |
 
 ## Tool replacement
 

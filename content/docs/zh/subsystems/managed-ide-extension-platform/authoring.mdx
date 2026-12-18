@@ -23,7 +23,7 @@ ide: {
 }
 ```
 
-生成器把 Code 1.128 的实时 extension schema 及全部引用 schema 锁定在 `packages/plugin-sdk/contract/code-1.128-contribution-schemas.json`，生成前会核对精确的上游摘要与来源信息。生成的 `code-1.128-ide.json` catalog hash 同时参与 broker negotiation 与 proxy activation。公共 JSON Schema 自包含，不含外部引用。
+生成器把 Code 1.128 的实时 extension schema 及全部引用 schema 锁定在 `packages/plugin-contract/contract/code-1.128-contribution-schemas.json`，生成前会核对精确的上游摘要与来源信息。生成的 `code-1.128-ide.json` catalog hash 同时参与 broker negotiation 与 proxy activation。公共 JSON Schema 自包含，不含外部引用。
 
 构建产出 TypeScript types/helpers、JSON Schema、engine-neutral IR、穷举 conformance fixtures 与代理 contribution metadata。任何未分类 stable contribution/provider 都会使生成失败。旧 `vscode*` 作者字段只兼容一个主版本，并产生字段级弃用诊断；SDK 只输出 `manifest.ide`。
 

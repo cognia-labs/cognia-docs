@@ -142,7 +142,7 @@ pub fn percentile_micros(&self, q: f64) -> u64 {
 Instrumentation (`span.rs`) is opt-in and ergonomic — an RAII guard records on drop, so it's safe
 across `.await`:
 
-```rust title="src-tauri/src/perf/span.rs:57"
+```rust title="crates/cognia-instrument/src/span.rs:57"
 impl Drop for Guard {
     fn drop(&mut self) {
         REGISTRY.record(self.name, self.start.elapsed(), self.ok);
@@ -212,7 +212,7 @@ and pure formatters. The i18n namespace is `performance`.
 
 | Goal | File |
 | --- | --- |
-| Instrument a backend boundary | `crate::perf::guard("name")` / `timed(name, fut)` (`src-tauri/src/perf/span.rs`) |
+| Instrument a backend boundary | `crate::perf::guard("name")` / `timed(name, fut)` (`crates/cognia-instrument/src/span.rs`) |
 | Change the sample interval bounds | `MIN/MAX_INTERVAL_MS` in `src-tauri/src/perf/sampler.rs` |
 | Add a perf command | `src-tauri/src/perf/commands.rs` + register in `lib.rs` + wrap in `lib/perf/backend/commands.ts` |
 | Add a dashboard tile/chart | `components/performance/` (Recharts + `useThemeColors`) |

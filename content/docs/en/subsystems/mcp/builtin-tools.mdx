@@ -8,7 +8,7 @@ description: The in-process cognia-tools MCP server the sidecar mounts every ses
 <Status variant="stable">Stable · 44 tools · 7 categories · safety-gated</Status>
 
 <TLDR>
-  `sidecar/builtin-tools/index.mjs:buildCogniaToolsServer` assembles an in-process SDK MCP server named
+  `sidecar/src/tools/builtin/:buildCogniaToolsServer` assembles an in-process SDK MCP server named
   **`cognia-tools`** from per-category tool modules — `fileExtras` (13), `git` (9), `process` (9),
   `environment` (3), `shellAdvanced` (1), `terminalRepl` (4), and `lsp` (5, dynamic) — **44 tools** total,
   namespaced `mcp__cognia-tools__<tool>`. Categories are gated by `settings.builtinTools.<category>`
@@ -28,7 +28,7 @@ description: The in-process cognia-tools MCP server the sidecar mounts every ses
 
 ## Assembly
 
-```javascript title="sidecar/builtin-tools/index.mjs:25"
+```javascript title="sidecar/src/tools/builtin/:25"
 const TOOLS_BY_CATEGORY = {
   fileExtras: fileExtrasTools,
   git: gitTools,
@@ -49,7 +49,7 @@ never drift.
 Disabled categories are blocked twice — not mounted, *and* their tool names are added to
 `disallowedTools`:
 
-```javascript title="sidecar/builtin-tools/index.mjs:100"
+```javascript title="sidecar/src/tools/builtin/:100"
 export function namesForDisabledCategories(enabled) {
   /* returns mcp__cognia-tools__<tool> for every category turned off */
 }
@@ -83,7 +83,7 @@ Namespace: `mcp__cognia-tools__<tool>`. Toggles live in **Settings → System �
 `git_changes` · `git_history`. Each validates the repo via `git rev-parse --git-dir`, runs through
 `execFile` (no shell injection), and caps output at 256 KB.
 
-```javascript title="sidecar/builtin-tools/git.mjs:124"
+```javascript title="sidecar/src/tools/builtin/git.mjs:124"
 const argv = ["log", "-n", String(args.limit), "--pretty=format:%H%x09%an%x09%ae%x09%aI%x09%s"]
 ```
 
@@ -95,7 +95,7 @@ Write (HIGH-RISK): `start_process` (allowlisted program, tracks PID), `terminate
 untracked PIDs unless `allowUntracked`). Cross-platform — Windows PowerShell `Get-Process`, POSIX `ps`;
 only PIDs spawned this session are visible to `get_tracked_processes`:
 
-```javascript title="sidecar/builtin-tools/process.mjs:24"
+```javascript title="sidecar/src/tools/builtin/process.mjs:24"
 /** @type {Set<number>} */
 const trackedPids = new Set()
 ```
@@ -105,7 +105,7 @@ const trackedPids = new Set()
 `list_env` · `get_env` · `system_info`. Secret-shaped keys are redacted to `********` unless
 `revealSecrets: true`:
 
-```javascript title="sidecar/builtin-tools/environment.mjs (isSecretKey)"
+```javascript title="sidecar/src/tools/builtin/environment.mjs (isSecretKey)"
 /(key|secret|token|password|credential|passwd|api[_-]?key)/i
 ```
 
@@ -127,7 +127,7 @@ Bound to a per-session LSP resolver; only present when `lspResolver` is supplied
 `lsp_goto_definition` · `lsp_find_references` · `lsp_hover` · `lsp_document_symbols` · `lsp_diagnostics`.
 Positions convert 1-based (editor) → 0-based (LSP):
 
-```javascript title="sidecar/builtin-tools/lsp.mjs:87"
+```javascript title="sidecar/src/tools/builtin/lsp.mjs:87"
 tool(
   "lsp_goto_definition",
   "Find where the symbol at a position is defined. Returns file:line:col locations.",
@@ -148,11 +148,11 @@ All tools share one guard module.
 
 **Path traversal** — `assertPathInside(rootCwd, target)` (line 27) canonicalizes both paths
 (`fs.realpathSync.native` where possible) and refuses escapes via `..` or symlink — consistent with the
-Rust `src-tauri/src/files.rs` guard.
+Rust `crates/cognia-files/src/files.rs` guard.
 
 **Command validation** — `validateShellCommand(command, args)` (line 336) runs three checks:
 
-```javascript title="sidecar/builtin-tools/safety.mjs:336"
+```javascript title="sidecar/src/tools/builtin/safety.mjs:336"
 export function validateShellCommand(command, args) {
   if (typeof command !== "string" || command.trim().length === 0)
     return { safe: false, reason: "command must be a non-empty string" }
@@ -209,9 +209,9 @@ flowchart TB
 
 <Steps>
 <Step>Add `{ "name": "<tool>", "description": "…" }` under a category in `lib/settings/builtin-tools-data.json`.</Step>
-<Step>Register the handler in `sidecar/builtin-tools/<category>.mjs` with `tool(name, description, zodShape, handler)` and export it into the `<category>Tools` array.</Step>
+<Step>Register the handler in `sidecar/src/tools/builtin/<category>.mjs` with `tool(name, description, zodShape, handler)` and export it into the `<category>Tools` array.</Step>
 <Step>`index.mjs` picks it up automatically via `TOOLS_BY_CATEGORY`, gated by `settings.builtinTools.<category>`.</Step>
-<Step>The settings UI (`components/settings/system/builtin-tools-section.tsx`) renders the new toggle from the same JSON — no extra frontend code.</Step>
+<Step>The settings UI (`components/settings/tools/tool-settings-section.tsx`) renders the new toggle from the same JSON — no extra frontend code.</Step>
 </Steps>
 
 ## Related pages

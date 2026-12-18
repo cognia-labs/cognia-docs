@@ -55,7 +55,7 @@ const result = await run.result   // 最终 PluginAgentRunResult
 run.cancel()                      // 中途中止
 ```
 
-`runStreamed` 返回 `PluginAgentRun` —— `text-delta` / `tool-call` / `tool-result` / `result` 事件的异步可迭代，外加 `result` promise 与 `cancel()`。流式事件由 `lib/claude/run-and-capture.ts` 中唯一的 assistant-block 解析循环（经其 `onEvent` 钩子）发出 —— 没有第二份事件解析器。
+`runStreamed` 返回 `PluginAgentRun` —— `text-delta` / `tool-call` / `tool-result` / `result` 事件的异步可迭代，外加 `result` promise 与 `cancel()`。流式事件由 `lib/ai/agent/execution/run-and-capture.ts` 中唯一的 assistant-block 解析循环（经其 `onEvent` 钩子）发出 —— 没有第二份事件解析器。
 
 ## 结构化输出
 
@@ -195,7 +195,7 @@ await ctx.agent.run("...", {
 })
 ```
 
-`fallbackModel` 在主运行失败时对一次性运行重试一次（流式运行不重试 —— 重试会重复发事件）。`trace` 经 `lib/agent-trace/emitter.ts` 向追踪面板发出 `plugin-hook` span（开始/结束 + 用量 + 错误）。
+`fallbackModel` 在主运行失败时对一次性运行重试一次（流式运行不重试 —— 重试会重复发事件）。`trace` 经 `packages/agent-trace/src/emitter.ts` 向追踪面板发出 `plugin-hook` span（开始/结束 + 用量 + 错误）。
 
 ## 权限
 
@@ -210,7 +210,7 @@ await ctx.agent.run("...", {
 | `context.readSharedMemory` | `agent:shared-memory:read` |
 | `context.queryTwinMemory` | `twin:read` |
 
-纯文本运行、上下文提供器/守卫的**注册**、以及 `onStop` 不设门。新权限在 `lib/plugin/core/validation.ts` 与 Rust `crates/cognia-cli/src/cmd_lint.rs` 白名单中同步（有 parity 测试）。
+纯文本运行、上下文提供器/守卫的**注册**、以及 `onStop` 不设门。新权限在 `lib/plugin/core/validation.ts` 与 Rust `crates/cognia-cli/src/commands/lint/` 白名单中同步（有 parity 测试）。
 
 ## 作者辅助
 
@@ -229,6 +229,6 @@ await ctx.agent.run("...", {
 | 注册表 | `lib/plugin/registries/{guardrail,context-provider}-registry.ts` |
 | 接线 | `lib/plugin/core/context.ts`（`createAgentAPI`）；`manager.ts` 中的禁用清理 |
 | 执行器 | `lib/ai/agent/agent-executor.ts`（sessionId · priorMessages · onPostToolUse） |
-| 流式 + 许可 + review 接缝 | `lib/claude/run-and-capture.ts` · sidecar `ai-sdk.mjs` · `claude_tool_result_decision` |
+| 流式 + 许可 + review 接缝 | `lib/ai/agent/execution/run-and-capture.ts` · sidecar `ai-sdk.mjs` · `claude_tool_result_decision` |
 | 工具调用接缝 | `lib/plugin/core/invoke-plugin-tool.ts` |
-| 调度复用 | `lib/squads/agent-team.ts` · `agent-team-runtime.ts` |
+| 调度复用 | `lib/squads/agent-team-runtime.ts` · `agent-team-runtime.ts` |

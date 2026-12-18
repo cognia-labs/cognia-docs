@@ -1,0 +1,80 @@
+---
+title: Fleet、智能体运行驾驶舱与 Harness 演进
+description: 覆盖本机/外部智能体会话与终端的实时 Fleet 控制中心、跨执行形态的 Agent Runs 任务驾驶舱，以及基于证据门控的 Harness 演进闭环（ADR-0040、ADR-0066、ADR-0169、ADR-0237、ADR-0264）。
+---
+
+# Fleet、智能体运行驾驶舱与 Harness 演进
+
+<Status variant="stable">ADR-0040 · ADR-0066 · ADR-0169 · ADR-0237 · /fleet · /agent-runs · /agents/evolution</Status>
+
+<TLDR>
+  三个运维界面共同承担运行中智能体的观测、干预与持续优化：**Fleet**（`lib/fleet/`、`crates/cognia-fleet/`、
+  `/fleet`）追踪实时本机与外部智能体会话（Claude Code hooks、Codex hooks、OpenCode、ACP、终端），支持远程控制
+  与崩溃恢复；**Agent Runs 驾驶舱**（`components/agent-runs/`、`/agent-runs`）将对话轮次、Squad、工作流、
+  交付循环与托管桌面结果统一投影到同一任务面板；**Harness 演进**（`lib/harness/`、`/agents/evolution`，
+  ADR-0237）基于已验证运行证据执行受预算约束、可审查的 Harness 升级。
+</TLDR>
+
+<StatGrid>
+  <Stat label="Fleet 路由" value="/fleet" hint="crates/cognia-fleet/ + lib/fleet/" />
+  <Stat label="任务驾驶舱" value="/agent-runs" hint="components/agent-runs/（全执行类型）" />
+  <Stat label="演进路由" value="/agents/evolution" hint="lib/harness/（ADR-0237）" />
+  <Stat label="关联 ADR" value="5" hint="0040 · 0066 · 0169 · 0237 · 0264" />
+</StatGrid>
+
+架构决策记录：[ADR-0040](../adr/0040-hooks-mechanism-completion)、[ADR-0066](../adr/0066-agent-team-task-board)、[ADR-0169](../adr/0169-one-runtime-one-review-one-control-machine)、[ADR-0237](../adr/0237-an-agents-harness-evolves-through-probed-approved-versions) 与 [ADR-0264](../adr/0264-a-delivery-plugin-drives-the-stages-and-the-host-keeps-acceptance)。
+
+## 三大控制面协同架构
+
+```mermaid
+flowchart TB
+  Agents["运行中智能体进程<br/>Claude Code · Codex · OpenCode · ACP · 托管会话 · 终端"]
+  RustFleet["crates/cognia-fleet/src/<br/>registry · routes · control · terminal · recovery · outbox"]
+  WebFleet["lib/fleet/<br/>unified-fleet-store · canonical-projection · acp-fleet-projection · fleet-remote-actions"]
+  Cockpit["/agent-runs 任务驾驶舱<br/>components/agent-runs/ · executionRuns 投影"]
+  Harness["/agents/evolution（ADR-0237）<br/>lib/harness/（machine · ledger · evidence · benchmark · budget · experience · overlay）"]
+
+  Agents --> RustFleet --> WebFleet
+  WebFleet --> Cockpit
+  Cockpit --> Harness
+
+  classDef agent fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef fleet fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef evo fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Agents agent
+  class RustFleet,WebFleet,Cockpit fleet
+  class Harness evo
+```
+
+## Fleet 控制中心（`crates/cognia-fleet/`、`lib/fleet/`、`/fleet`）
+
+- **Rust Fleet 服务**（`crates/cognia-fleet/src/`）：`registry.rs` 维护活跃会话注册表；`routes.rs` 承接 Claude Code hooks（`lib/fleet/claude-code-hooks.ts`）、Codex hooks（`codex_hooks.rs`、`codex.rs`）与 OpenCode（`opencode.rs`）入口；`control.rs` 与 `terminal.rs` 执行停止、聚焦与终端控制；`install.rs` 安装钩子集成；`recovery.rs` 与 `outbox.rs` 恢复中断会话；`companion.rs` 将实时状态镜像至配对手机和浏览器（同时供移动端 Glance 抽屉消费）。
+- **前端投影**（`lib/fleet/`）：`unified-fleet-store.ts`、`canonical-projection.ts`、`acp-fleet-projection.ts` 与 `managed-session-projection.ts` 将异构会话归一化为单一实时流（`fleet-stream-store.ts`、`now-ticker-store.ts`），支持远程动作分发（`fleet-remote-actions.ts`）。
+
+## Agent Runs 任务驾驶舱（`components/agent-runs/`、`/agent-runs`）
+
+- 在 `executionRuns` / `executionRunEvents`（ADR-0169）上提供统一驾驶舱，汇总聊天运行、Squad、工作流、交付决策（ADR-0264）与托管桌面执行结果。
+- 配对客户端复用同一投影与 Companion RPC 控制接口查看并干预宿主运行。
+
+## Harness 演进闭环（`lib/harness/`、`/agents/evolution`，ADR-0237）
+
+- **状态机与预算**：`lib/harness/machine.ts`、`budget.ts` 与 `risk.ts` 约束「提议 → 探测 → 基准验证 → 审批 → 采纳」状态流转，严格限制 token 与迭代预算。
+- **证据与经验库**：`evidence.ts`、`ledger.ts`、`benchmark.ts`、`checks.ts`、`reflect.ts` 与 `experience.ts` 沉淀结构化运行证据，对比候选 Harness 覆盖版本（`overlay.ts`、`context-tree.ts`），并在重复失败后触发演进建议（`failure-offer.ts`）。
+- **治理集成**：Harness 采纳进入合并前冲突账本（`lib/governance/`），并复用 `lib/ai/eval/recommendation-application.ts`。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| Rust Fleet crate | `crates/cognia-fleet/src/{registry,routes,control,terminal,codex,codex_hooks,opencode,install,recovery,companion,commands}.rs` |
+| 前端 Fleet | `lib/fleet/{unified-fleet-store,canonical-projection,acp-fleet-projection,managed-session-projection,fleet-remote-actions}.ts`、`app/(app)/fleet/` |
+| Agent Runs 驾驶舱 | `app/(app)/agent-runs/`、`components/agent-runs/`、`hooks/agent-runs/`、`types/agent-runs/` |
+| Harness 演进 | `lib/harness/{machine,ledger,evidence,benchmark,budget,checks,experience,overlay,reflect,risk,failure-offer}.ts`、`app/(app)/agents/evolution/` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 为 Fleet 接入新的外部 CLI Hook 入口 | `crates/cognia-fleet/src/routes.rs` 与 `lib/fleet/canonical-projection.ts` |
+| 扩展 `/agent-runs` 驾驶舱列或交付卡片 | `components/agent-runs/` 与 `hooks/agent-runs/` |
+| 调整 Harness 演进预算或校验规则 | `lib/harness/budget.ts`、`lib/harness/checks.ts`、`lib/harness/machine.ts` |

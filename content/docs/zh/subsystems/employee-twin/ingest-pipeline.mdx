@@ -57,7 +57,7 @@ const redaction = redactText(
 
 ### 1 · dispatch
 
-`dispatchSource(format)`（`lib/retrieval/ingest/dispatch.ts:102`）是纯路由 —— 给定 `TwinSourceFormat`，返回 `{ kind, routesToDocumentProcessor, importerKey? }`。文档格式（`DOCUMENT_FORMATS`，`dispatch.ts:31`）走 `lib/document/document-processor`；聊天 / 邮件 / 代码格式指定一个导入器（见 [导入器](./importers)）。未知格式抛错。`detectSourceFormat(filename)`（`dispatch.ts:201`）为上传器把扩展名映射成格式。
+`dispatchSource(format)`（`lib/retrieval/ingest/dispatch.ts:102`）是纯路由 —— 给定 `TwinSourceFormat`，返回 `{ kind, routesToDocumentProcessor, importerKey? }`。文档格式（`DOCUMENT_FORMATS`，`dispatch.ts:31`）走 `packages/document/src/document-processor.ts`；聊天 / 邮件 / 代码格式指定一个导入器（见 [导入器](./importers)）。未知格式抛错。`detectSourceFormat(filename)`（`dispatch.ts:201`）为上传器把扩展名映射成格式。
 
 ### 2 · parse
 

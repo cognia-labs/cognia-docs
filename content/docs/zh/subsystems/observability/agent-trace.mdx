@@ -8,7 +8,7 @@ description: lib/agent-trace span 流水线 —— 对齐 OTel-GenAI 的 AgentTr
 <Status variant="stable" />
 
 <TLDR>
-  Agent-trace 是一条纯 TS 的 span 流水线。`lib/agent-trace/emitter.ts` 在一个
+  Agent-trace 是一条纯 TS 的 span 流水线。`packages/agent-trace/src/emitter.ts` 在一个
   `Map<spanId, AgentTraceSpan>` 中缓存进行中的 span；`startSpan` → `recordEvent` → `endSpan` 把
   完成的 span 交给一个已注册的 writer。`lib/logging/bootstrap.ts` 把该 writer 接到
   `dispatchSpanToTransports`，后者将 span 转换为一个 `StructuredLogEntry`（`spanToLogEntry`）并
@@ -58,7 +58,7 @@ export interface AgentTraceSpan {
 
 ## 发射器
 
-```ts title="lib/agent-trace/emitter.ts (the lifecycle)"
+```ts title="packages/agent-trace/src/emitter.ts (the lifecycle)"
 const h = startSpan({ operationName: "invoke_agent", providerName: "anthropic",
   surface: "chat", traceId, sessionId })          // → SpanHandle { spanId, traceId }
 recordEvent(h.spanId, { name: "tool_call", at: Date.now() })
@@ -67,7 +67,7 @@ endSpan(h.spanId, { usage, costUsdEstimate, outputPreview })
 
 `endSpan`（`emitter.ts:165`）是幂等的，且绝不向调用方抛出 —— writer 错误会被吞掉：
 
-```ts title="lib/agent-trace/emitter.ts:165"
+```ts title="packages/agent-trace/src/emitter.ts:165"
 export function endSpan(spanId: string, input: EndSpanInput = {}): AgentTraceSpan | null {
   const span = activeSpans.get(spanId)
   if (!span) return null
@@ -108,12 +108,12 @@ Span 在精心挑选的边界处被植入（与 perf 热点注册表同一哲学
 
 | 生产方 | Span | 调用点 |
 | --- | --- | --- |
-| **聊天回合** | `invoke_agent` / `anthropic` / `chat`；traceId+spanId 回写进 `SendOptions` | `hooks/chat/use-claude-chat.ts:855`（start）、`:1534`（success）、`:1257`（`turn_error`） |
+| **聊天回合** | `invoke_agent` / `anthropic` / `chat`；traceId+spanId 回写进 `SendOptions` | `hooks/chat/use-agent-chat.ts:855`（start）、`:1534`（success）、`:1257`（`turn_error`） |
 | **聊天工具调用** | `execute_tool` 子 span，父挂在该回合下 | `chat-tool-spans.ts:138`，经 `handleSdkEventForToolSpans`（`use-claude-chat.ts:1400`） |
 | **Agent Team 派发** | `invoke_agent` / `cognia.team` / `agent-team` | `lib/squads/teammate/dispatch-teammate.ts:246`（start）、`:290`（带 usage 的 success） |
 | **外部 agent 桥接** | `invoke_agent`，provider 由协议决定，带 `handoff` | `lib/ai/agent/external/session/agent-trace-bridge.ts:74` |
 | **插件钩子** | `execute_tool` / `cognia.plugin` / `plugin-hook`，自测量 | `lib/plugin/messaging/hooks-system.ts:125`（`emitFinishedSpan`） |
-| **工作流 LLM 节点** | `chat` / `cognia.workflow` / `workflow` | `lib/workflow/nodes/built-ins.ts:308`（`ai.classify`/`ai.extract` 经此委派） |
+| **工作流 LLM 节点** | `chat` / `cognia.workflow` / `workflow` | `lib/workflow/nodes/:308`（`ai.classify`/`ai.extract` 经此委派） |
 
 `chat-tool-spans.ts` 把 Claude SDK 的 `tool_use`/`tool_result` 块桥接成子 span，以 `sessionId → tool_use_id → spanId` 为键；`mcp__` 前缀的工具名映射到 provider `cognia.plugin`，其余映射到 `anthropic`。
 
@@ -215,7 +215,7 @@ eval 子系统也会读取 span（`lib/ai/eval/targets/{chat,team,workflow}.ts` 
 
 | 目标 | 文件 |
 | --- | --- |
-| 为一个新边界插桩 | 从 `lib/agent-trace/emitter` 调用 `startSpan`/`endSpan`（或 `emitFinishedSpan`） |
+| 为一个新边界插桩 | 从 `packages/agent-trace/src/emitter.ts` 调用 `startSpan`/`endSpan`（或 `emitFinishedSpan`） |
 | 新增一个 span 字段 | `types/agent-trace/span.ts` + 在 `span-to-otlp.ts` 中映射 + 在仪表盘中呈现 |
-| 新增一个 OTLP 属性 | `lib/agent-trace/span-to-otlp.ts:182` 中的 `buildSpanAttributes` |
+| 新增一个 OTLP 属性 | `packages/agent-trace/src/span-to-otlp.ts:182` 中的 `buildSpanAttributes` |
 | 以不同方式持久化/聚合 | `lib/db/agent-traces.ts` |

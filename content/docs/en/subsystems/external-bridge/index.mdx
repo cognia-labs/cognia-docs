@@ -18,7 +18,7 @@ description: A deny-by-default MCP server that exposes Cognia's runtime entities
   against a per-scope whitelist that is **deny-by-default** — a fresh install grants only
   `retrieval:code` and `retrieval:project`, which reach nothing until a workspace root is granted — and writes one row to `mcpAuditLog` (capped 10,000 rows or 30 days).
   The MCP server skeleton (`mcp-server/server.ts:buildMcpServer`) is transport-agnostic: a Node sidecar
-  runs it over **stdio**, and the Tauri Rust side (`src-tauri/src/mcp_server/`, axum) serves the same
+  runs it over **stdio**, and the Tauri Rust side (`crates/cognia-mcp-server/src/`, axum) serves the same
   sidecar over **HTTP** with bearer auth. `computer_use` is routed through a dedicated
   `automation_proxy` side-channel so it is gated + rate-limited by the same automation permission gate
   as in-app Computer Use.
@@ -65,7 +65,7 @@ flowchart TB
 
   subgraph Transport["Transport layer"]
     Stdio["stdio<br/>standalone-entry.ts (node sidecar)"]
-    Http["HTTP · axum<br/>src-tauri/src/mcp_server/ · bearer auth"]
+    Http["HTTP · axum<br/>crates/cognia-mcp-server/src/ · bearer auth"]
   end
 
   subgraph Server["mcp-server/server.ts · buildMcpServer"]
@@ -130,7 +130,7 @@ lib/external-bridge/
     scheduling.ts spawn-task.ts inbound.ts workflow.ts
     browser.ts workspace.ts
 
-src-tauri/src/mcp_server/
+crates/cognia-mcp-server/src/
   mod.rs commands.rs http_server.rs sidecar.rs types.rs automation_proxy.rs
 
 lib/db/mcp-audit-log.ts   # the one Dexie table the bridge owns (mcpAuditLog)

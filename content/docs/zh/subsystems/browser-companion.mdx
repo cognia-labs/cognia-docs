@@ -1,0 +1,72 @@
+---
+title: 浏览器伴侣扩展（Browser Companion）
+description: Chrome/Edge 伴侣扩展的宿主桥接层——冻结的 agent-safe-v1 驱动协议、hello.features 能力协商、DPoP 设备签名、富上下文采集与会话浏览器绑定（ADR-0154、ADR-0228、ADR-0242）。
+---
+
+# 浏览器伴侣扩展（Browser Companion）
+
+<Status variant="stable">ADR-0154 · ADR-0228 · ADR-0242 · browser-companion 模块 · @cognia/companion-client</Status>
+
+<TLDR>
+  Browser Companion 通过共享协议包 `packages/companion-client/` 与 `browser-companion` 宿主模块
+  （`lib/browser-companion/module.ts`），将独立仓库的 Chrome/Edge 扩展
+  （[cognia-labs/cognia-browser-extension](https://github.com/cognia-labs/cognia-browser-extension)，
+  由 `integrations/browser-companion.json` 固定版本）接入 Cognia 宿主。扩展以 DPoP 签名 P-256
+  设备密钥配对，向对话推送富网页上下文与附件，并在冻结的 `agent-safe-v1` 驱动协议与显式能力协商
+  （`hello.features` 对齐 `packages/companion-client/src/browser-agent-protocol.json` 中的
+  `operationFeatures`）约束下接受智能体驱动。
+</TLDR>
+
+<StatGrid>
+  <Stat label="宿主清单" value="lib/browser-companion/module.ts" hint="独占 browserAgentBindings · capabilityContributions" />
+  <Stat label="协议客户端包" value="packages/companion-client/" hint="DPoP · browser-agent-protocol.json" />
+  <Stat label="驱动 Profile" value="agent-safe-v1" hint="已冻结；新操作须经 hello.features 声明" />
+  <Stat label="关联 ADR" value="3" hint="0154 · 0228 · 0242" />
+</StatGrid>
+
+架构决策记录：[ADR-0154](../adr/0154-browser-companion)、[ADR-0228](../adr/0228-the-browser-companion-captures-richly-and-can-be-driven) 与 [ADR-0242](../adr/0242-the-browser-companion-names-the-capabilities-it-adds)。
+
+## 协议与能力门控时序
+
+```mermaid
+sequenceDiagram
+  participant Ext as 浏览器扩展<br/>(cognia-browser-extension)
+  participant Client as @cognia/companion-client<br/>(dpop · device-signer · protocol.json)
+  participant Host as 宿主 Companion 与 browser-companion<br/>(host-transport · host-dispatch · agent-bindings)
+  participant Conv as 绑定对话<br/>(agent-grant · browserAgentBindings)
+
+  Ext->>Client: 配对与签名（P-256 + DPoP）
+  Client->>Host: hello { profile: "agent-safe-v1", features: [...] }
+  Ext->>Host: 富采集 / 提交（clip-to-bytes · attachments）
+  Host->>Conv: 建会话或续聊 + 绑定 deviceId（Dexie v271）
+  Conv->>Host: 发起浏览器操作请求
+  Host->>Host: 校验 operationFeatures[op] ∈ hello.features
+  alt 扩展已声明该能力
+    Host->>Ext: 分发受控浏览器操作
+    Ext-->>Host: 返回结果
+  else 扩展未声明该能力
+    Host-->>Conv: Fail-closed 拒绝
+  end
+```
+
+## 核心不变量
+
+- **冻结 `agent-safe-v1`（ADR-0242）**：任何新增浏览器驱动操作都必须作为具名能力出现在 `hello.features` 中，并在 `packages/companion-client/src/browser-agent-protocol.json` 的 `operationFeatures` 中建立映射；对未声明该能力的浏览器扩展，宿主直接拒绝。
+- **独立绑定表（Dexie v271）**：`lib/db/browser-agent-bindings.ts`（`browserAgentBindings`，主键 `&sessionId`）单独记录每条会话绑定的浏览器设备，与可清理的提交历史解耦，避免历史清理误断绑定。
+- **能力授权与提示词**：`lib/browser-companion/agent-grant.ts` 通过 `capabilityContributions` 为来自浏览器的会话注入受控能力；`lib/browser-companion/prompts.ts` 向提示词中心注册浏览器上下文前言。
+- **富采集与状态回传**：`attachments.ts`、`build-prompt.ts`、`limits.ts`、`run-status.ts` 与 `status-notifier.ts` 限制载荷上限、格式化采集上下文，并把运行状态实时推送回扩展侧。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 协议与签名客户端 | `packages/companion-client/src/{browser-agent-protocol.json,browser-companion.ts,browser-enrollment-payload.ts,device-signer.ts,dpop.ts,clip-to-bytes.ts,session.ts}` |
+| 宿主模块与分发 | `lib/browser-companion/{module,host-dispatch,host-transport,agent-bindings,agent-grant,prompts,service,targets,limits}.ts` |
+| 持久化与设置 | `lib/db/browser-agent-bindings.ts`、`lib/db/browser-submissions*.ts`、`components/settings/companion/` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 新增浏览器驱动操作 | 在 `packages/companion-client/src/browser-agent-protocol.json`（`operationFeatures`）+ `lib/browser-companion/host-dispatch.ts` + 扩展 `hello.features` 同步添加 |
+| 调整采集大小限制或提示词前缀 | `lib/browser-companion/limits.ts` 与 `lib/browser-companion/prompts.ts` |

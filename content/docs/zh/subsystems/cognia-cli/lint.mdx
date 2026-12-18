@@ -22,7 +22,7 @@ description: cognia plugin lint —— 针对 plugin.json 的诊断码目录、�
 `cognia plugin lint [--path .] [--json]`。manifest 由 `read_plugin_manifest`（位于 `main.rs`）定位 —— 根目录下的 `plugin.json`，回退到 `manifest/plugin.json`。
 
 ```rust
-// crates/cognia-cli/src/cmd_lint.rs (abridged)
+// crates/cognia-cli/src/commands/lint/ (abridged)
 pub enum Severity { Error, Warning, Notice }    // serialized lowercase
 
 pub struct Diagnostic {

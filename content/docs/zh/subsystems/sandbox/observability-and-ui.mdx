@@ -104,9 +104,9 @@ absolute-form HTTP，不支持 SOCKS、raw TCP、UDP 或直接 DNS。目标在 a
 
 ## Onboarding 导览幻灯片 —— 已发布
 
-`components/shell/onboarding-dialog.tsx` 将沙盒放在导览幻灯片的首位（`TOUR_SLIDES[0]`，第 61-64 行）。该幻灯片的 CTA 链接到 `/settings?section=sandbox`：
+`components/providers/onboarding-gate.tsx` 将沙盒放在导览幻灯片的首位（`TOUR_SLIDES[0]`，第 61-64 行）。该幻灯片的 CTA 链接到 `/settings?section=sandbox`：
 
-```ts title="components/shell/onboarding-dialog.tsx:61-64"
+```ts title="components/providers/onboarding-gate.tsx:61-64"
 { id: "sandbox", icon: ShieldCheckIcon, href: "/settings?section=sandbox" }
 ```
 

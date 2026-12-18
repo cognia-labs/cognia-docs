@@ -1,0 +1,66 @@
+---
+title: Playbooks（可编译技能剧本）
+description: 由多个技能组合而成的 Playbook，其 references/flow.yaml 可确定性编译为派生只读工作流并通过 fresh-workflows 端口供各运行面消费（ADR-0254）。
+---
+
+# Playbooks（可编译技能剧本）
+
+<Status variant="beta">ADR-0254 · playbooks 宿主模块（beta）· fresh-workflows 端口</Status>
+
+<TLDR>
+  **Playbook**（ADR-0254）是由其他技能组合而成的复合技能，其 `references/flow.yaml` 文件可确定性编译为
+  一份派生的只读可视化工作流。纯格式定义、解析器与编译器位于 `lib/skills/playbook/`；`playbooks` 模块
+  （`lib/playbooks/module.ts`）零模块依赖，负责将每个 Playbook 的派生工作流保持最新，并通过
+  `fresh-workflows` 端口（`types/modules/ports/fresh-workflows.ts`）向 `/workflow` 与评测目标提供
+  `loadFreshWorkflow`。
+</TLDR>
+
+<StatGrid>
+  <Stat label="宿主清单" value="lib/playbooks/module.ts" hint="stage: beta · dependsOn: []" />
+  <Stat label="纯编译器" value="lib/skills/playbook/" hint="flow-schema · parse-flow · compile" />
+  <Stat label="提供端口" value="fresh-workflows" hint="lib/playbooks/fresh-workflows-port.ts" />
+  <Stat label="关联 ADR" value="0254" hint="技能 → 只读派生工作流" />
+</StatGrid>
+
+架构决策记录：[ADR-0254](../adr/0254-a-playbook-is-a-skill-that-compiles-to-a-workflow)。
+
+## 编译管线
+
+```mermaid
+flowchart LR
+  Skill["含 references/flow.yaml 的技能"]
+  Parse["纯解析与 Schema<br/>lib/skills/playbook/{flow-schema,parse-flow}.ts"]
+  Compile["纯编译器<br/>lib/skills/playbook/compile.ts"]
+  Sync["派生工作流同步<br/>lib/playbooks/derived-workflow.ts"]
+  Port["fresh-workflows 端口<br/>lib/playbooks/fresh-workflows-port.ts"]
+  Runners["消费方<br/>工作流编辑器（作为工作流打开）· /workflow · 评测目标"]
+
+  Skill --> Parse --> Compile --> Sync --> Port --> Runners
+
+  classDef pure fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  classDef mod fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef ui fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  class Parse,Compile pure
+  class Sync,Port mod
+  class Skill,Runners ui
+```
+
+## 关键不变量
+
+- **单一真相源**：技能中的 `references/flow.yaml` 是唯一权威源；生成的 Dexie 工作流行属于**派生只读副本**，源技能变更时自动重编，避免工作流图与技能漂移。
+- **零跨模块依赖**：`lib/playbooks/module.ts` 声明 `dependsOn: []`，仅通过数据层读写技能与工作流。
+- **端口解耦新鲜读取**：UI 外的运行方（`/workflow` 斜杠命令、评测目标）经由工作流模块调用 `fresh-workflows` 端口（`lib/playbooks/fresh-workflows-port.ts`），不直接导入 `lib/playbooks/`；UI 侧跳转链接由 `lib/skills/playbook/open-href.ts` 生成。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 纯流程格式与编译器 | `lib/skills/playbook/{flow-schema,parse-flow,compile,open-href}.ts` |
+| Playbooks 模块与端口 | `lib/playbooks/{module,derived-workflow,fresh-workflows-port}.ts`、`types/modules/ports/fresh-workflows.ts` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 新增 `flow.yaml` 步骤类型或校验规则 | `lib/skills/playbook/flow-schema.ts`、`parse-flow.ts` 与 `compile.ts` |
+| 调整派生工作流刷新或持久化策略 | `lib/playbooks/derived-workflow.ts` |

@@ -213,7 +213,7 @@ over a `today/week/month/all` window via `aggregateStatsAll`. These are the brid
 
 `useLogPanelFilters` (`hooks/logging/use-log-panel-filters.ts`) owns the entire filter/view/pagination/
 bookmark/preset/search-history/density state, localStorage-backed (bookmarks at
-`cognia-log-bookmarks`, density at `cognia-log-density`, presets via `lib/logging/filter-presets.ts`).
+`cognia-log-bookmarks`, density at `cognia-log-density`, presets via `packages/logging/src/filter-presets.ts`).
 `useLogPanelUrlSync` mirrors that state to the query string — read once on mount (ref-guarded),
 written via `window.history.replaceState` (chosen over `router.replace` for the static-export build) —
 so a filtered view is a shareable URL. `useTransportHealth` polls `getTransportHealthSnapshot()` +

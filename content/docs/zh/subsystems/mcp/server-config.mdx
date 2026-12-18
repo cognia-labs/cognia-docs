@@ -9,7 +9,7 @@ description: McpServer 配置模型及其 Dexie 存储——transport 联合类�
 
 <TLDR>
   一张 Dexie 表 `mcpServers` 持有每一个 MCP 服务器定义。其行类型（`McpServer`，
-  `lib/claude/types.ts:1969`）带有一个 `transport` 判别符，以及一个随 transport 形态而定的 `config`
+  `packages/agent-config-types/src/index.ts:1969`）带有一个 `transport` 判别符，以及一个随 transport 形态而定的 `config`
   blob（stdio → `{ command, args?, env? }`；http/sse → `{ url, headers? }`）。`mcp-servers.ts` 是
   CRUD 层：每次 create/update/delete 都会刷新 `updatedAt`，并触发一个 **fire-and-forget** 的
   `scheduleSyncFor(appsEnabled)`，使变更被镜像到相关的外部 CLI 配置文件。
@@ -19,11 +19,11 @@ description: McpServer 配置模型及其 Dexie 存储——transport 联合类�
 
 ## 配置模型
 
-```typescript title="lib/claude/types.ts:1948"
+```typescript title="packages/agent-config-types/src/index.ts:1948"
 export type McpTransport = "stdio" | "sse" | "http"
 ```
 
-```typescript title="lib/claude/types.ts:1969"
+```typescript title="packages/agent-config-types/src/index.ts:1969"
 export interface McpServer {
   id: string // mcp_${timestamp}_${random} (newId(), mcp-servers.ts:5)
   name: string // trimmed; "" coerces to "unnamed"
@@ -141,7 +141,7 @@ export function buildMcpServerMap(servers: McpServer[]): Record<string, Record<s
 
 ### → Sidecar 能力发现（`discoverMcpServerViaSidecar`）
 
-Test 按钮和 workflow 工具选择器把已存储的 server 交给 `lib/claude/feature-call.ts`。该封装先执行 MCP policy，在可信宿主解析 `SecretRef`，再通过 allowlist 中的 `mcp-discover` feature call 发送临时定义。`sidecar/dispatch/mcp-runtime-gateway.mjs` 使用官方 client-managed transport，复用 AI SDK/OAuth 的 socket 级 DNS 与重定向防护，列出 tools/resources/prompts，并保证 client 与 dispatcher 被拆除。
+Test 按钮和 workflow 工具选择器把已存储的 server 交给 `sidecar/src/host/feature-call/index.ts`。该封装先执行 MCP policy，在可信宿主解析 `SecretRef`，再通过 allowlist 中的 `mcp-discover` feature call 发送临时定义。`sidecar/src/mcp/client/broker.ts` 使用官方 client-managed transport，复用 AI SDK/OAuth 的 socket 级 DNS 与重定向防护，列出 tools/resources/prompts，并保证 client 与 dispatcher 被拆除。
 
 ## 按工具的禁用规则
 

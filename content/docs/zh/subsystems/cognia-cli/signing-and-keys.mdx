@@ -1,6 +1,6 @@
 ---
 title: 签名与密钥
-description: Ed25519 作者签名（keygen / sign / verify）、用 cognia plugin info 检视 bundle 或目录、SHA-256 公钥指纹，以及由 scripts/release-sync-keys.mjs 保持同步的三份 release key 镜像。
+description: Ed25519 作者签名（keygen / sign / verify）、用 cognia plugin info 检视 bundle 或目录、SHA-256 公钥指纹，以及由 scripts/sync/release-sync-keys.mjs 保持同步的三份 release key 镜像。
 ---
 
 # 签名与密钥
@@ -11,7 +11,7 @@ description: Ed25519 作者签名（keygen / sign / verify）、用 cognia plugi
   签名（`signing.rs:61-63`）；分离的 base64 签名存放在 `<bundle>.zip.sig`，并对照
   `plugin.json author.publicKey` 验证。**release key**
   （`RELEASE_PUBLIC_KEY_BASE64`，权威源在 `crates/cognia-cli/src/release_key.rs:25`，当前
-  是一个全零占位符）对 CLI release tarball 签名，并由 `scripts/release-sync-keys.mjs`
+  是一个全零占位符）对 CLI release tarball 签名，并由 `scripts/sync/release-sync-keys.mjs`
   镜像到 Tauri 下载器和一个 TS 模块（CI 运行 `--check`）。各处的身份标识都是
   原始 32 字节公钥的 SHA-256 十六进制指纹（`signing.rs:55-59`）。
 </TLDR>
@@ -115,7 +115,7 @@ wasmApiVersion?}`（`cmd_info.rs:65-173`）。
 
 `cognia release-key` 让操作者无需读取源码即可查看权威副本。人类输出会展示 public key、SHA-256 fingerprint、placeholder 状态和当前签名策略；`--json` 输出 `{schemaVersion, ok, action, publicKey, placeholder, fingerprint, signaturePolicy}`，便于 release pipeline 和支持脚本消费。`cognia release-verify <artifact> --checksums <checksums.txt>` 是下载器的离线 counterpart：SHA-256 始终强制执行；一旦 release key 被替换为真实密钥，它会默认验证 `<artifact>.sig`，除非 `--signature` 指向另一个 detached signature 文件。当本地路径无法推导 release asset 名称，或文件在校验前被改名时，用 `--artifact-name` 指定 `checksums.txt` 中的名称；该值必须是 release asset 文件名本身，不能是路径或空白字符串。它的 `--json` 模式会把本地文件读取错误、缺失或无效 artifact name、checksum mismatch、缺失 checksum 条目和签名失败都放进同一个 `schemaVersion: 1` stdout payload；非零退出走安静的 JSON failure 路径，脚本不需要从 stderr 过滤人类诊断。
 
-`scripts/release-sync-keys.mjs` 让镜像保持诚实：它用正则从权威文件中提取该常量（`release-sync-keys.mjs:31-39`），重写两个镜像（`:41-62`），并在 `--check` 模式下（`:68-75`）在出现漂移时以非零退出 —— 即 CI 守卫。release 私钥从不进入仓库；它只存在于 release runner 上。
+`scripts/sync/release-sync-keys.mjs` 让镜像保持诚实：它用正则从权威文件中提取该常量（`release-sync-keys.mjs:31-39`），重写两个镜像（`:41-62`），并在 `--check` 模式下（`:68-75`）在出现漂移时以非零退出 —— 即 CI 守卫。release 私钥从不进入仓库；它只存在于 release runner 上。
 
 ```mermaid
 flowchart LR

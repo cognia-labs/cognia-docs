@@ -10,7 +10,7 @@ description: "The four isolation families in cognia-next — the ADR-0028 five-t
 <TLDR>
   "Sandbox" in cognia-next is **four distinct families**, not one runtime. The main family is the
   ADR-0028 **execution sandbox**: a five-tier hybrid (OS-native `bwrap` / `sandbox-exec` /
-  Windows runner, Node 24 `--permission`, Wasmtime, e2b microVM, and a per-action policy gate)
+  Windows runner, Node 26 `--permission`, Wasmtime, e2b microVM, and a per-action policy gate)
   that confines `Bash` / `Edit` / `Write` / `text_editor` tool calls. Alongside it sit the
   **CUA remote sandbox** (a Dockerized desktop driven over WebSocket — ADR-0020), the
   **plugin isolation** stack (renderer `PluginSandbox`, T2 Node permission re-exec, T3 WASM
@@ -36,7 +36,7 @@ different isolation mechanisms. Read this table first.
 | ----------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- | ---- | --------------------------------------- |
 | **Execution sandbox**   | Model tool calls (`Bash` / `Edit` / `Write` / editor)    | OS-native (`bwrap`/`sandbox-exec`/runner) · microVM · per-action policy   | 0028 | Linux/macOS/Windows real                |
 | **CUA remote sandbox**  | Computer-use (GUI driving) on a remote desktop           | Docker `cua-xfce` container driven over WebSocket                          | 0020 | Fully wired                             |
-| **Plugin isolation**    | Third-party plugin code (JS / Node / WASM)               | `PluginSandbox` globals · Node 24 `--permission` · Wasmtime/WASI          | 0028 | Renderer + T2/T3 wired                  |
+| **Plugin isolation**    | Third-party plugin code (JS / Node / WASM)               | `PluginSandbox` globals · Node 26 `--permission` · Wasmtime/WASI          | 0028 | Renderer + T2/T3 wired                  |
 | **Rendering sandbox**   | One-shot model artifacts (HTML / SVG / React)            | iframe + CSP + DOMPurify (see [Artifacts / Sandbox](../artifacts-sandbox)) | —    | Stable                                  |
 
 There is no fifth family. `lib/sandbox/web` used to hold a stub for a "web code-execution sandbox"
@@ -148,6 +148,15 @@ flowchart TB
     <File name="lib/db/sandbox-connections.ts — Dexie v57 sandboxConnections" />
   </Folder>
 </Files>
+
+## Capacity leases and run receipts (ADR-0269)
+
+Every sandbox provider member maintains a **capacity ledger** (`crates/cognia-sandbox-pool/src/capacity.rs`). Before preparing an image, staging a bundle, or booting a sandbox instance, a start acquires a capacity lease for its admitted size class:
+
+- **Visible queue, never fallback**: when the ledger is full, starts wait in a visible, cancellable queue instead of falling back to unsandboxed execution. Leases are released only after the runtime is confirmed gone.
+- **Person-priority share (ADR-0248)**: human-initiated turns and named Squad runs hold a reserved share and start ahead of derived background work, which shares the remaining pool fairly across owners.
+- **Room-now `auto` placement**: `auto` placement picks a provider member with capacity available now.
+- **Per-run receipts**: local, remote, and E2B sandboxed runs each persist a receipt stating effective limits, queue wait, peak usage, exit reason, and surviving outputs.
 
 ## Pages in this section
 

@@ -90,11 +90,11 @@ onToggle={async (skillId, nextDisabled) => {
 
 ## 工作流节点
 
-`lib/workflow/nodes/built-ins.ts` 注册了两个技能节点；它们的检查器 schema 位于 `lib/workflow/nodes/params-schemas.ts`。
+`lib/workflow/nodes/` 注册了两个技能节点；它们的检查器 schema 位于 `lib/workflow/nodes/params-schemas.ts`。
 
 **`action.skill.invoke`（`built-ins.ts:744`）** 把一个逗号分隔的 `skillIds` 参数（`:747`）解析为一段拼接后的 markdown 正文，供下游 AI 节点拼接进 `systemPrompt`。空列表会返回空结果而非抛错（`:752-754`）；在 Dexie 表里命不中的 id 会经由 `getPluginSkill` 回退到插件叠加层（`:771`）。它会尽力记录使用情况，以便管理器的“最近”排序更新（`:781`）：
 
-```ts title="lib/workflow/nodes/built-ins.ts:779"
+```ts title="lib/workflow/nodes/:779"
 const markdown = resolved.map((s) => `### ${s.name}\n\n${s.markdown}`).join("\n\n")
 void recordSkillUsage(ids).catch(() => undefined)
 return { output: { skills: resolved.map((s) => ({ id: s.id, name: s.name })), markdown } }
@@ -144,7 +144,7 @@ const onToggle = (next: boolean) => {
 
 搭载 `skills` 能力的插件会调用 `ctx.registerSkill(def)`（`lib/plugin/core/context.ts:742`），它写入叠加层注册表（`lib/plugin/registries/skill-registry.ts:19`，构建于 `createOverlayRegistry` 之上）。停用时管理器会调用 `unregisterSkillsByPlugin(pluginId)`，一次性丢弃该插件贡献的每一个技能。叠加层技能**不在** Dexie 中——它们在发送时经由 skills 桥接层解析，在冲突时插件 id 会胜过 Dexie 行（见[加载与注入](./loading-and-injection)）。
 
-角色包以间接方式贡献技能：`defineCharacterPack`（`lib/plugin/sdk/define-character-pack.ts`，ADR-0030）叠加角色，其自身的 `skillIds` 会被 `resolveSendOptions` 尊重，因此一个包角色拉入技能的方式与一个手工编写的角色完全相同。
+角色包以间接方式贡献技能：`defineCharacterPack`（`packages/plugin-sdk/src/define/define-character-pack.ts`，ADR-0030）叠加角色，其自身的 `skillIds` 会被 `resolveSendOptions` 尊重，因此一个包角色拉入技能的方式与一个手工编写的角色完全相同。
 
 ## 智能体团队
 

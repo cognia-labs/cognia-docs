@@ -105,7 +105,7 @@ The list row shows a read-only summary — skill count plus the first names — 
 
 ## Workflow nodes
 
-`lib/workflow/nodes/built-ins.ts` registers two skill nodes; their inspector schemas live in
+`lib/workflow/nodes/` registers two skill nodes; their inspector schemas live in
 `lib/workflow/nodes/params-schemas.ts`.
 
 **`action.skill.invoke` (`built-ins.ts:744`)** resolves a comma-separated `skillIds` param (`:747`) into
@@ -114,7 +114,7 @@ returns an empty result rather than throwing (`:752-754`); ids that miss the Dex
 plugin overlay via `getPluginSkill` (`:771`). It records usage best-effort so the manager's "Recent" sort
 updates (`:781`):
 
-```ts title="lib/workflow/nodes/built-ins.ts:779"
+```ts title="lib/workflow/nodes/:779"
 const markdown = resolved.map((s) => `### ${s.name}\n\n${s.markdown}`).join("\n\n")
 void recordSkillUsage(ids).catch(() => undefined)
 return { output: { skills: resolved.map((s) => ({ id: s.id, name: s.name })), markdown } }
@@ -190,7 +190,7 @@ skill the plugin contributed in one shot. Overlay skills are **not** in Dexie �
 through the skills bridge, where a plugin id wins over a Dexie row on collision (see
 [Loading & injection](./loading-and-injection)).
 
-Character packs contribute skills indirectly: `defineCharacterPack` (`lib/plugin/sdk/define-character-pack.ts`,
+Character packs contribute skills indirectly: `defineCharacterPack` (`packages/plugin-sdk/src/define/define-character-pack.ts`,
 ADR-0030) overlays characters whose own `skillIds` are honored by `resolveSendOptions`, so a pack character
 pulls in skills the same way an authored character does.
 

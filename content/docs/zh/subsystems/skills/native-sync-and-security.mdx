@@ -5,16 +5,16 @@ description: Dexie 技能存储与磁盘上的 ~/.claude / Codex / cognia 镜像
 
 # 原生同步与安全
 
-<Status variant="stable">仅桌面端 — lib/skills/sync.ts · src-tauri/src/skills（7 个文件，13 个命令）</Status>
+<Status variant="stable">仅桌面端 — lib/skills/sync.ts · crates/cognia-skills/src（7 个文件，13 个命令）</Status>
 
 <TLDR>
   Dexie 技能存储是事实来源；磁盘上的 `SKILL.md` 目录树才是其他 Claude
   工具实际读取的内容。`lib/skills/sync.ts` 将记录写入磁盘，并读回磁盘上的修改，先按
   `nativeDirectory` 再按 name slug 匹配（`sync.ts:260-262`），并以 SHA-256 的
-  `fingerprint` 对每个方向进行门控（`sync.ts:58-86`）。Rust 一侧（`src-tauri/src/skills/`）将规范副本写入
+  `fingerprint` 对每个方向进行门控（`sync.ts:58-86`）。Rust 一侧（`crates/cognia-skills/src/`）将规范副本写入
   `<appData>/cognia/skills/`，并将其投影为 `~/.claude/skills/` + `~/.agents/skills/`，**在
   Unix 上是符号链接，在 Windows 上是拷贝**（`install.rs:226-304`），指纹变化时把旧副本移动到 `.trash/`。
-  13 命令的 IPC 表层（`lib/claude/ipc.ts:381-440`，注册于 `lib.rs:398-410`）涵盖扫描、安装、
+  13 命令的 IPC 表层（`lib/ai/agent/execution/sidecar-client.ts:381-440`，注册于 `lib.rs:398-410`）涵盖扫描、安装、
   回收、远程拉取、注册表，以及一个**仅提示性（advisory）**的 9 规则正则安全扫描器（`scanner.rs:59-126`）。
   这些操作在浏览器中不执行——`isTauri()` 守卫会返回一个 `(env)` 错误（`sync.ts:147-148`）。
 </TLDR>
@@ -196,7 +196,7 @@ flowchart TD
 
 ## IPC 表层——13 个命令
 
-全部声明于 `lib/claude/ipc.ts` 并通过 `transport.call()` 分派；注册于 `src-tauri/src/lib.rs:398-410`。
+全部声明于 `lib/ai/agent/execution/sidecar-client.ts` 并通过 `transport.call()` 分派；注册于 `src-tauri/src/lib.rs:398-410`。
 
 | TS 函数 | Rust 命令 | file:line (TS) | Rust |
 | --- | --- | --- | --- |

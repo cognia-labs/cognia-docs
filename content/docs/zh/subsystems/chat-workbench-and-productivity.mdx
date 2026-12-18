@@ -1,0 +1,91 @@
+---
+title: 对话工作台、计划中心、任务坞、全局搜索与效率工具
+description: 统一计划执行中心（ADR-0045）、会话管理与会话级停靠栏（ADR-0213、ADR-0214、ADR-0267）、Tasks 模块与 spawn_task、对话图像工作台（ADR-0168）、/loop 定时轮次、⌘K 全局搜索（ADR-0129）、划词工具栏与技能录制器、文件查看器、LSP、首次引导与问题上报。
+---
+
+# 对话工作台、计划中心、任务坞、全局搜索与效率工具
+
+<Status variant="stable">ADR-0045 · ADR-0093–0095 · ADR-0106 · ADR-0124 · ADR-0129 · ADR-0168 · ADR-0213 · ADR-0214 · ADR-0267</Status>
+
+<TLDR>
+  围绕核心对话流，Cognia 组合了一整套工作台与效率子系统：**统一计划执行中心**（`lib/agent/plan/`，
+  ADR-0045）支持可转为工作流的多步结构化计划；**会话管理器**（`/conversations`、`lib/conversations/`，
+  ADR-0213）；**会话级停靠栏**（`stores/artifact/dock-tabs-store.ts`，ADR-0214/0267）在对话旁承载
+  产物、文件与 **Tasks** 面板（`lib/tasks/module.ts`、`spawn_task`）；**对话图像工作台**（`lib/images/`，
+  ADR-0168）；**`/loop`** 周期轮次（`lib/loop/`）；**⌘K 全局搜索**（`lib/global-search/`，19 个搜索源，
+  ADR-0129）；**桌面划词工具栏与选区感知**（`lib/selection/`、`src-tauri/src/selection_toolbar.rs`，
+  ADR-0093/0095）；**技能录制器**（`lib/skills/recording/`，ADR-0106）；**文件查看器注册表与编辑器 LSP**
+  （`lib/file-viewer/`、`lib/lsp/`，ADR-0044/0046/0124）；以及**首次引导与问题上报**
+  （`lib/onboarding/`、`lib/support-report/`）。
+</TLDR>
+
+<StatGrid>
+  <Stat label="全局搜索" value="19 个搜索源" hint="lib/global-search/（⌘K · ADR-0129）" />
+  <Stat label="任务模块" value="lib/tasks/module.ts" hint="Tasks 面板 + spawn_task 侧聊交接" />
+  <Stat label="计划引擎" value="lib/agent/plan/" hint="审批 · 步骤看门狗 · 工作流合成" />
+  <Stat label="效率路由" value="5+" hint="/conversations · /search · /onboarding · /selection-toolbar · /recorder-controller" />
+</StatGrid>
+
+## 工作台与效率表面全景
+
+```mermaid
+flowchart TB
+  Chat["对话工作区<br/>ChatPane · 消息锚点与永久链接（ADR-0094）"]
+  Plan["统一计划执行中心（ADR-0045）<br/>lib/agent/plan/（planner · step-dispatch · watchdog · 工作流合成）"]
+  Dock["会话级停靠栏与任务坞（ADR-0214/0267）<br/>dock-tabs-store · lib/tasks/module.ts（spawn_task）· 文件查看器 · LSP"]
+  Media["图像工作台与 /loop<br/>lib/images/（ADR-0168）· lib/loop/"]
+  Nav["发现与管理<br/>/conversations（ADR-0213）· ⌘K 全局搜索（19 源 · ADR-0129）"]
+  Desktop["桌面浮层与支持<br/>划词工具栏（ADR-0093/0095）· 技能录制器（ADR-0106）<br/>首次引导（ADR-0122）· 问题上报"]
+
+  Chat --> Plan
+  Chat --> Dock
+  Chat --> Media
+  Chat --> Nav
+  Desktop -. "划词 · 录制 · 快捷发送" .-> Chat
+
+  classDef chat fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef panel fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef desk fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Chat chat
+  class Plan,Dock,Media,Nav panel
+  class Desktop desk
+```
+
+## 子系统详解
+
+- **统一计划执行中心（`lib/agent/plan/`、`components/agent/plan/`、`lib/db/plans.ts`，ADR-0045）**：将结构化计划（`planner.ts`、`plan-doc.ts`、`draft-edit.ts`）推进为分步执行（`runtime.ts`、`step-dispatch.ts`、`step-recovery.ts`、`step-watchdog.ts`、`step-halt.ts`），具备 PII 门控（`pii-gate.ts`）、审批提示、工作流导出与合成（`synthesize-workflow.ts`、`workflow-conversion.ts`、`workflow-export.ts`）及对话交接（`chat-handoff.ts`）。
+- **会话管理、会话停靠栏与 Tasks 模块（`lib/conversations/`、`app/(app)/conversations/`、`stores/artifact/dock-tabs-store.ts`、`lib/tasks/module.ts`，ADR-0213、ADR-0214、ADR-0267）**：
+  - `/conversations` 统一管理活跃与归档会话（`conversation-manager.ts`，归档冻结原始位置）。
+  - 会话级停靠栏（`dock-tabs-store.ts`、`components/artifacts/chat-dock-panels.tsx`、`lib/artifacts/dock-pages.ts`）把文件编辑、产物与 **Tasks** 面板（`lib/tasks/module.ts`、`components/tasks/session-tasks-panel.tsx`、`spawn_task` 派生侧聊）固定放在对话旁。
+  - 消息锚点与永久链接（`lib/chat/{message-anchor,message-permalink,cross-session-jump}.ts`、`components/chat/minimap/`，ADR-0094）支持跨会话跳转定位。
+- **对话图像工作台与 `/loop`（`lib/images/`、`lib/chat/image-edit/`、`lib/loop/`，ADR-0168）**：
+  - `lib/images/` 在 `components/chat/image-workbench/` 中提供纯客户端图像调色、编解码与版本链编辑（`appendImageEditVersion`）。
+  - `lib/loop/` 与 `lib/slash-commands/actions/loop.ts` 支持在会话内按节律周期触发轮次。
+- **⌘K 全局搜索（`lib/global-search/`、`app/(app)/search/`，ADR-0129）**：查询解析器（`query-parser.ts`，支持 `from:`、`after:`、`before:` 与工作区作用域 `workspace-scope.ts`）、统一打分（`scoring.ts`）、最近记录（`recents.ts`）、引用暂存（`referenceable.ts`）及 19 个搜索提供者（含模块清单贡献的 `searchProviders`）。
+- **划词工具栏、选区感知与技能录制器（`lib/selection/`、`src-tauri/src/selection_toolbar.rs`、`app/(app)/selection-toolbar/`、`lib/skills/recording/`、`app/(app)/recorder-controller/`，ADR-0093、ADR-0095、ADR-0106）**：
+  - 系统级浮动划词工具栏与区域截图器，依托原生辅助功能选区监听（`crates/cognia-automation/src/automation/selection_events.rs`），支持一键朗读与直发对话。
+  - 技能录制器将桌面交互动作录制为可复用技能（`stores/skills/recorder-store.ts`、`components/skills/recorder/`）。
+- **文件查看器注册表与编辑器 LSP（`lib/file-viewer/`、`lib/lsp/`，ADR-0044、ADR-0046、ADR-0124）**：
+  - `lib/file-viewer/` 通过 `registry.ts`、`probe.ts`、`open.ts`、`builtins.ts` 自动分发至 Markdown、JSON、HTML 与 Monaco 查看器（`components/file-viewer/`）。
+  - `lib/lsp/` 管理统一 LSP 配置、宿主传输与诊断状态，对接 `sidecar/src/services/lsp/servers.ts`。
+- **首次引导与问题上报（`lib/onboarding/`、`app/(app)/onboarding/`、`lib/support-report/`、`components/support/`，ADR-0122、ADR-0141、ADR-0193）**：
+  - `lib/onboarding/` 通过 `setup-status.ts` 检测配置缺口并由 `OnboardingGate`（`components/providers/onboarding-gate.tsx`）引导补全。
+  - `lib/support-report/` 打包脱敏诊断报告供 `ReportProblemHost` 使用，并配合离线 Support Agent 语料（`lib/support-agent/`）。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 计划执行中心 | `lib/agent/plan/{planner,runtime,step-dispatch,step-recovery,step-watchdog,synthesize-workflow}.ts`、`components/agent/plan/` |
+| 会话、停靠栏与任务坞 | `lib/conversations/conversation-manager.ts`、`stores/artifact/dock-tabs-store.ts`、`lib/tasks/{module,agent-tools,spawn-task-core,task-view}.ts` |
+| 图像工作台与 `/loop` | `lib/images/`、`lib/chat/image-edit/`、`lib/loop/`、`lib/slash-commands/actions/loop.ts` |
+| 全局搜索、文件查看器与 LSP | `lib/global-search/{engine,query-parser,registry,scoring}.ts`、`lib/file-viewer/`、`lib/lsp/` |
+| 浮层、引导与支持上报 | `lib/selection/`、`src-tauri/src/selection_toolbar.rs`、`lib/skills/recording/`、`lib/onboarding/`、`lib/support-report/` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 新增 ⌘K 搜索提供者 | 在 `lib/<id>/module.ts` 声明 `searchProviders` 或在 `lib/global-search/providers/` 注册 |
+| 新增文件查看器渲染器 | `lib/file-viewer/registry.ts` 与 `components/file-viewer/` |
+| 调整计划步骤恢复或工作流转换 | `lib/agent/plan/step-recovery.ts` 与 `lib/agent/plan/workflow-conversion.ts` |

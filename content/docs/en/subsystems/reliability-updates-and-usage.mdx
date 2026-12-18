@@ -1,0 +1,80 @@
+---
+title: Crash-Loop Recovery, Update Center, Usage Budgets, Power & Webhooks
+description: Safe-mode boot and suspect skipping (ADR-0260), signed multi-asset Update Center (ADR-0265, ADR-0266), usage ledger and pre-run cost estimates (ADR-0165, ADR-0232, ADR-0253), field turn SLOs (ADR-0259), session power locks, and signed outbound webhooks.
+---
+
+# Crash-Loop Recovery, Update Center, Usage Budgets, Power & Webhooks
+
+<Status variant="stable">ADR-0165 · ADR-0232 · ADR-0259 · ADR-0260 · ADR-0265 · ADR-0266 · /usage-dock</Status>
+
+<TLDR>
+  Cognia's reliability and operational plane combines five focused subsystems: **Crash-Loop Recovery
+  & Safe Boot** (`lib/recovery/`, `components/recovery/`, ADR-0260) probes startup health, isolates
+  crash-looping plugins or subsystems with keep-off flags, and enters a safe-mode recovery shell;
+  **Update Center** (`lib/updates/`, `crates/cognia-update-catalog/`, ADR-0265/0266) verifies signed
+  release catalogs across 8 asset adapters (desktop, Host, CLI, mobile, browser extension, plugins,
+  skills, character packs); **Usage, Cost & Run Estimates** (`lib/usage/`, `/usage-dock`,
+  ADR-0165/0232/0253) enforces cost budgets, holds, and member quotas with read-only pre-run cost
+  estimates; **Field Performance & Capacity** (`lib/perf/chat-turn-performance.ts`, ADR-0259)
+  classifies live chat-turn SLOs and failure modes; and **Session Power Policy** (`lib/power/`,
+  `crates/cognia-power/`) plus **Outbound Webhooks** (`lib/webhooks/`) keep long turns awake and
+  deliver signed webhook notifications with backoff.
+</TLDR>
+
+<StatGrid>
+  <Stat label="Update adapters" value="8" hint="desktop · host · cli · mobile · ext · plugin · skill · pack" />
+  <Stat label="Recovery probes" value="lib/recovery/" hint="safe-mode shell · keep-off suspects (ADR-0260)" />
+  <Stat label="Usage & budgets" value="lib/usage/" hint="cost holds · member quotas · run-estimate · /usage-dock" />
+  <Stat label="ADRs" value="6" hint="0165 · 0232 · 0253 · 0259 · 0260 · 0265/0266" />
+</StatGrid>
+
+Decision records: [ADR-0165](../adr/0165-ambient-cost-visibility-and-the-optimization-loop), [ADR-0232](../adr/0232-a-long-run-shows-an-estimate-never-a-budget), [ADR-0259](../adr/0259-a-journey-is-judged-by-its-field-slo-and-capacity-by-an-open-arrival-rate), [ADR-0260](../adr/0260-a-crash-looping-host-boots-safe-and-skips-the-suspect-before-it-loads), [ADR-0265](../adr/0265-the-update-agent-reaches-docker-through-a-scoped-proxy-and-admits-images-by-provenance), and [ADR-0266](../adr/0266-a-single-host-release-is-one-signed-stack-with-its-recovery-point).
+
+## Operational plane overview
+
+```mermaid
+flowchart TB
+  Boot["Startup & Recovery (ADR-0260)<br/>lib/recovery/{probes,keep-off,startup-actions,host-startup-status}.ts<br/>components/recovery/ (safe-mode shell)"]
+  Upd["Update Center (ADR-0265/0266)<br/>lib/updates/{coordinator,catalog-verify,trust-root,rollout}.ts<br/>crates/cognia-update-catalog/ · 8 asset adapters"]
+  Usage["Usage, Budgets & Run Estimate (ADR-0165/0232/0253)<br/>lib/usage/{cost-budget-gate,cost-budget-holds,context-usage}.ts<br/>lib/usage/run-estimate/ · /usage-dock"]
+  SLO["Field Turn SLOs (ADR-0259)<br/>lib/perf/{chat-turn-performance,turn-failure-class}.ts"]
+  Aux["Power & Outbound Webhooks<br/>lib/power/ + crates/cognia-power/ · lib/webhooks/"]
+
+  Boot -. "healthy boot" .-> Upd
+  Boot -. "healthy boot" .-> Usage
+  Usage --> SLO
+  Usage --> Aux
+
+  classDef boot fill:#7c2d12,stroke:#fb923c,color:#fed7aa
+  classDef ops fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef met fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Boot boot
+  class Upd,Aux ops
+  class Usage,SLO met
+```
+
+## Subsystems in detail
+
+- **Crash-Loop Recovery & Safe Boot (`lib/recovery/`, `components/recovery/`, `src-tauri/src/recovery/`, ADR-0260)**: `probes.ts` and `default-probes.ts` track boot checkpoints across restarts; if the Host or renderer crash-loops, `keep-off.ts` skips suspect plugins/extensions before they load, surfaces `host-startup-status.ts`, and offers explicit repair actions (`startup-actions.ts`) inside the safe-mode shell (`components/recovery/`).
+- **Update Center (`lib/updates/`, `crates/cognia-update-catalog/`, ADR-0265, ADR-0266)**: one coordinator (`coordinator.ts`) backed by signed catalog verification (`catalog-verify.ts`, `trust-root.ts`, `crates/cognia-update-catalog/src/{client,host_release,provenance,verify}.rs`), rollout cohorts (`rollout.ts`, `backoff.ts`), release notes (`release-notes.ts`), and 8 pluggable adapters (`desktop`, `host`, `cli`, `mobile`, `browser-extension`, `plugin`, `skill`, `character-pack`).
+- **Usage Ledger, Cost Budgets & Pre-Run Estimate (`lib/usage/`, `app/(app)/usage-dock/`, ADR-0165, ADR-0232, ADR-0253)**: tracks claimed turn usage (`claimed-turn-usage.ts`), context window breakdown (`context-breakdown.ts`, `context-usage.ts`), compaction metrics (`compaction-metrics.ts`), pre-turn cost holds and budget gates (`cost-budget-gate.ts`, `cost-budget-holds.ts`, `cost-budget-runtime.ts`), org member quotas, and read-only pre-run cost estimates (`lib/usage/run-estimate/`).
+- **Field Performance & Capacity (`lib/perf/chat-turn-performance.ts`, `lib/perf/turn-failure-class.ts`, ADR-0259)**: records real-world turn latency percentiles and structured failure classes against field SLOs and Host turn observations (`lib/sync/host-turn-observer.ts`).
+- **Session Power Policy (`lib/power/`, `crates/cognia-power/`, `src-tauri/src/power_assertion.rs`)**: reference-counted OS keep-awake assertions shared by the sidecar, companion worker, and desktop screen-hold controls so long-running turns are not interrupted by sleep.
+- **Outbound Webhooks (`lib/webhooks/`, `stores/webhooks/`)**: delivers HMAC-signed webhook payloads with retry backoff, signing secrets, egress allowlist checks, and audit records.
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Crash-loop recovery | `lib/recovery/{probes,default-probes,keep-off,startup-actions,host-startup-status}.ts`, `components/recovery/`, `src-tauri/src/recovery/` |
+| Update Center | `lib/updates/{coordinator,catalog-client,catalog-verify,trust-root,rollout,backoff}.ts`, `lib/updates/adapters/`, `crates/cognia-update-catalog/` |
+| Usage & run estimate | `lib/usage/{cost-budget-gate,cost-budget-holds,cost-budget-runtime,context-usage,claimed-turn-usage}.ts`, `lib/usage/run-estimate/`, `app/(app)/usage-dock/` |
+| Field SLO, power & webhooks | `lib/perf/{chat-turn-performance,turn-failure-class}.ts`, `lib/power/`, `crates/cognia-power/`, `lib/webhooks/` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a new startup probe or suspect skip rule | `lib/recovery/default-probes.ts` & `lib/recovery/keep-off.ts` |
+| Add a new asset target to Update Center | `lib/updates/adapters/` & register in `lib/updates/coordinator.ts` |
+| Adjust pre-turn cost holds or pricing catalog | `lib/usage/cost-budget-holds.ts` & `pnpm pricing:catalog:check` |

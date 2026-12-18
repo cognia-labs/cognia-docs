@@ -1,6 +1,6 @@
 ---
 title: 崩溃上报
-description: src-tauri/src/crash —— 两条捕获路径（进程内的 Rust panic 钩子写入 .txt+.json，以及一个用于原生硬崩溃的进程外 minidump 监控进程），由正常退出标记判定并驱动下次启动时的对话框。涵盖 CrashReport 模型、经脱敏的面包屑上下文、被 perf 复用的主机快照，以及七个 crash_* 命令。
+description: crates/cognia-observability/src/crash —— 两条捕获路径（进程内的 Rust panic 钩子写入 .txt+.json，以及一个用于原生硬崩溃的进程外 minidump 监控进程），由正常退出标记判定并驱动下次启动时的对话框。涵盖 CrashReport 模型、经脱敏的面包屑上下文、被 perf 复用的主机快照，以及七个 crash_* 命令。
 ---
 
 # 崩溃上报
@@ -8,7 +8,7 @@ description: src-tauri/src/crash —— 两条捕获路径（进程内的 Rust p
 <Status variant="stable" />
 
 <TLDR>
-  `src-tauri/src/crash/` 捕获两类故障。**Rust panic** 由进程内的 `std::panic::set_hook`
+  `crates/cognia-observability/src/crash/` 捕获两类故障。**Rust panic** 由进程内的 `std::panic::set_hook`
   （`panic_hook.rs`）捕获，写入一份 Minecraft 风格的 `.txt` 加一份结构化的 `.json`。**原生硬崩溃**
   （SIGSEGV、栈溢出、abort、WebView2）则在进程外捕获：一个独立监控进程持有一个 `minidumper::Server`，
   应用安装一个 `crash_handler::CrashHandler`，在发生故障时请求一份 `.dmp`。*下次启动* 是否弹出崩溃对话框，
@@ -54,7 +54,7 @@ flowchart TB
 
 `panic_hook.rs` 安装一个全局钩子（幂等，并链接前一个钩子），它捕获 payload、位置、线程名以及一份强制生成的 backtrace，然后写入报告并发出 `crash://captured`：
 
-```rust title="src-tauri/src/crash/panic_hook.rs:20"
+```rust title="crates/cognia-observability/src/crash/panic_hook.rs:20"
 pub fn install() {
     if INSTALLED.swap(true, Ordering::SeqCst) { return; }
     let previous = std::panic::take_hook();
@@ -71,7 +71,7 @@ pub fn install() {
 
 `monitor.rs` 运行一个兄弟进程。`maybe_run_monitor()`（在 `main.rs` 中最先被调用）扫描 argv 寻找 `--crash-monitor <socket>`；如果存在，它会运行 `minidumper::Server` 循环并返回，使 `main` 在不启动应用的情况下退出。否则，`install_client()` 派生出监控子进程、建立连接，并附加原生处理器：
 
-```rust title="src-tauri/src/crash/monitor.rs:128"
+```rust title="crates/cognia-observability/src/crash/monitor.rs:128"
 let attach = crash_handler::CrashHandler::attach(unsafe {
     crash_handler::make_crash_event(move |cc: &crash_handler::CrashContext| {
         let _ = client_for_crash.ping();
@@ -86,7 +86,7 @@ let attach = crash_handler::CrashHandler::attach(unsafe {
 
 `sentinel.rs` 才是真正决定“是否崩溃了？”的角色。一个标记文件在启动时写入、在优雅关闭时删除；如果它存活到了下次启动，就意味着发生了非正常退出：
 
-```rust title="src-tauri/src/crash/sentinel.rs:64"
+```rust title="crates/cognia-observability/src/crash/sentinel.rs:64"
 pub fn take_pending() -> Option<PendingCrash> {
     let path = sentinel_path()?;
     let raw = fs::read_to_string(&path).ok()?;
@@ -117,7 +117,7 @@ stem 以及总数。
 
 ## CrashReport 模型
 
-```rust title="src-tauri/src/crash/report.rs:64"
+```rust title="crates/cognia-observability/src/crash/report.rs:64"
 #[serde(rename_all = "camelCase")]
 pub struct CrashReport {
     pub kind: CrashKind,        // Panic | Native
@@ -145,7 +145,7 @@ pub struct CrashReport {
 
 `context.rs` 维护一个 50 条目的面包屑环形缓冲，外加一份经脱敏的配置快照，由渲染端推送并转发给监控进程，这样一份原生崩溃报告仍能携带应用上下文：
 
-```rust title="src-tauri/src/crash/context.rs:77"
+```rust title="crates/cognia-observability/src/crash/context.rs:77"
 pub fn publish_to_monitor() {
     let meta = crate::crash::report::MonitorMeta { context: snapshot(), extra: app_extra() };
     if let Ok(bytes) = serde_json::to_vec(&meta) {
@@ -172,6 +172,6 @@ pub fn publish_to_monitor() {
 | 目标 | 文件 |
 | --- | --- |
 | 从渲染端添加一条面包屑 | `pushCrashBreadcrumb(message)`（`lib/native/crash-context.ts`） |
-| 更改报告布局 | `src-tauri/src/crash/report.rs` 中的 `render_txt` |
+| 更改报告布局 | `crates/cognia-observability/src/crash/report.rs` 中的 `render_txt` |
 | 向主机快照添加内容 | `system_info::gather()`（同时也喂给 perf） |
 | 调整崩溃对话框 | `components/desktop/crash-report-dialog.tsx` |

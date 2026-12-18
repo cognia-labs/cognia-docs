@@ -1,6 +1,6 @@
 ---
 title: 预设与导入
-description: MCP 服务器行的来源 —— 15 个内置预设（lib/claude/mcp-presets.ts）及其字段替换引擎、让插件贡献预设的插件 overlay 注册表、会预投影到所有可写 agent 的空白服务器种子，以及从现有 CLI 配置文件中提取服务器的三步导入对话框。
+description: MCP 服务器行的来源 —— 15 个内置预设（lib/mcp/presets.ts）及其字段替换引擎、让插件贡献预设的插件 overlay 注册表、会预投影到所有可写 agent 的空白服务器种子，以及从现有 CLI 配置文件中提取服务器的三步导入对话框。
 ---
 
 # 预设与导入
@@ -9,7 +9,7 @@ description: MCP 服务器行的来源 —— 15 个内置预设（lib/claude/mc
 
 <TLDR>
   大多数用户从不手动输入 stdio 命令。**预设市场** 提供 15 个精选预设
-  （`MCP_PRESETS`，`lib/claude/mcp-presets.ts:46`）—— filesystem、github、postgres、slack、deepwiki 以及
+  （`MCP_PRESETS`，`lib/mcp/presets.ts:46`）—— filesystem、github、postgres、slack、deepwiki 以及
   通用 http/sse —— 每个都声明带类型的 `fields`（env 变量、arg token、URL、header），由
   `applyPresetFields` 替换进一个配置 blob。插件通过一个 **overlay 注册表**
   （`registerMcpServerPreset`）添加自己的预设，叠加在静态目录之上。导入流程读取现有配置：**导入对话框** 读取外部 CLI 的配置文件（Claude Desktop
@@ -19,7 +19,7 @@ description: MCP 服务器行的来源 —— 15 个内置预设（lib/claude/mc
 
 ## 内置预设目录
 
-```typescript title="lib/claude/mcp-presets.ts:46"
+```typescript title="lib/mcp/presets.ts:46"
 export const MCP_PRESETS: McpPreset[] = [/* 15 presets */]
 ```
 
@@ -57,7 +57,7 @@ export const MCP_PRESETS: McpPreset[] = [/* 15 presets */]
 
 `McpPresetField` 通过 `placement` 声明其值 **放到哪里**：
 
-```typescript title="lib/claude/mcp-presets.ts:9"
+```typescript title="lib/mcp/presets.ts:9"
 export interface McpPresetField {
   key: string
   label: string
@@ -71,7 +71,7 @@ export interface McpPresetField {
 
 `applyPresetFields` 深拷贝模板配置，并把每个字段写入它的 placement ——env 变量写入 `config.env`、token 替换贯穿 `config.args`、http/sse 的 URL/header ——然后返回一个全新对象（绝不修改目录本身）：
 
-```typescript title="lib/claude/mcp-presets.ts:365"
+```typescript title="lib/mcp/presets.ts:365"
 export function applyPresetFields(
   preset: McpPreset,
   values: Record<string, string>

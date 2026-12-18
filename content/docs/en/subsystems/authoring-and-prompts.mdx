@@ -1,0 +1,82 @@
+---
+title: Prompt Center, Agent Builder, Creator & Templates
+description: Owned prompt slots and override snapshots (ADR-0236), agent config governance (ADR-0238), Build-with-AI agent builder (ADR-0220), Creator authoring runs (ADR-0117), unified templates (ADR-0100), and Discover catalog.
+---
+
+# Prompt Center, Agent Builder, Creator & Templates
+
+<Status variant="stable">ADR-0100 · ADR-0117 · ADR-0220 · ADR-0236 · ADR-0238 · /agents · /creator · /templates · /discover</Status>
+
+<TLDR>
+  Cognia's authoring plane unifies how built-in prompts, characters, agent modes, skills, workflows,
+  and Squads are inspected, edited, templated, and published: **Prompt Center** (`lib/prompts/`,
+  ADR-0236) manages owned built-in prompt slots, scoped overrides, and effective previews; **Agent
+  Config Governance** (`lib/agent-config/`, ADR-0238) projects structural facts across prompts,
+  markdown agents, hooks, permissions, and MCP without exposing secrets; **Agent Builder**
+  (`lib/agent-builder/module.ts`, ADR-0220) powers "Build with AI" on `/agents`; **Creator**
+  (`lib/creator/`, `/creator`, ADR-0117) orchestrates multi-step authoring runs with permission
+  diffs and reviews; **Unified Template Platform** (`lib/templates/module.ts`, `/templates`,
+  ADR-0100/0164) packages and instantiates portable definitions across every domain; and **Discover**
+  (`/discover`, `lib/discover/`) exposes the browsable catalog.
+</TLDR>
+
+<StatGrid>
+  <Stat label="Prompt Center" value="lib/prompts/" hint="owned slots · overrides · effective preview" />
+  <Stat label="Agent Builder tools" value="4" hint="3 allow + agent_builder_create_agent (ask)" />
+  <Stat label="Template tools" value="5" hint="template_* + chat_template_* (lib/templates/)" />
+  <Stat label="Authoring routes" value="4" hint="/agents · /creator · /templates · /discover" />
+</StatGrid>
+
+Decision records: [ADR-0100](../adr/0100-unified-template-platform), [ADR-0117](../adr/0117-composed-agent-modes-and-creator), [ADR-0220](../adr/0220-agents-console-and-builder), [ADR-0236](../adr/0236-built-in-prompts-are-owned-slots-behind-one-prompt-center), and [ADR-0238](../adr/0238-agent-configuration-is-governed-by-evidence).
+
+## Authoring and governance topology
+
+```mermaid
+flowchart TB
+  PC["Prompt Center (ADR-0236)<br/>lib/prompts/{catalog,resolve,snapshot,effective-preview,plugin-prompts}.ts"]
+  Gov["Agent Config Governance (ADR-0238)<br/>lib/agent-config/ (structural facts · apply)"]
+  Builder["Agent Builder · 'Build with AI' (ADR-0220)<br/>lib/agent-builder/module.ts · /agents"]
+  Creator["Creator Authoring Runs (ADR-0117)<br/>lib/creator/{executor,steps,permission-diff,reviewer}.ts · /creator"]
+  Tmpl["Unified Template Platform (ADR-0100/0164)<br/>lib/templates/module.ts · /templates"]
+  Disc["Discover Catalog<br/>lib/discover/ · /discover"]
+
+  PC --> Gov
+  Builder --> PC
+  Creator --> Gov
+  Tmpl --> Disc
+  Tmpl -. "squad-templates? port" .-> Builder
+
+  classDef gov fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef auth fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef cat fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class PC,Gov gov
+  class Builder,Creator auth
+  class Tmpl,Disc cat
+```
+
+## Subsystems in detail
+
+- **Prompt Center (`lib/prompts/`, `components/settings/prompts/`, ADR-0236)**: aggregates built-in prompt slots contributed by host modules (`prompts` manifest field, e.g., `twin`, `memory`, `project-coordinator`, `agent-builder`) alongside plugin prompts (`plugin-prompts.ts`, `plugin-subagent-prompts.ts`). Supports scoped overrides in Dexie (`promptOverrides`), immutable resolution snapshots (`snapshot.ts`, `resolution-log.ts`), effective previews (`effective-preview.ts`), and side-by-side eval comparison via the `prompt-evaluation` port.
+- **Agent Config Governance (`lib/agent-config/`, ADR-0238)**: builds a read-only structural model (`facts.ts`) over Prompt Center owners, markdown agent files, hooks, permission rules, and MCP configurations — surfacing governance facts without ever leaking secret values — and applies validated updates (`apply.ts`).
+- **Agent Builder (`lib/agent-builder/module.ts`, `/agents`, ADR-0220)**: provides the conversational "Build with AI" workspace with 4 manifest-declared tools (`agent_builder_get_draft`, `agent_builder_list_catalog`, `agent_builder_update_draft` with `consent: "allow"`, and `agent_builder_create_agent` with `consent: "ask"` because creating an agent outlives the conversation) plus live draft context injection (`context.ts`).
+- **Creator (`lib/creator/`, `app/(app)/creator/`, ADR-0117)**: runs structured multi-step authoring pipelines (`executor.ts`, `steps.ts`, `agent-turn-runner.ts`) with explicit permission diffing (`permission-diff.ts`), preview (`preview.ts`), and review gates (`reviewer.ts`) before writing files (`file-writer.ts`).
+- **Unified Template Platform (`lib/templates/module.ts`, `app/(app)/templates/`, ADR-0100/0164)**: manages portable definitions across squads, workflows, subagents, modes, characters, skills, and document templates, with signed packages (`package.ts`, `publisher-identity.ts`), preflight & instantiation (`service.ts`, `runtime.ts`), an optional `squad-templates?` port dependency, and 5 agent tools (`template_list`, `template_get`, `template_instantiate`, `chat_template_list`, `chat_template_get`).
+- **Discover (`lib/discover/`, `app/(app)/discover/`)**: browsable catalog across categories (`categories.ts`) and view layouts (`view-classes.ts`) with favorites and search.
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Prompt Center | `lib/prompts/{catalog,resolve,service,snapshot,effective-preview,resolution-log,plugin-prompts}.ts`, `components/settings/prompts/` |
+| Agent Config Governance | `lib/agent-config/{facts,apply}.ts` |
+| Agent Builder | `lib/agent-builder/{module,agent-tools,context,builder-protocol}.ts`, `components/agent-builder/`, `app/(app)/agents/` |
+| Creator | `lib/creator/{executor,steps,agent-turn-runner,permission-diff,preview,reviewer,file-writer}.ts`, `app/(app)/creator/` |
+| Templates & Discover | `lib/templates/{module,service,runtime,package,publisher-identity,agent-tools}.ts`, `app/(app)/templates/`, `lib/discover/`, `app/(app)/discover/` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Expose a module's built-in prompts to Prompt Center | Add a `prompts` loader to `lib/<id>/module.ts` |
+| Add a template domain adapter | `lib/templates/adapters.ts` & `lib/templates/contracts.ts` |
+| Modify Creator permission-diff review rules | `lib/creator/permission-diff.ts` & `lib/creator/reviewer.ts` |

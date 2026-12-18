@@ -67,6 +67,14 @@ lib/git/
 
 每个助手都拆为「纯提示词构造 + 一次生成调用」，因此其中真正有内容的部分无需模型即可做单元测试。`ai-commit.ts` 导出 `buildCommitSystemPrompt()`、`buildCommitUserPrompt()`、`clampDiff()`（在 diff 进入模型之前按字符预算截断）与 `stripFences()`，而 `generateCommitMessage()`（`lib/git/ai-commit.ts:102`）是唯一接触模型的函数。`ai-explain.ts` 采用同样的形态，对应 `generateDiffExplanation()`。
 
+## 智能体变更集、集成队列、堆叠 PR 与共享对象缓存
+
+除交互式 Git 暂存与提交外，源代码管理平面还承载三套自动化工程流水线：
+
+- **智能体变更集与宿主集成队列（ADR-0227、ADR-0111、ADR-0264）**：`lib/scm/module.ts` 是对接 `crates/cognia-task-workspace/src/{changeset,integration,integration_lock,provenance}.rs` 的唯一 TypeScript 入口。智能体产出被固定捕获为 `refs/cognia/changesets/<id>`，按当前 head 审查（`lib/scm/review/{review-changeset,review-policy}.ts`）与校验（`lib/scm/verify/changeset-checks.ts`），进入单一串行宿主集成队列（`lib/scm/integration/orchestrator.ts`）并发布/合并 PR（`lib/scm/pull-request.ts`）。该模块同时提供 `changeset-acceptance` 端口并向插件暴露 `ctx.changesets`（`lib/scm/plugin-api/plugin-api.ts`）。
+- **堆叠 PR（Stacked PRs，ADR-0151）**：`lib/stack/`、`crates/cognia-git/src/stack.rs`、`hooks/git/use-stacks.ts` 与 `components/source-control/stack-panel.tsx` 支持多分支依赖栈、级联变基与批量 PR 更新（含工作流栈节点）。
+- **共享裸镜像对象缓存（ADR-0150、ADR-0176）**：`crates/cognia-git-mirror/`（`acquire.rs`、`credential.rs`、`plan.rs`、`runner.rs`）为 `cognia-git`、`cognia-task-workspace` 与多工作区共享一份裸镜像对象缓存、统一凭据策略与克隆预算，避免智能体重复拉取仓库历史。
+
 ## 相关文档
 
 <Cards>

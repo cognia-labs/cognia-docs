@@ -1,0 +1,79 @@
+---
+title: 统一检索、知识库、代码图谱与回答溯源
+description: 共享 BM25 + 向量 RRF 检索内核、可绑定知识库与工作区知识、Tree-sitter + FTS5 代码图谱、对话回答溯源与加密压缩检查点（ADR-0115）。
+---
+
+# 统一检索、知识库、代码图谱与回答溯源
+
+<Status variant="stable">ADR-0115 · retrieval · knowledge-base · project-knowledge · sidecar code-graph · lib/rag</Status>
+
+<TLDR>
+  Cognia 将所有检索领域汇聚到单一共享内核（`lib/retrieval/module.ts`、`components/retrieval/module.ui.ts`，
+  ADR-0115 §12）。**知识库**（`lib/knowledge-base/module.ts`）、**工作区知识**
+  （`lib/project-knowledge/module.ts`）与**数字孪生**（`lib/twin/module.ts`）作为 `retrieval-domain`
+  集合端口成员加入同一排序管道（`lib/retrieval/search.ts`：BM25 + 向量 RRF 融合、重排与 token 预算）。
+  在文档检索之外，`sidecar/src/services/code-graph/` 为每个代码仓库维护 Tree-sitter + SQLite FTS5
+  符号/关系/Markdown 图谱；`lib/rag/` 与 `packages/rag/` 提供对话回答溯源与加密上下文压缩检查点。
+</TLDR>
+
+<StatGrid>
+  <Stat label="检索模块" value="3" hint="retrieval · knowledge-base · project-knowledge" />
+  <Stat label="集合端口" value="retrieval-domain" hint="工作区 · 知识库 · 孪生共用 RRF 排序" />
+  <Stat label="代码图谱" value="Tree-sitter + FTS5" hint="TS · JS · Python · Rust · Markdown" />
+  <Stat label="关联 ADR" value="0115" hint="统一记忆与 RAG 基础设施" />
+</StatGrid>
+
+架构决策记录：[ADR-0115](../adr/0115-unified-memory-rag-infrastructure)。
+
+## 统一检索与代码图谱拓扑
+
+```mermaid
+flowchart TB
+  Domains["retrieval-domain 端口成员<br/>project-knowledge（工作区文件）<br/>knowledge-base（可复用知识库 · 版本）<br/>twin（员工数字孪生）"]
+  Ingest["共享摄取与重建<br/>lib/retrieval/ingest/{parse,chunk,embed,generation-ingest}.ts<br/>聊天导出导入（ChatGPT · Claude · Slack · 飞书 · 微信 · 钉钉 · Gemini）"]
+  Kernel["检索内核（lib/retrieval/module.ts）<br/>search.ts（BM25 + 向量 RRF + 重排 + 预算）<br/>context.ts（每轮 retrieval 槽）· external.ts（MCP retrieval_* 工具）"]
+  CodeGraph["代码图谱（sidecar/src/services/code-graph/）<br/>Tree-sitter 提取 · SQLite FTS5 · watcher · markdown.ts"]
+  RAG["回答溯源与压缩（lib/rag/ · packages/rag/）<br/>chat-grounding.ts · compaction-checkpoint.ts · compaction-runtime.ts"]
+
+  Domains --> Ingest --> Kernel
+  Kernel --> RAG
+  CodeGraph --> Kernel
+
+  classDef dom fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef kern fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef cg fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Domains,Ingest dom
+  class Kernel,RAG kern
+  class CodeGraph cg
+```
+
+## 子系统详解
+
+- **检索内核（`lib/retrieval/module.ts`、`components/retrieval/module.ui.ts`）**：
+  - 统一管理共享检索配置（嵌入模型、向量后端、重排器、查询扩展与轮次预算，存于 `settings` 表独立行 `retrieval-runtime`），共享摄取流水线 `lib/retrieval/ingest/`（内置 ChatGPT、Claude、钉钉、Gemini、飞书、Slack、微信导出导入器），扫描 PDF 通过可选 `ocr?` 端口回退 OCR。
+  - 通过 `lib/retrieval/external.ts` 向外部桥接 MCP 客户端暴露 `retrieval_*` 工具，并通过 `lib/retrieval/code-search.ts` 对接代码图谱检索。
+- **可绑定知识库（`lib/knowledge-base/module.ts`）**：
+  - 独立于具体工作区或孪生的可复用知识库，支持版本固定（`revisions.ts`、`knowledge-base-revisions` 端口供工作流发布锁定索引代次）、渐进式会话阅读（`runtime/{progressive-reading,session-reader}.ts`）、阅读范围上下文注入（`context.ts`）以及工作流摄取/检索节点。
+- **工作区知识（`lib/project-knowledge/module.ts`）**：
+  - 将工作区知识文件（`Project.knowledgeBase`）摄取至关键词与向量索引（`ingest/{ingest-file,persist}.ts`、`wire-ingest.ts`），作为 `retrieval-domain` 成员参与每轮检索与配置变更重建。
+- **代码图谱（`sidecar/src/services/code-graph/`）**：
+  - 基于 Tree-sitter（`languages/{typescript,javascript,python,rust}.ts`、`extractor.ts`、`extraction-pool.ts`、`resolver-pass.ts`）抽取符号、调用/导入关系与 Markdown 标题结构（`markdown.ts`），写入单仓库 SQLite FTS5 数据库（`store-sqlite.ts`、`schema.sql`、`index-writer-worker.ts`），由 `watcher.ts` 实时增量更新、`code-search.ts` 响应检索。
+- **对话溯源与压缩检查点（`lib/rag/`、`packages/rag/`）**：
+  - `lib/rag/chat-grounding.ts` 与 `packages/rag/src/{answer-grounding,citation-formatter,hybrid-search,rag-guardrails}.ts` 校验回答引用与防幻觉护栏；`lib/rag/{compaction-checkpoint,compaction-runtime,profile-dek-store}.ts` 为 `hybrid` 与 `sliding-window` 上下文压缩持久化加密检查点（optical 与 plugin 压缩策略已在 ADR-0268 P3 移除）。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 检索内核 | `lib/retrieval/{module,search,context,code-search,external,fingerprint,reindex}.ts`、`lib/retrieval/ingest/` |
+| 知识库与工作区知识 | `lib/knowledge-base/{module,revisions,context}.ts`、`lib/project-knowledge/{module,retrieval-domain,wire-ingest}.ts` |
+| Sidecar 代码图谱 | `sidecar/src/services/code-graph/{code-search,extractor,graph,index-service,store-sqlite,watcher,markdown}.ts` |
+| 溯源与压缩检查点 | `lib/rag/{chat-grounding,compaction-checkpoint,compaction-runtime,profile-dek-store}.ts`、`packages/rag/src/` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 为代码图谱新增 Tree-sitter 语言 | `sidecar/src/services/code-graph/languages/` 并在 `languages/index.ts` 注册 |
+| 接入新的检索领域 | 在所属 `lib/<id>/module.ts` 中提供 `retrieval-domain` 端口 |
+| 调整溯源校验或压缩检查点 | `lib/rag/chat-grounding.ts` 与 `lib/rag/compaction-checkpoint.ts` |

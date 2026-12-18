@@ -17,7 +17,7 @@ description: Turn AI characters into real bots on 11 IM platforms — a singleto
   bucket, exponential backoff, idempotency LRU, and a dead-letter sink. Three modes — `auto` (PII-gated
   AI reply), `manual` (human typed), `draft` (AI drafts, human approves). Webhook signature verification
   (HMAC / Ed25519 / AES-CBC) and the OneBot / Discord / Lark sockets run in Rust
-  (`src-tauri/src/connectors/`). Rich interactive content is projected through the **A2UI bridge** both
+  (`crates/cognia-connectors/src/`). Rich interactive content is projected through the **A2UI bridge** both
   directions, with callback bindings persisted in Dexie.
 </TLDR>
 
@@ -27,7 +27,7 @@ description: Turn AI characters into real bots on 11 IM platforms — a singleto
   <Stat label="Dexie tables" value="10" hint="adapterInstances · platformIdentities · inboundLedger · outboundQueue · conversationOverrides · connectorAudit · connectorDrafts · connectorAttachments · connectorCallbackBindings · connectorHeartbeats" />
   <Stat label="Audit kinds" value="48" hint="AuditKind union in types/connectors/audit.ts" />
   <Stat label="Sigverify algorithms" value="5" hint="Telegram secret-token · Slack HMAC v0 · Discord Ed25519 · Lark AES-CBC · WeChat SHA-1+AES" />
-  <Stat label="Tauri commands" value="18" hint="src-tauri/src/connectors/commands.rs" />
+  <Stat label="Tauri commands" value="18" hint="crates/cognia-connectors/src/commands.rs" />
   <Stat label="Audit cap" value="5000" hint="connectorAudit FIFO ring (lib/db/connector-audit.ts:13)" />
 </StatGrid>
 
@@ -75,7 +75,7 @@ flowchart TB
     TG[Telegram] & DC[Discord] & SL[Slack] & LK[Lark] & OB[OneBot] & WC[WeCom] & WO[WeChat OA] & WP[WeChat personal] & QQ[QQ official] & DT[DingTalk] & MX[Matrix]
   end
 
-  subgraph Rust["Rust · src-tauri/src/connectors/"]
+  subgraph Rust["Rust · crates/cognia-connectors/src/"]
     direction TB
     Axum["axum_app.rs:103<br/>webhook receiver + verify_webhook"]
     Sig["sigverify/*<br/>HMAC · Ed25519 · AES-CBC · SHA-1"]
@@ -260,7 +260,7 @@ The single-page doc this section replaces drifted from the implementation. Concr
 | "Seven built-in adapters" | **Eleven** adapters ship (added QQ official, WeCom, WeChat OA, personal WeChat, DingTalk, Matrix) | `lib/connectors/adapter-registry.ts:42` |
 | "Dexie v18" | Connector tables started at v18; the schema is now **v70** (callback bindings v41, heartbeats v51) | `lib/db/schema.ts:163`, `:1535` |
 | "Auto-mode AI loop is a Phase 1 stub" | The loop is **real** — `safeSendPrompt` runs a full Claude turn behind a PII gate | `lib/connectors/ai-loop/safe-send-prompt.ts:69` |
-| "`connectorAttachments` is schema-only" | The fetch + AES-256-GCM cache pipeline is **live** | `lib/connectors/attachment-fetcher.ts:65`, `src-tauri/src/connectors/attachments.rs:40` |
+| "`connectorAttachments` is schema-only" | The fetch + AES-256-GCM cache pipeline is **live** | `lib/connectors/attachment-fetcher.ts:65`, `crates/cognia-connectors/src/attachments.rs:40` |
 | (absent) interactive content | A bidirectional **A2UI bridge** projects rich cards both directions with persisted callback bindings | `lib/connectors/a2ui-bridge/`, `adapters/_shared/a2ui-mapper.ts:171` |
 | (absent) liveness | Active + passive **heartbeats** drive the Health tab via one bus-scope sweep | `lib/connectors/health/heartbeat-sweep.ts:74` |
 
@@ -268,7 +268,7 @@ The single-page doc this section replaces drifted from the implementation. Concr
 
 - **Signature verification is in Rust.** Telegram secret-token, Slack HMAC v0 (with a 300 s replay
   window), Discord Ed25519, Lark AES-CBC decrypt + verification-token, and WeChat SHA-1 + AES all run in
-  `src-tauri/src/connectors/sigverify/` before any payload reaches TS. The axum server binds loopback-only
+  `crates/cognia-connectors/src/sigverify/` before any payload reaches TS. The axum server binds loopback-only
   by default (`connectors_start_server`, `commands.rs:57`).
 - **Secrets never cross the IPC boundary in plaintext beyond the keyring wrappers.** App secrets are read
   inside Rust for the Lark long-connection; credential getters in TS are lazy resolvers so a rotated

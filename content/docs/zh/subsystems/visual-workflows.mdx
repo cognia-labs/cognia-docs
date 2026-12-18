@@ -28,7 +28,7 @@ cognia-next 借这层把已经成熟的运行时实体 —— [角色](../chat/c
 
 ```mermaid
 flowchart TB
-  subgraph Rust["🦀 Rust 层 · src-tauri/src/workflow/"]
+  subgraph Rust["🦀 Rust 层 · crates/cognia-scheduling/src/workflow/"]
     direction TB
     Cron[cron_daemon.rs<br/>tokio + cron crate]
     Webhook[webhook_router.rs<br/>axum 127.0.0.1:&lt;random&gt;]
@@ -145,7 +145,7 @@ flowchart TB
 | 文件                                    | 用途                                                                                            |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `lib/workflow/nodes/registry.ts`        | `registerNodeExecutor(kind, typeVersion, fn)` —— 插件也调这一个                                 |
-| `lib/workflow/nodes/built-ins.ts`       | 核心 executor registry 入口；专门的 action/AI 模块同时注册                                      |
+| `lib/workflow/nodes/`       | 核心 executor registry 入口；专门的 action/AI 模块同时注册                                      |
 | `lib/workflow/nodes/catalog.ts`         | 每个 kind 的元数据（label / description / icon / keywords） —— 左栏 / 命令面板 / 检查器头部共用 |
 | `lib/workflow/nodes/params-schemas.ts`  | 每个 kind 的 JSON Schema —— 校验 + 自动生成表单                                                 |
 | `lib/workflow/nodes/validate-params.ts` | 运行前对每节点 params 跑 schema                                                                 |
@@ -154,21 +154,21 @@ flowchart TB
 
 | 文件                                                | 用途                                                                      |
 | --------------------------------------------------- | ------------------------------------------------------------------------- |
-| `src-tauri/src/workflow/mod.rs`                     | 模块入口 + `WorkflowState`                                                |
-| `src-tauri/src/workflow/commands.rs`                | trigger、run-state、webhook、integration-ingress 与 waitpoint IPC         |
-| `src-tauri/src/workflow/run_mirror.rs`              | SQLite run + waitpoint/event 镜像，用于崩溃与离线审批恢复                   |
-| `src-tauri/src/workflow/state.rs`                   | `WorkflowState` —— 持有 cron / webhook / mirror 句柄                      |
-| `src-tauri/src/workflow/triggers/cron_daemon.rs`    | tokio 任务 + `cron` crate；最近触发时间排序的小堆                         |
-| `src-tauri/src/workflow/triggers/webhook_router.rs` | axum 接收器，HMAC-SHA256 验签（`x-signature-256`）；1 MiB body cap        |
+| `crates/cognia-scheduling/src/workflow/mod.rs`                     | 模块入口 + `WorkflowState`                                                |
+| `crates/cognia-scheduling/src/workflow/commands.rs`                | trigger、run-state、webhook、integration-ingress 与 waitpoint IPC         |
+| `crates/cognia-scheduling/src/workflow/run_mirror.rs`              | SQLite run + waitpoint/event 镜像，用于崩溃与离线审批恢复                   |
+| `crates/cognia-scheduling/src/workflow/state.rs`                   | `WorkflowState` —— 持有 cron / webhook / mirror 句柄                      |
+| `crates/cognia-scheduling/src/workflow/triggers/cron_daemon.rs`    | tokio 任务 + `cron` crate；最近触发时间排序的小堆                         |
+| `crates/cognia-scheduling/src/workflow/triggers/webhook_router.rs` | axum 接收器，HMAC-SHA256 验签（`x-signature-256`）；1 MiB body cap        |
 
 ### UI 与设置
 
 | 文件                                                  | 用途                                                        |
 | ----------------------------------------------------- | ----------------------------------------------------------- |
 | `app/(app)/workflows/page.tsx`                        | 库列表                                                      |
-| `app/(app)/workflows/[id]/page.tsx`                   | 全屏画布编辑器                                              |
-| `app/(app)/workflows/[id]/runs/page.tsx`              | 运行历史列表                                                |
-| `app/(app)/workflows/[id]/runs/[runId]/page.tsx`      | Gantt 时间线 + 步骤检查器                                   |
+| `app/(app)/workflows/editor/page.tsx`                   | 全屏画布编辑器                                              |
+| `app/(app)/workflows/runs/page.tsx`              | 运行历史列表                                                |
+| `app/(app)/workflows/run/page.tsx`      | Gantt 时间线 + 步骤检查器                                   |
 | `components/workflow/runs/run-timeline.tsx`           | 按事件日志 `buildSpans` 渲染水平 Gantt                      |
 | `components/workflow/runs/run-detail.tsx`             | 单次运行视图 + "从此步重跑"                                 |
 | `components/settings/workflows/workflows-section.tsx` | 5 tab 设置壳：Library / Runs / Templates / Defaults / Audit |

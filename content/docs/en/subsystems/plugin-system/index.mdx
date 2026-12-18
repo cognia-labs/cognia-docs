@@ -81,7 +81,7 @@ lib/db/  plugins · plugin-permissions · plugin-reviews · plugin-analytics ·
          plugin-types                           (schema v113)
 
 components/plugins/   # Settings UI, marketplace grid, audit panel, devtools
-src-tauri/src/plugin_api/   # Rust gateway: plugin_api_invoke, wasm host, vscode host, signature verify
+crates/cognia-plugin-runtime/src/   # Rust gateway: plugin_api_invoke, wasm host, vscode host, signature verify
 ```
 
 ## Module Map
@@ -165,7 +165,7 @@ flowchart TB
   HOST["Host subsystems · chat · themes · Monaco · connectors · workflow · scheduler · vector · agent"]
   BRIDGES --> HOST
   REGS --> HOST
-  TR --> RUST["Rust plugin_api_invoke<br/>src-tauri/src/plugin_api"]
+  TR --> RUST["Rust plugin_api_invoke<br/>crates/cognia-plugin-runtime/src"]
 
   DEX[("Dexie v70 · 8 plugin tables + namespaced per-plugin tables")]
   MGR --> DEX

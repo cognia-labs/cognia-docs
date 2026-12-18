@@ -20,7 +20,7 @@ description: 转换 MCP 条目、Skill、CLI 骨架，或来自十六种 Agent �
 | 源      | 现成解析器                                                     |
 | ------- | -------------------------------------------------------------- |
 | MCP     | `lib/claude/agents/*` 下 13 个 agent 适配器（各自的 `parse()`） |
-| Skill   | `lib/claude/skills-io.ts` 的 `parseSkillMarkdown`               |
+| Skill   | `lib/skills/bundle/loader.ts` 的 `parseSkillMarkdown`               |
 | CLI     | ——（无需解析，见[CLI 骨架](#cli-骨架)）                        |
 
 每个 MCP 适配器都编码了一种编辑器的怪癖：VS Code 把服务器放在 `servers` 而非 `mcpServers`；Windsurf 用 `serverUrl`；Gemini 把 SSE 与 HTTP 拆到 `url` 和 `httpUrl`；Roo Code 把 streamable HTTP 叫 `streamable-http`。在 Rust 里重新推导这些，就是又造一个需要同步的面 —— 正是这个缺陷类让 `cmd_lint.rs` 攒下四份手抄的 parity 列表，其中一份静默漂移了数月。

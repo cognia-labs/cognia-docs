@@ -12,7 +12,7 @@ description: 作为真实编辑器面板内嵌的 code-server：通过连接伴�
   code-server 自带 CLI 的 `--reuse-window <file>:<line>:<col>` 即可完成操作。其余编辑器操作需要扩展支持：
   该 CLI **只能**打开与定位，因此「可撤销的编辑」或「读取*当前活动编辑器*」必须运行在
   VS Code 扩展宿主内部。这正是伴生扩展（`sidecar/codeserver-agent-ext/`）与回环控制通道
-  （`src-tauri/src/codeserver/agent_channel.rs`）存在的原因。托管通道是跑在
+  （`crates/cognia-codeserver/src/agent_channel.rs`）存在的原因。托管通道是跑在
   **`127.0.0.1` TCP 套接字上的 JSON-RPC 2.0 `Content-Length` framing，而不是 WebSocket**；
   旧 newline bridge 只保留一个发布周期用于兼容。profile 隔离、代理签名、capability
   negotiation、content handle 与公共作者契约见

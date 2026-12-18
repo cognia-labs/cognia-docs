@@ -1,6 +1,6 @@
 ---
 title: Rust Dispatch & OS Bridges
-description: The native logging half in src-tauri/src/logging — the fern + tauri-plugin-log bootstrap, the Full/Fallback/Disabled mode planner, the PlatformLogger trait with its four backends (Windows Event Log, macOS os_log, Linux journald/syslog, noop), the dispatch_target round-trip, the log://log webview event, and the six Tauri commands.
+description: The native logging half in crates/cognia-observability/src/logging — the fern + tauri-plugin-log bootstrap, the Full/Fallback/Disabled mode planner, the PlatformLogger trait with its four backends (Windows Event Log, macOS os_log, Linux journald/syslog, noop), the dispatch_target round-trip, the log://log webview event, and the six Tauri commands.
 ---
 
 # Rust Dispatch & OS Bridges
@@ -8,7 +8,7 @@ description: The native logging half in src-tauri/src/logging — the fern + tau
 <Status variant="stable" />
 
 <TLDR>
-  `logging::bootstrap(app)` (`src-tauri/src/logging/mod.rs:31`, called from `lib.rs:838`) installs
+  `logging::bootstrap(app)` (`crates/cognia-observability/src/logging/mod.rs:31`, called from `lib.rs:838`) installs
   `tauri-plugin-log` with a planned set of targets (`stdout` + `folder` + `webview`) plus a custom
   `fern` **dispatch target** that mirrors every record into the OS logger. A planner
   (`native_bootstrap.rs`) picks **Full** (log dir writable), **Fallback** (dir unavailable → no file
@@ -32,7 +32,7 @@ description: The native logging half in src-tauri/src/logging — the fern + tau
 `bootstrap()` runs unconditionally in the Tauri `setup` closure (`lib.rs:838`). It plans the targets,
 chains the platform dispatch target, and installs the plugin:
 
-```rust title="src-tauri/src/logging/mod.rs:31"
+```rust title="crates/cognia-observability/src/logging/mod.rs:31"
 pub fn bootstrap(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let plan = native_bootstrap::plan_native_logging_bootstrap(true);
     let targets = plan
@@ -61,7 +61,7 @@ the persistent log directory (`<data_local_dir>/Cognia/logs`) can be created and
 | **Fallback** | probe failed (permissions / disk) | `stdout` + `webview` | `Degraded` (reason `persistent_target_unavailable`) |
 | **Disabled** | `!should_register` (never hit in prod) | none | `Inactive` |
 
-```rust title="src-tauri/src/logging/native_bootstrap.rs:177"
+```rust title="crates/cognia-observability/src/logging/native_bootstrap.rs:177"
 match prepare_persistent_target() {
     Ok(_) => /* mode: Full, health: Healthy, targets: [stdout, folder, webview] */
     Err(message) => /* mode: Fallback, health: Degraded, targets: [stdout, webview],
@@ -79,7 +79,7 @@ downgraded to in-memory".
 
 `platform/mod.rs` defines the cross-platform contract and the fern dispatch that feeds it:
 
-```rust title="src-tauri/src/logging/platform/mod.rs:15"
+```rust title="crates/cognia-observability/src/logging/platform/mod.rs:15"
 pub trait PlatformLogger: Send + Sync {
     fn log(&self, level, target, message, data: Option<&str>) -> Result<(), String>;
     fn is_available(&self) -> bool;
@@ -90,7 +90,7 @@ pub trait PlatformLogger: Send + Sync {
 `dispatch_target()` returns a fern `Output::call` that forwards every plugin-log record into the
 active `PlatformLogger`:
 
-```rust title="src-tauri/src/logging/platform/mod.rs:202"
+```rust title="crates/cognia-observability/src/logging/platform/mod.rs:202"
 pub fn dispatch_target() -> Target {
     Target::new(TargetKind::Dispatch(Dispatch::new().chain(
         fern::Output::call(|record| {
@@ -104,7 +104,7 @@ Each record is gated before it reaches the OS — emit only if the logger is ava
 enabled, and the record meets the platform `min_level` (default **`warn`**, keeping OS logs
 uncluttered):
 
-```rust title="src-tauri/src/logging/platform/mod.rs:227"
+```rust title="crates/cognia-observability/src/logging/platform/mod.rs:227"
 if !state.logger.is_available()
     || !state.config.enabled
     || !state.config.min_level.allows(level)
@@ -139,7 +139,7 @@ flowchart TB
 failing downgrades to noop. Level map collapses Fatal/Error → `Level::Error`, Debug/Trace →
 `Level::Debug`.
 
-```rust title="src-tauri/src/logging/platform/windows.rs:12"
+```rust title="crates/cognia-observability/src/logging/platform/windows.rs:12"
 pub(crate) fn probe_logger() -> PlatformLoggerProbe {
     let registration_error = eventlog::register(EVENT_SOURCE)   // "Cognia"
         .err()
@@ -182,7 +182,7 @@ Six `#[tauri::command]`s (`logging/commands.rs`, registered at `lib.rs:463-468`)
 | `platform_logging_set_config` | toggle platform logging / change min_level at runtime |
 | `platform_logging_forward` | receive browser entries from the native transport |
 
-```rust title="src-tauri/src/logging/commands.rs:56"
+```rust title="crates/cognia-observability/src/logging/commands.rs:56"
 #[tauri::command]
 pub async fn platform_logging_forward(
     entries: Vec<platform::PlatformLogEntry>,
@@ -199,7 +199,7 @@ calls `platform_logging_forward`, and the [log panel](./log-panel) reads readine
 
 | Goal | File |
 | --- | --- |
-| Add/modify an OS backend | `src-tauri/src/logging/platform/<os>.rs` (implement `PlatformLogger`) |
+| Add/modify an OS backend | `crates/cognia-observability/src/logging/platform/<os>.rs` (implement `PlatformLogger`) |
 | Change the default platform min level | `PlatformLoggingState::Default` in `platform/mod.rs` |
 | Change the log file name / dir | `LOG_FILE_NAME` / `APP_LOG_DIR_NAME` in `native_bootstrap.rs` |
 | Add a logging command | `logging/commands.rs` + register in `lib.rs` invoke_handler |

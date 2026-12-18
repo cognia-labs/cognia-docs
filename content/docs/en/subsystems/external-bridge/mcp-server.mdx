@@ -179,7 +179,7 @@ const parts = parseResourceUri(uri.href)
 
 Each `list`/`read` path calls `recordCall` directly (the resource handlers don't go through
 `runWithGate`), logging `resources/list:skill`, `resources/read:character`, etc. The skill resource renders
-through `lib/claude/skills-io.ts:serializeSkill` into SKILL.md; the character resource returns the row
+through `lib/skills/bundle/loader.ts:serializeSkill` into SKILL.md; the character resource returns the row
 as pretty-printed JSON.
 
 ## Prompts — persona loading

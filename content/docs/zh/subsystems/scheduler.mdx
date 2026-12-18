@@ -7,7 +7,7 @@ description: 跨平台调度器，把任务从应用内 cron 提升到原生 OS 
 Cognia 自带的调度器子系统跑在两层：
 
 - **应用内层** —— `lib/scheduler/` 在应用运行时按 cron 触发任务。
-- **原生层** —— `src-tauri/src/scheduler/` 把任务转交给 OS 调度器（Windows Task Scheduler、macOS launchd、Linux systemd），让任务在 Cognia 关闭时也能触发。
+- **原生层** —— `crates/cognia-scheduling/src/scheduler/` 把任务转交给 OS 调度器（Windows Task Scheduler、macOS launchd、Linux systemd），让任务在 Cognia 关闭时也能触发。
 
 提升按任务粒度可选：轻任务留在应用内；重任务或要求后台运行的走原生。
 
@@ -15,7 +15,7 @@ Cognia 自带的调度器子系统跑在两层：
 
 ## 代码位置
 
-```text title="lib/scheduler/ + src-tauri/src/scheduler/"
+```text title="lib/scheduler/ + crates/cognia-scheduling/src/scheduler/"
 lib/scheduler/
   index.ts                       # 公共 API
   task-scheduler.ts              # 核心调度循环 + registerTaskExecutor
@@ -37,7 +37,7 @@ lib/scheduler/
   executors/twin-executor.ts     # 孪生 ingest / distill
   executors/plugin-executor.ts   # 触发插件任务
 
-src-tauri/src/scheduler/
+crates/cognia-scheduling/src/scheduler/
   mod.rs
   service.rs                     # 跨平台 Service trait
   windows.rs                     # Windows Task Scheduler（PowerShell）
@@ -118,7 +118,7 @@ type Trigger =
 flowchart TB
   T[ScheduledTask · Dexie<br/>promoted: false / true]
   T -->|promoted = false| InApp[应用内循环<br/>lib/scheduler/task-scheduler]
-  T -->|promoted = true| Native[原生调度器<br/>src-tauri/src/scheduler/]
+  T -->|promoted = true| Native[原生调度器<br/>crates/cognia-scheduling/src/scheduler/]
 
   InApp --> InAppNote[仅在应用打开时运行<br/>tab-lock.ts 保证单 tab]
 
@@ -173,7 +173,7 @@ flowchart TB
 
 | 类型                                                     | 用途                                                                                        | 关键依赖                                                                       |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `chat` / `agent` / `skill`                               | 跑一次 Claude 会话（可绑定角色 / 单次技能）                                                | `lib/claude/ipc.sendPrompt` + `resolveSendOptions`                             |
+| `chat` / `agent` / `skill`                               | 跑一次 Claude 会话（可绑定角色 / 单次技能）                                                | `lib/ai/agent/execution/sidecar-client.ts` + `resolveSendOptions`                             |
 | `goal` / `plan` / `agent-team`                           | 推进目标、执行计划或启动内置团队                                                            | ADR-0019 / ADR-0022 运行时                                                     |
 | `external-agent`                                         | 把任务派给 ACP 外部 agent（Claude Desktop、Cursor……）                                       | `lib/ai/agent/external/manager.executeOnExternalAgent`                         |
 | `script` / `background-command` / `monitor`              | 通过主机 shell 跑用户脚本或命令                                                             | `script-executor.ts`（桌面走 `shell_exec`，无头走 jobs supervisor）             |
@@ -204,7 +204,7 @@ interface TaskExecutorResult {
 
 失败的运行会在 `retryAttempt < config.maxRetries` 时按指数退避重试。例外是执行器标记为“重试只会重演”的失败（见 `types/scheduler/index.ts` 中的 `isRetryableTerminalReason`），目前只有 `needs-approval`。
 
-`chat`、`agent`、`skill` 和 `goal` 运行无人值守。需要权限的工具会被 `lib/claude/unattended-permission-responder.ts` 立即拒绝；未受信任工作区中的运行只拿到受限模式（Restricted Mode）的工具。两种情况下，运行都以 `failed` 结束，`terminalReason` 为 `"needs-approval"`，`output` 中带有 `status: "needs_approval"`、被拒绝的工具（`needsApproval`）以及可能的 `workspaceTrust` 限制。调度器随后：
+`chat`、`agent`、`skill` 和 `goal` 运行无人值守。需要权限的工具会被 `packages/agent-config-types/src/unattended-permission.ts` 立即拒绝；未受信任工作区中的运行只拿到受限模式（Restricted Mode）的工具。两种情况下，运行都以 `failed` 结束，`terminalReason` 为 `"needs-approval"`，`output` 中带有 `status: "needs_approval"`、被拒绝的工具（`needsApproval`）以及可能的 `workspaceTrust` 限制。调度器随后：
 
 - **不**安排重试，因为同一轮会停在同一处，并再次消耗 token；
 - 发出 `needs-approval` 通知（warning 级别，由 `notification.onError` 控制），取代 `error` 通知；
@@ -283,7 +283,7 @@ registerTaskExecutor("custom-daily-report", async (task) => {
 | ------------------- | ------------------------------------------------------------------------------- |
 | 加内置 executor     | 在 `executors/` 写一个并注册，在 `executor-owners.ts` 列出其类型                     |
 | 加新 trigger 类型   | `lib/scheduler/cron-parser.ts`（或新解析器）、`trigger-normalizer.ts`           |
-| 支持新原生平台      | `src-tauri/src/scheduler/<platform>.rs`                                         |
+| 支持新原生平台      | `crates/cognia-scheduling/src/scheduler/<platform>.rs`                                         |
 | 调整对话式创作      | `conversational-task-authoring.ts`                                              |
 | 注册自定义 executor | 应用启动后调用 `registerTaskExecutor(...)`                                      |
 

@@ -126,10 +126,10 @@ remain readable with their provider-specific configuration, but expose no lifecy
 
 ## Onboarding tour slide — shipped
 
-`components/shell/onboarding-dialog.tsx` puts sandbox first in the tour slides
+`components/providers/onboarding-gate.tsx` puts sandbox first in the tour slides
 (`TOUR_SLIDES[0]`, lines 61-64). The slide's CTA links to `/settings?section=sandbox`:
 
-```ts title="components/shell/onboarding-dialog.tsx:61-64"
+```ts title="components/providers/onboarding-gate.tsx:61-64"
 { id: "sandbox", icon: ShieldCheckIcon, href: "/settings?section=sandbox" }
 ```
 

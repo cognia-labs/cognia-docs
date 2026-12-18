@@ -12,7 +12,7 @@ description: The a2ui-bridge MCP server in both forms — the in-process SDK ser
   contract: an **in-process** SDK server (`a2ui-tools/index.mjs`, mounted by the sidecar every session,
   `alwaysLoad: true`) and a **standalone** stdio server (`a2ui-mcp.mjs`, spawned by external CLIs like
   Claude Code or Cursor and talking JSON-RPC over stdin/stdout). Both pull their **five** tool names,
-  descriptions, schemas, and dispatch mapping from a single module — `sidecar/a2ui-tools/tool-defs.mjs` —
+  descriptions, schemas, and dispatch mapping from a single module — `sidecar/src/tools/a2ui/tool-defs.ts` —
   so the two servers can never drift (a Node test asserts the contract). The in-process form `emit()`s a
   dispatch event; the standalone form writes it to the `COGNIA_BRIDGE_SOCKET` Unix socket / named pipe.
   Both converge on the renderer's A2UI store. The fifth tool, `a2ui_handle_connector_action`, injects an
@@ -21,7 +21,7 @@ description: The a2ui-bridge MCP server in both forms — the in-process SDK ser
 
 ## One source, two servers
 
-```javascript title="sidecar/a2ui-tools/tool-defs.mjs:43"
+```javascript title="sidecar/src/tools/a2ui/tool-defs.ts:43"
 export const TOOL_NAMES = [
   "a2ui_create_surface",
   "a2ui_update_components",
@@ -43,7 +43,7 @@ export const TOOL_NAMES = [
 `rawTools()` helper, and `buildDispatch(name, args)` — the function both servers use to turn tool args into
 a dispatch envelope:
 
-```javascript title="sidecar/a2ui-tools/tool-defs.mjs:221"
+```javascript title="sidecar/src/tools/a2ui/tool-defs.ts:221"
 case "a2ui_handle_connector_action":
   return {
     type: "connectorAction",
@@ -60,7 +60,7 @@ case "a2ui_handle_connector_action":
 
 A drift-guard test pins the contract:
 
-```javascript title="sidecar/a2ui-tools/tool-defs.test.mjs:20"
+```javascript title="sidecar/src/tools/a2ui/tool-defs.test.mjs:20"
 test("exposes the five contracted tool names", () => {
   assert.deepEqual(TOOL_NAMES, [
     "a2ui_create_surface", "a2ui_update_components", "a2ui_data_model_update",
@@ -79,7 +79,7 @@ used to **seed the built-in `a2ui-bridge` row** (`buildA2UIBridgeMcpRow`, line 1
 named `a2ui-bridge`. Each tool's handler calls `buildDispatch` and then `dispatch`, which `emit()`s a
 single event the host writes to stdout:
 
-```javascript title="sidecar/a2ui-tools/index.mjs:69"
+```javascript title="sidecar/src/tools/a2ui/tools.ts:69"
 const dispatch = (message) => {
   emit({ type: "a2ui_dispatch", sessionId, message })
 }
@@ -88,7 +88,7 @@ const dispatch = (message) => {
 It is mounted as [layer 3](./session-resolution#stage-3--merge-layers-sidecar) of dispatch with
 `alwaysLoad: true` — interactive surfaces must never be deferred behind tool-search:
 
-```javascript title="sidecar/dispatch/anthropic.mjs:132"
+```javascript title="sidecar/src/runtimes/claude-agent-sdk/engine.ts:132"
 const a2uiServer = buildA2UIBridgeServer({ sessionId, emit, alwaysLoad: true })
 ```
 

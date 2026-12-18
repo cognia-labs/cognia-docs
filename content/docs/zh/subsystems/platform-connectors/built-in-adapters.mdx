@@ -42,7 +42,7 @@ description: 十一个内置 IM 平台适配器——Telegram、Discord、Lark�
 | `capability.ts` | 该平台的静态能力标志 + A2UI 能力矩阵。 |
 | `index.ts` | 把上述一切组装成 `PlatformAdapter` 的 `createXxxAdapter(opts)` 工厂。 |
 
-签名验证（在存在的地方）位于 **Rust** 中（`src-tauri/src/connectors/sigverify/*`），因为静态导出的限制意味着没有 Next.js HTTP 服务器来接收 webhook——axum 服务器拥有 socket，并通过 Tauri 事件把已验签的帧交给 TS。
+签名验证（在存在的地方）位于 **Rust** 中（`crates/cognia-connectors/src/sigverify/*`），因为静态导出的限制意味着没有 Next.js HTTP 服务器来接收 webhook——axum 服务器拥有 socket，并通过 Tauri 事件把已验签的帧交给 TS。
 
 `buildAdapterFromRow`（[adapter-model](./adapter-model)）内部的 `buildXxx` 步骤通过 keyring resolvers（惰性、rotation-safe）解析凭据，通过 identity probe 解析 bot 自身的 id，然后调用工厂。
 

@@ -1,0 +1,81 @@
+---
+title: Agent Evaluation
+description: Datasets, versioned experiments, multi-scorer grading, regression gates, online trace-driven evaluation, routing calibration, Prompt Center evidence, and workflow eval nodes (ADR-0101).
+---
+
+# Agent Evaluation
+
+<Status variant="stable">ADR-0101 · eval host & UI module · 20 Dexie tables · @cognia/eval-core · /eval</Status>
+
+<TLDR>
+  The `eval` module (`lib/eval/module.ts`, `components/eval/module.ui.ts`) provides a complete
+  evaluation lab for chat targets, Squads, workflows, Digital Twins, routing policies, and Prompt
+  Center slots. Pure scoring, gating, statistical bootstrap, and calibration live in
+  `packages/eval-core/` (`@cognia/eval-core`); execution and persistence live in `lib/ai/eval/` and
+  20 claimed Dexie `eval*` tables. The module contributes `/eval`, two workflow nodes (run dataset
+  eval & gate on result), an `online-eval` background runtime on desktop/mobile, and two ports
+  (`eval-benchmarks` and `prompt-evaluation`).
+</TLDR>
+
+<StatGrid>
+  <Stat label="Host & UI manifests" value="2" hint="lib/eval/module.ts + components/eval/module.ui.ts" />
+  <Stat label="Dexie tables" value="20" hint="evalDatasets · evalRuns · evalScores · evalOnlineQueue · …" />
+  <Stat label="Provided ports" value="2" hint="eval-benchmarks · prompt-evaluation" />
+  <Stat label="Primary route" value="/eval" hint="app/(app)/eval/ + /me/eval" />
+</StatGrid>
+
+Decision record: [ADR-0101](../adr/0101-model-evaluation-lab).
+
+## Architecture and evaluation planes
+
+```mermaid
+flowchart TB
+  Sources["Evaluation inputs<br/>Datasets & versions (evalDatasets/evalCases)<br/>Online traces (evalOnlineQueue) · Prompt slots · Twin profiles"]
+  Core["@cognia/eval-core (packages/eval-core/src/)<br/>scorers · grading · gate · judging · routing calibration (Platt/logistic/bootstrap)"]
+  Engine["Execution & service (lib/ai/eval/)<br/>service.ts · online/scheduler.ts · routing-experiment.ts · recommendation-application.ts"]
+  DB[("20 Dexie eval* tables<br/>evalRuns · evalRunCaseResults · evalScores · evalExperiments · evalAdjudications · …")]
+  Consumers["Surfaces & ports<br/>/eval workbench · Workflow eval nodes<br/>eval-benchmarks (Twin) · prompt-evaluation (Prompt Center) · Harness adoption"]
+
+  Sources --> Engine
+  Engine <--> Core
+  Engine <--> DB
+  Engine --> Consumers
+
+  classDef src fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef core fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef db fill:#0f172a,stroke:#475569,color:#cbd5e1
+  class Sources,Consumers src
+  class Core,Engine core
+  class DB db
+```
+
+## Capabilities and ownership
+
+- **Pure evaluation kernel (`packages/eval-core/src/`)**:
+  - **Scorers** (`packages/eval-core/src/scorers/`): `assertion`, `match`, `cost`, `rag`, `judge-client`, `judge`, `select`, `catalog`.
+  - **Grading, gates & reports** (`domain/{eval,comparison,gate,grading,run-config,version}.ts`, `gate.ts`, `report.ts`, `recommendation.ts`, `preflight.ts`).
+  - **Routing calibration** (`routing/{grouped-bootstrap,grouped-split,logistic,manifest,platt}.ts`) backing router-fusion A/B experiments (`lib/ai/eval/routing-experiment.ts`).
+- **Offline & online evaluation**:
+  - **Offline runs** (`lib/ai/eval/service.ts`, `lib/plugin/eval/`): execute versioned datasets (`evalDatasetVersions`) against chat targets, Squads, workflows, or plugins; support human adjudication batches (`evalReviewBatches`, `evalReviewVotes`, `evalAdjudications`).
+  - **Online evaluation (`online-eval` runtime)**: `lib/eval/runtime/online-eval.ts` drains `evalOnlineQueue` (fed by the renderer's `eval-online-transport` over `agentTraces`) under `evalOnlinePolicies` and `evalOnlineBudget`. Intentionally absent on the headless `brain` until a headless span feed exists.
+- **Module contributions (`lib/eval/module.ts`)**:
+  - **Ports**: `eval-benchmarks` (`lib/eval/benchmarks-port.ts` for Twin persona benchmarks) and `prompt-evaluation` (`lib/eval/prompt-evaluation-port.ts` for Prompt Center slot comparison evidence).
+  - **Workflow nodes**: `lib/eval/workflow-nodes.ts` contributes dataset-eval execution and pass/fail gate nodes to the workflow engine.
+  - **Settings & UI**: owns `evalSettings` (`lib/eval/settings.ts`), `/eval`, and `components/settings/eval/` (also embedded at `/me/eval` on paired phones).
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Manifests & ports | `lib/eval/module.ts`, `components/eval/module.ui.ts`, `lib/eval/{benchmarks-port,prompt-evaluation-port,workflow-nodes,settings}.ts` |
+| Pure eval package | `packages/eval-core/src/{index,gate,judging,report,recommendation,adaptive}.ts`, `packages/eval-core/src/{scorers,domain,routing}/` |
+| App engine & online eval | `lib/ai/eval/{service,routing-experiment,recommendation-application}.ts`, `lib/ai/eval/online/`, `lib/plugin/eval/` |
+| UI & routes | `app/(app)/eval/`, `components/eval/`, `components/settings/eval/` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a new scorer | `packages/eval-core/src/scorers/` & register in `packages/eval-core/src/scorers/catalog.ts` |
+| Change regression gate thresholds or reports | `packages/eval-core/src/gate.ts` & `packages/eval-core/src/report.ts` |
+| Adjust online sampling or budget policy | `lib/ai/eval/online/policy-cache.ts` & `lib/eval/runtime/online-eval.ts` |

@@ -8,7 +8,7 @@ description: 平台连接器子系统的原生 Tauri 后端——一个带逐平
 <Status variant="stable" />
 
 <TLDR>
-  凡是连接器需要、而静态导出渲染端无法安全完成的工作，都落在 `src-tauri/src/connectors/` 中：带常量时间签名验证的入站 HTTP
+  凡是连接器需要、而静态导出渲染端无法安全完成的工作，都落在 `crates/cognia-connectors/src/` 中：带常量时间签名验证的入站 HTTP
   webhook 接收（`sigverify/*`）、长期运行的 WebSocket 套接字（`ws_server.rs` 中的 OneBot 反向 WS、`ws_client.rs` 中的通用出站、
   `lark_ws.rs` 中的飞书 protobuf 长连接）、OS keyring 密钥托管（`keyring.rs`）、按主机限速的 HTTP 客户端（`http_client.rs`），
   以及一个 AES-256-GCM 磁盘附件缓存（`attachments.rs`）。axum 路由（`axum_app.rs`）按**已注册**的 adapter 类型——而非 URL 段——
@@ -41,7 +41,7 @@ HTTP/WS 服务**默认仅绑定回环**——`connectors_start_server` 的 `bind
 `axum_app.rs` 构建路由。`build_unresolved_router`（`axum_app.rs:71`）接好 `/health`、catch-all webhook 路由，以及 OneBot WS 路由；`build_router` 再附上已解析的 `ConnectorsState`、`EmitterExt`（`connectors://webhook/<id>` 的 sink），并——仅在生产中——附上反向 WS 桥接所需的 `AppHandleExt`。
 
 ```rust
-// src-tauri/src/connectors/axum_app.rs:71-76
+// crates/cognia-connectors/src/axum_app.rs:71-76
 pub fn build_unresolved_router() -> Router<ConnectorsState> {
     let base = Router::new()
         .route("/health", get(health_handler))
@@ -56,7 +56,7 @@ pub fn build_unresolved_router() -> Router<ConnectorsState> {
 防伪造的关键在于丢弃 URL 的 `{adapter_type}` 段——验证完全按 adapter 注册时的类型分发：
 
 ```rust
-// src-tauri/src/connectors/axum_app.rs:275-281
+// crates/cognia-connectors/src/axum_app.rs:275-281
 match adapter_type.as_str() {
     "telegram" => verify_telegram(adapter_id, headers, body).await,
     "slack" => verify_slack(adapter_id, headers, body).await,
@@ -102,7 +102,7 @@ flowchart TD
 通过 `subtle::ConstantTimeEq` 做单次常量时间头比较：
 
 ```rust
-// src-tauri/src/connectors/sigverify/telegram.rs:9-16
+// crates/cognia-connectors/src/sigverify/telegram.rs:9-16
 pub fn verify_secret_token(provided: Option<&str>, expected: &str) -> Result<(), SigError> {
     let provided = provided.ok_or(SigError::Missing)?;
     if provided.as_bytes().ct_eq(expected.as_bytes()).into() {
@@ -118,7 +118,7 @@ pub fn verify_secret_token(provided: Option<&str>, expected: &str) -> Result<(),
 构造 `v0:<ts>:<body>` basestring，以签名密钥做 HMAC-SHA256，格式化为 `v0=<hex>` 并常量时间比较——在此之前已将早于 300 s 的请求作为 `Stale` 拒绝：
 
 ```rust
-// src-tauri/src/connectors/sigverify/slack.rs:45-54
+// crates/cognia-connectors/src/sigverify/slack.rs:45-54
 let base_string = format!("v0:{}:{}", timestamp, String::from_utf8_lossy(body));
 
 let mut mac = HmacSha256::new_from_slice(signing_secret.as_bytes())
@@ -138,7 +138,7 @@ if !bool::from(
 被签名的消息是 `timestamp` 字节与报文体的拼接；十六进制签名与公钥经解码后用 `ed25519_dalek::VerifyingKey::verify` 验证：
 
 ```rust
-// src-tauri/src/connectors/sigverify/discord.rs:28-35
+// crates/cognia-connectors/src/sigverify/discord.rs:28-35
     let signature = Signature::from_bytes(&sig_bytes);
     let verifying_key = VerifyingKey::from_bytes(&key_bytes).map_err(|_| SigError::Mismatch)?;
 
@@ -154,7 +154,7 @@ if !bool::from(
 `verify_token` 是对事件头 token 的普通相等比较；加密事件先被解密。AES 密钥为 `SHA-256(encrypt_key)`，IV 为解码后密文的前 16 字节，报文体为带 PKCS#7 填充的 AES-256-CBC：
 
 ```rust
-// src-tauri/src/connectors/sigverify/lark.rs:52-75
+// crates/cognia-connectors/src/sigverify/lark.rs:52-75
     let digest = Sha256::digest(encrypt_key.as_bytes());
     let key_arr: [u8; 32] = digest
         .as_slice()
@@ -184,7 +184,7 @@ if !bool::from(
 签名是按字典序排序后各部分的 SHA-1 十六进制——GET URL 验证用 `[token, ts, nonce]`，POST 消息签名用 `[token, ts, nonce, encrypt]`。“安全模式”随后用 AES-256-CBC 解密，手动剥除 block-32 PKCS#7 填充（填充值可能超过 AES 块大小），再读取 `random(16) ++ msg_len(4 BE) ++ msg ++ appid` 布局：
 
 ```rust
-// src-tauri/src/connectors/sigverify/wechat.rs:94-104
+// crates/cognia-connectors/src/sigverify/wechat.rs:94-104
     let pad = *plain.last().ok_or(SigError::Mismatch)? as usize;
     if pad == 0 || pad > 32 || pad > plain.len() {
         return Err(SigError::Mismatch);
@@ -210,7 +210,7 @@ OneBot adapter 是拨入 cognia，而非反之。`ws_server.rs:83` 注册 `/ws/o
 - 断连时发出 `connectors://onebot/<id>/close`（`ws_server.rs:217`），但仅当它仍是已注册连接时（更新的重连不应被拆除）。
 
 ```rust
-// src-tauri/src/connectors/ws_server.rs:190-195
+// crates/cognia-connectors/src/ws_server.rs:190-195
                 let topic = match route_frame(text) {
                     FrameRoute::Response => format!("connectors://onebot/{adapter_id}/response"),
                     FrameRoute::Event => format!("connectors://onebot/{adapter_id}/event"),
@@ -246,7 +246,7 @@ sequenceDiagram
 飞书长连接讲一种通用 passthrough 无法解码的二进制 protobuf 帧（`pbbp2.Frame`），因此 `lark_ws.rs` 是专用客户端。该帧是手写的 `prost::Message` derive——没有 `.proto` / `build.rs`：
 
 ```rust
-// src-tauri/src/connectors/lark_ws.rs:74-75
+// crates/cognia-connectors/src/lark_ws.rs:74-75
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Header {
 ```
@@ -254,7 +254,7 @@ pub struct Header {
 `open`（`lark_ws.rs:272`）从 keyring 读取 `appId` / `appSecret`，并启动一个带指数退避（`1000 * 2^attempts`，上限 32 s）的自重连循环。`connect_and_run`（`lark_ws.rs:329`）向 endpoint POST `{AppID,AppSecret}`，收到 `{URL,ClientConfig}`，逐字拨号该 URL，运行 keepalive ping（默认 120 s），并对每个二进制消息做 `Frame::decode`。`handle_frame`（`lark_ws.rs:444`）按 `message_id`/`sum`/`seq` 重组分块报文、解压 gzip，在 `connectors://lark-ws/<id>/event` 上发出完整的 `event`/`card` 信封，并以 `build_ack` 构造的 `200` Response 立即确认非卡片回调的数据帧：
 
 ```rust
-// src-tauri/src/connectors/lark_ws.rs:137-140
+// crates/cognia-connectors/src/lark_ws.rs:137-140
 fn build_ack(mut frame: Frame, biz_rt_ms: i64) -> Frame {
     frame.set_header(H_BIZ_RT, biz_rt_ms.to_string());
     let resp = serde_json::json!({ "code": 200, "headers": {}, "data": null });
@@ -276,7 +276,7 @@ fn build_ack(mut frame: Frame, biz_rt_ms: i64) -> Frame {
 `attachments.rs` 将远端媒体缓存到磁盘，并在静止时加密。`fetch_attachment`（`attachments.rs:40`）把缓存键导出为 `SHA-256("<adapter_id>:<remote_ref>")` → `<key>.enc`；命中缓存时解密并返回，完全不触网：
 
 ```rust
-// src-tauri/src/connectors/attachments.rs:54-58
+// crates/cognia-connectors/src/attachments.rs:54-58
     if enc_path.exists() {
         let plaintext = decrypt_file(&enc_path)?;
         std::fs::write(&raw_path, &plaintext)

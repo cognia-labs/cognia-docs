@@ -56,7 +56,7 @@ await executeDeployedWorkflow({
 
 `webhook-bridge.ts` maps node config into the Rust register shape. `flow.wait(event)` persists an event before matching by key, optional correlation id, and the run start boundary; unmatched events expire after 24 hours. **Resume does not go through `dispatchTrigger`**: it reuses the frozen snapshot, original run id, trace, lineage, security context, and completed-step cache without firing the trigger hook again.
 
-## Rust backend (src-tauri/src/workflow/)
+## Rust backend (crates/cognia-scheduling/src/workflow/)
 
 | File | Symbol:line | Role |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ await executeDeployedWorkflow({
 Boot wiring (`lib.rs:872-903`): `default_mirror_path` -> `AppHandleEmitter` -> `WorkflowState::open` -> `cron.clone().spawn()` `L884` -> `async_runtime::spawn webhook.start(emitter, 0)` `L894-896` (port 0 = OS picks) -> `app.manage(state)`. Web mode never reaches this branch. `triggers/mod.rs:1` exposes only `cron_daemon` and `webhook_router` (connector-inbound + chat taps stay TS-side).
 
 ```rust
-// src-tauri/src/workflow/mod.rs:38
+// crates/cognia-scheduling/src/workflow/mod.rs:38
 impl TriggerEmitter for AppHandleEmitter {
     fn emit(&self, event: types::TriggerEvent) {
         if let Err(err) = tauri::Emitter::emit(&self.handle, "workflow:trigger", event) {
@@ -87,7 +87,7 @@ impl TriggerEmitter for AppHandleEmitter {
 The cron daemon is distinct from `crate::scheduler` (OS-level): it is in-process and fires while the process runs (tray / minimized). `CronEntry:34` caches `next_fire_at`; `recompute:46` uses `schedule.after(&anchor).next()`; `next_fire:66` is the min over enabled entries; `due_ids:76` collects fireable ids. `spawn:177` must use `tauri::async_runtime::spawn` (a plain `tokio::spawn` panics in setup); `run_loop:186` sleeps until the next fire (floored to 25ms, capped at a 1h idle woken by `Notify`); `fire:229` emits `kind:"trigger.cron"` with `originAt` set to the slot and payload `{triggerId, firedAt, scheduledFor}`. A slot fired late keeps the slot's identity, because the run is keyed on `originAt` (ADR-0224 A9).
 
 ```rust
-// src-tauri/src/workflow/triggers/cron_daemon.rs:66
+// crates/cognia-scheduling/src/workflow/triggers/cron_daemon.rs:66
 fn next_fire(&self) -> Option<DateTime<Utc>> { self.entries.values().filter(|e| e.enabled).filter_map(|e| e.next_fire_at).min() }
 // run_loop sleep: Some(t) => from_millis(((t - now).max(0)).max(25)), None => from_secs(3600)
 // tokio::select! { _ = sleep(sleep_dur) => {} _ = self.notify.notified() => {} }
@@ -113,7 +113,7 @@ sequenceDiagram
 `start:210` binds `127.0.0.1`, routes `/webhook/{*path}` (any method) plus a 404 `/webhook/`, applies `RequestBodyLimitLayer`, and supports graceful shutdown via `stop:257`. `upsert:153` is path-keyed and rejects cross-trigger collisions; `bound_url_for_path:197` returns `http://{addr}/webhook/{path}` (knowable only after bind, via `workflow_get_webhook_url`). `handle_webhook:292` gates in order: 404 unknown -> 503 disabled -> 405 method -> 401 HMAC -> parse body -> emit `kind:"trigger.webhook"` -> respond with `response_status` / `response_body`. `SignatureMode:63` defaults `Cognia` (header `x-signature-256`) vs `github` (`x-hub-signature-256`); register defaults to github when the kind is github-flavored, else cognia. The emitted event's `occurrenceKey` is the sender's delivery id, read from the header the trigger names (`deliveryIdHeader`) or from `Idempotency-Key`. A retried delivery repeats it and does not start a second run; without one the run is unkeyed, so two requests in the same second are two runs.
 
 ```rust
-// src-tauri/src/workflow/triggers/webhook_router.rs:404
+// crates/cognia-scheduling/src/workflow/triggers/webhook_router.rs:404
 fn verify_hmac_signature(secret, body, headers, mode) -> bool {
     let Some(raw) = headers.get(mode.header_name()) else { return false };
     let Ok(value) = raw.to_str() else { return false };
@@ -146,7 +146,7 @@ sequenceDiagram
 The mirror is a secondary copy. The Dexie event log is the source of truth. `open:60` is LAZY (registers the path, no disk touch); `conn:96` does `get_or_try_init` (mkdir, open, DDL) on first real use. `persist:134` preserves the existing snapshot/started_at (`INSERT ... ON CONFLICT(run_id) DO UPDATE`) so the snapshot is mandatory only on first persist. `list_in_flight:192` selects `status IN (pending/running/waiting/paused) ORDER BY started_at ASC`; `ack_completed:231` uses `DELETE` to remove the row. On boot, `reloadInFlightRuns` (`tauri-bridge.ts:63`) reads survivors and the resume controller re-runs them as `trigger.manual` (NOT through `dispatchTrigger`, so no hook re-fire).
 
 ```rust
-// src-tauri/src/workflow/run_mirror.rs:111
+// crates/cognia-scheduling/src/workflow/run_mirror.rs:111
 CREATE TABLE IF NOT EXISTS workflow_run_mirror (
     run_id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL, status TEXT NOT NULL,
     last_step_id TEXT, snapshot_json TEXT NOT NULL, started_at INTEGER NOT NULL, updated_at INTEGER NOT NULL

@@ -233,10 +233,10 @@ export function resolveCapabilityAwareFallbackDeliveryMode(input: {
 
 `card-edit` (adapter has `edit` and `runtimeCapabilities.messageEditing !== false`) re-sends the `buildRunActivitySurface` card with `editTargetMessageId`; `append` posts a fresh card on status changes and otherwise at most every `APPEND_UPDATE_INTERVAL_MS = 30 s` (`shouldDeliverFallbackUpdate`, `runner.ts:235`); `final-only` waits for the terminal snapshot. Every fallback funnels through `enqueueGoverned` (`delivery-gateway`) with `source: "workflow"`, `sourceWorkflow: { …, nodeId: "run-projection" }` and idempotency key `execution-run:<bindingId>:<revision>`, then `waitForOutboundTerminal` before the cursor (`lastProjectedRevision`) is committed via `saveBinding`.
 
-The approval handshake's builder is the kernel's: `buildApprovalSurface` (`lib/claude/hitl/workflow-approval-surface.ts:48`, emitted by the `wf_run_workflow_by_name` tool) uses distinct action-id namespaces — `WF_APPROVE_PREFIX = "wfapp:"` and `WF_CANCEL_PREFIX = "wfcan:"` (`lib/claude/hitl/callback-prefixes.ts:12`) — so the bus routes `wf_approve` vs `wf_cancel` by prefix without sniffing the payload:
+The approval handshake's builder is the kernel's: `buildApprovalSurface` (`lib/ai/agent/execution/hitl/workflow-approval-surface.ts:48`, emitted by the `wf_run_workflow_by_name` tool) uses distinct action-id namespaces — `WF_APPROVE_PREFIX = "wfapp:"` and `WF_CANCEL_PREFIX = "wfcan:"` (`lib/ai/agent/execution/hitl/callback-prefixes.ts:12`) — so the bus routes `wf_approve` vs `wf_cancel` by prefix without sniffing the payload:
 
 ```ts
-// lib/claude/hitl/workflow-approval-surface.ts:49 — approve/cancel Card
+// lib/ai/agent/execution/hitl/workflow-approval-surface.ts:49 — approve/cancel Card
 const approveActionId = WF_APPROVE_PREFIX + input.bindingId
 const cancelActionId = WF_CANCEL_PREFIX + input.bindingId
 const safeSummary = (input.summary ?? "").trim()
@@ -280,7 +280,7 @@ if (existing && !isExpired(existing, now)) {
 }
 ```
 
-On a miss (or after TTL) it calls the Tauri `connectorsAttachmentFetch` command, upserts the row with `expiresAt = now + ttl` (default 7 days, pass `0` to opt out), then runs a best-effort `runLruEviction(LRU_TOTAL_CAP_BYTES)` (`attachment-fetcher.ts:124`) — walking newest-first, summing `sizeBytes`, dropping the oldest rows once the running total exceeds the 500 MB cap. `pruneAttachmentsForAdapter` (`attachment-fetcher.ts:109`) bulk-purges an adapter's rows on removal. The Rust side (`src-tauri/src/connectors/attachments.rs`) owns the SHA-256 cache key and AES-256-GCM on-disk encryption — which is exactly why the PII gate skips binary blocks: they never travel as plaintext.
+On a miss (or after TTL) it calls the Tauri `connectorsAttachmentFetch` command, upserts the row with `expiresAt = now + ttl` (default 7 days, pass `0` to opt out), then runs a best-effort `runLruEviction(LRU_TOTAL_CAP_BYTES)` (`attachment-fetcher.ts:124`) — walking newest-first, summing `sizeBytes`, dropping the oldest rows once the running total exceeds the 500 MB cap. `pruneAttachmentsForAdapter` (`attachment-fetcher.ts:109`) bulk-purges an adapter's rows on removal. The Rust side (`crates/cognia-connectors/src/attachments.rs`) owns the SHA-256 cache key and AES-256-GCM on-disk encryption — which is exactly why the PII gate skips binary blocks: they never travel as plaintext.
 
 ## Related
 

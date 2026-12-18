@@ -21,13 +21,13 @@ description: The smallest portable capability unit in Cognia — Markdown prompt
 </TLDR>
 
 <StatGrid>
-  <Stat label="Source files" value="100+" hint="lib/skills (61) + components/skills (40+) + stores/skills + hooks/skills + src-tauri/src/skills (7 Rust)" />
+  <Stat label="Source files" value="100+" hint="lib/skills (61) + components/skills (40+) + stores/skills + hooks/skills + crates/cognia-skills/src (7 Rust)" />
   <Stat label="Dexie tables" value="2" hint="skills + skillResources — introduced at v8, index strings unchanged through v72" />
-  <Stat label="Tauri commands" value="13" hint="scan / install_mirrored / trash / registry / remote fetch / security scan — lib/claude/ipc.ts:381-440" />
+  <Stat label="Tauri commands" value="13" hint="scan / install_mirrored / trash / registry / remote fetch / security scan — lib/ai/agent/execution/sidecar-client.ts:381-440" />
   <Stat label="Import paths" value="5" hint="markdown files · zip bundle · folder · Claude Code scan · discovery — skill-panel-toolbar.tsx" />
   <Stat label="Marketplace sources" value="2" hint="registry (skills-lock.json, 6 entries) + skills.sh directory (anonymous search/install; optional skillsShToken unlocks leaderboards)" />
   <Stat label="Built-in tool skills" value="40" hint="ADR-0026 tier — 6 Lark families, read/write/destructive, HITL confirm cards" />
-  <Stat label="Security scan rules" value="9" hint="advisory regex scan — src-tauri/src/skills/scanner.rs:60" />
+  <Stat label="Security scan rules" value="9" hint="advisory regex scan — crates/cognia-skills/src/scanner.rs:60" />
 </StatGrid>
 
 Two very different things both answer to the name "skill" in this codebase, and this section keeps
@@ -61,7 +61,7 @@ lib/skills/
 
 lib/db/skills.ts         # Dexie CRUD + SkillDraft + upsertByCanonicalId + renderSkillsSection + seeding
 lib/db/skill-resources.ts# skillResources CRUD (replaceResourcesForSkill)
-lib/claude/skills-io.ts  # serializeSkill / parseSkillMarkdown / resolveSkillMarkdown (plugin sources)
+lib/skills/bundle/loader.ts  # serializeSkill / parseSkillMarkdown / resolveSkillMarkdown (plugin sources)
 lib/claude/skills-bridge.ts # merges Dexie skills with plugin-overlay skills at send time
 lib/claude/build-options.ts # the send-time hot path (ids → filter → render → union tools)
 
@@ -70,7 +70,7 @@ stores/skills/skills-store.ts  # Zustand UI state (tabs, filters, selection, edi
 hooks/skills/            # use-skill-shortcuts · use-skill-sync · use-skill-marketplace · use-skill-ai
 app/(app)/skills/page.tsx      # thin route mounting SkillPanel
 
-src-tauri/src/skills/    # native.rs · install.rs · registry.rs · remote.rs · scanner.rs · types.rs
+crates/cognia-skills/src/    # native.rs · install.rs · registry.rs · remote.rs · scanner.rs · types.rs
 skills-lock.json         # bundled marketplace registry (repo root, manually maintained)
 ```
 

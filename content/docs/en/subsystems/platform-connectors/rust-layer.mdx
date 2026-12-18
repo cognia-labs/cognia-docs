@@ -8,7 +8,7 @@ description: The native Tauri backend of the Platform Connectors subsystem — a
 <Status variant="stable" />
 
 <TLDR>
-  Anything a connector needs that a static-export renderer cannot do safely lives in `src-tauri/src/connectors/`:
+  Anything a connector needs that a static-export renderer cannot do safely lives in `crates/cognia-connectors/src/`:
   inbound HTTP webhook reception with constant-time signature verification (`sigverify/*`), long-lived WebSocket
   sockets (OneBot reverse-WS in `ws_server.rs`, generic outbound in `ws_client.rs`, Feishu protobuf long-conn in
   `lark_ws.rs`), OS-keyring secret custody (`keyring.rs`), a per-host rate-limited HTTP client (`http_client.rs`),
@@ -58,7 +58,7 @@ webhook route, and the OneBot WS routes; `build_router` then attaches the resolv
 reverse-WS bridge needs.
 
 ```rust
-// src-tauri/src/connectors/axum_app.rs:71-76
+// crates/cognia-connectors/src/axum_app.rs:71-76
 pub fn build_unresolved_router() -> Router<ConnectorsState> {
     let base = Router::new()
         .route("/health", get(health_handler))
@@ -79,7 +79,7 @@ The anti-spoof guard is that the URL's `{adapter_type}` segment is discarded —
 the type the adapter was registered with:
 
 ```rust
-// src-tauri/src/connectors/axum_app.rs:275-281
+// crates/cognia-connectors/src/axum_app.rs:275-281
 match adapter_type.as_str() {
     "telegram" => verify_telegram(adapter_id, headers, body).await,
     "slack" => verify_slack(adapter_id, headers, body).await,
@@ -130,7 +130,7 @@ flowchart TD
 A single constant-time header comparison via `subtle::ConstantTimeEq`:
 
 ```rust
-// src-tauri/src/connectors/sigverify/telegram.rs:9-16
+// crates/cognia-connectors/src/sigverify/telegram.rs:9-16
 pub fn verify_secret_token(provided: Option<&str>, expected: &str) -> Result<(), SigError> {
     let provided = provided.ok_or(SigError::Missing)?;
     if provided.as_bytes().ct_eq(expected.as_bytes()).into() {
@@ -147,7 +147,7 @@ Builds the `v0:<ts>:<body>` basestring, HMAC-SHA256 keyed by the signing secret,
 constant-time — having first rejected requests older than 300 s as `Stale`:
 
 ```rust
-// src-tauri/src/connectors/sigverify/slack.rs:45-54
+// crates/cognia-connectors/src/sigverify/slack.rs:45-54
 let base_string = format!("v0:{}:{}", timestamp, String::from_utf8_lossy(body));
 
 let mut mac = HmacSha256::new_from_slice(signing_secret.as_bytes())
@@ -168,7 +168,7 @@ The signed message is `timestamp` bytes concatenated with the body; the hex sign
 and verified with `ed25519_dalek::VerifyingKey::verify`:
 
 ```rust
-// src-tauri/src/connectors/sigverify/discord.rs:28-35
+// crates/cognia-connectors/src/sigverify/discord.rs:28-35
     let signature = Signature::from_bytes(&sig_bytes);
     let verifying_key = VerifyingKey::from_bytes(&key_bytes).map_err(|_| SigError::Mismatch)?;
 
@@ -186,7 +186,7 @@ and verified with `ed25519_dalek::VerifyingKey::verify`:
 PKCS#7 padding:
 
 ```rust
-// src-tauri/src/connectors/sigverify/lark.rs:52-75
+// crates/cognia-connectors/src/sigverify/lark.rs:52-75
     let digest = Sha256::digest(encrypt_key.as_bytes());
     let key_arr: [u8; 32] = digest
         .as_slice()
@@ -219,7 +219,7 @@ AES-256-CBC, strips a block-32 PKCS#7 pad manually (the pad value can exceed the
 `random(16) ++ msg_len(4 BE) ++ msg ++ appid` layout:
 
 ```rust
-// src-tauri/src/connectors/sigverify/wechat.rs:94-104
+// crates/cognia-connectors/src/sigverify/wechat.rs:94-104
     let pad = *plain.last().ok_or(SigError::Mismatch)? as usize;
     if pad == 0 || pad > 32 || pad > plain.len() {
         return Err(SigError::Mismatch);
@@ -252,7 +252,7 @@ Once upgraded, `run_bridge` (`ws_server.rs:142`) splits the socket and:
   connection (a newer reconnect must not be torn down).
 
 ```rust
-// src-tauri/src/connectors/ws_server.rs:190-195
+// crates/cognia-connectors/src/ws_server.rs:190-195
                 let topic = match route_frame(text) {
                     FrameRoute::Response => format!("connectors://onebot/{adapter_id}/response"),
                     FrameRoute::Event => format!("connectors://onebot/{adapter_id}/event"),
@@ -294,7 +294,7 @@ Feishu's long connection speaks a binary protobuf framing (`pbbp2.Frame`) the ge
 so `lark_ws.rs` is a dedicated client. The frame is a manual `prost::Message` derive — no `.proto` / `build.rs`:
 
 ```rust
-// src-tauri/src/connectors/lark_ws.rs:74-75
+// crates/cognia-connectors/src/lark_ws.rs:74-75
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Header {
 ```
@@ -308,7 +308,7 @@ payloads by `message_id`/`sum`/`seq`, inflates gzip, emits complete `event`/`car
 built by `build_ack`:
 
 ```rust
-// src-tauri/src/connectors/lark_ws.rs:137-140
+// crates/cognia-connectors/src/lark_ws.rs:137-140
 fn build_ack(mut frame: Frame, biz_rt_ms: i64) -> Frame {
     frame.set_header(H_BIZ_RT, biz_rt_ms.to_string());
     let resp = serde_json::json!({ "code": 200, "headers": {}, "data": null });
@@ -344,7 +344,7 @@ the cache key as `SHA-256("<adapter_id>:<remote_ref>")` → `<key>.enc`; on a ca
 without touching the network:
 
 ```rust
-// src-tauri/src/connectors/attachments.rs:54-58
+// crates/cognia-connectors/src/attachments.rs:54-58
     if enc_path.exists() {
         let plaintext = decrypt_file(&enc_path)?;
         std::fs::write(&raw_path, &plaintext)

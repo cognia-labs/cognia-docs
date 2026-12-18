@@ -44,7 +44,7 @@ description: The ADR-0026 typed-tool tier — a code-reviewed registry of MCP to
 | `lib/skills/built-in/plugin-conversion/` | Desktop-only inspect/apply tools for deterministic whole-plugin conversion |
 | `lib/plugin/convert/agent-service.ts` | Source snapshot, expiring plan, empty-target enforcement, and filesystem write adapter |
 | `lib/claude/build-options.ts:895` | Gate + manifest build + fold into `allowedTools` / `pluginTools` |
-| `lib/claude/plugin-tool-ipc.ts:144` | Renderer-side IPC fallback: MCP tool name → `runBuiltInSkill` |
+| `lib/claude/plugin-tool-dispatch-bridge.ts:144` | Renderer-side IPC fallback: MCP tool name → `runBuiltInSkill` |
 | `lib/connectors/bus.ts:893` | `skill_invoke` callback short-circuit (HITL confirm re-fire) |
 | `components/settings/built-in-skills/` | Settings shell + per-family / per-skill toggles |
 | `components/inbox/overrides/conversation-override-form.tsx` | Per-conversation allowlist + HITL override UI |
@@ -332,7 +332,7 @@ env: {
 ### build-options gate and manifest fold
 
 `resolveSendOptions` (`build-options.ts:895`) surfaces built-in skills only when the session is IM-bound
-**or** the active character opted in via `Character.enableBuiltInSkills` (`lib/claude/types.ts:2210`). It lazily
+**or** the active character opted in via `Character.enableBuiltInSkills` (`packages/agent-config-types/src/index.ts:2210`). It lazily
 imports `@/lib/skills/built-in` so registration runs (`build-options.ts:904`), builds the manifest
 (`build-options.ts:906`), unions every tool name into `opts.allowedTools` (`build-options.ts:916-918`), and
 later folds the manifest entries into the same `opts.pluginTools` stream the plugin-tools bridge produces

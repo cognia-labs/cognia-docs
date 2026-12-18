@@ -1,0 +1,81 @@
+---
+title: 安全策略、出站授权、治理账本与外部服务连接
+description: 风险分级审批（ADR-0070）、按请求授权的出站动作审查（ADR-0239）、决策溯源账本（ADR-0112）、System-1 轻量决策（ADR-0194）、受控外部服务连接（ADR-0246）、PII 脱敏与提供商凭证隔离（ADR-0256）。
+---
+
+# 安全策略、出站授权、治理账本与外部服务连接
+
+<Status variant="stable">ADR-0070 · ADR-0112 · ADR-0194 · ADR-0239 · ADR-0246 · ADR-0256 · PII 与出站门禁</Status>
+
+<TLDR>
+  Cognia 的安全与治理层把守每一次出站副作用、凭证访问与自动决策：**PII 脱敏与内容安全**
+  （`packages/redact/`、`packages/content-safety/`、`packages/security-findings/`、`packages/network-guard/`）
+  门控所有发往模型或外部网络的本地派生文本；**出站动作授权**（`lib/policy/action-review/`，ADR-0239）
+  要求每笔外部消息、集成写入、GitHub 操作或浏览器写动作都必须由发起它的请求明确授权；**风险→仪式策略**
+  （`lib/policy/risk/`，ADR-0070）将动作风险映射到审批强度；**提供商凭证拆分**
+  （`lib/settings/provider-secret-split.ts`，ADR-0256）把密钥彻底移出 Dexie 设置行；**外部服务连接**
+  （`lib/external-services/`，ADR-0246）通过显式连接授权向插件与智能体暴露 OpenAPI/MCP 服务；
+  **System-1 决策**（`lib/decisions/`，ADR-0194）将低延迟辅助模型判断收敛到单一脱敏入口；**治理账本**
+  （`lib/governance/`，ADR-0112）沉淀溯源与合并前冲突分类。
+</TLDR>
+
+<StatGrid>
+  <Stat label="安全基础包" value="4" hint="redact · content-safety · network-guard · security-findings" />
+  <Stat label="治理生产者" value="8" hint="action-review · memory · connector · workflow · …" />
+  <Stat label="静态审计门禁" value="3+" hint="audit:pii-boundaries · audit:network-egress · audit:llm-ledger-boundary" />
+  <Stat label="关联 ADR" value="6" hint="0070 · 0112 · 0194 · 0239 · 0246 · 0256" />
+</StatGrid>
+
+架构决策记录：[ADR-0070](../adr/0070-risk-ceremony-policy-layer)、[ADR-0112](../adr/0112-unified-decision-provenance-conflict-ledger)、[ADR-0194](../adr/0194-a-judgment-is-a-provider-not-a-prompt)、[ADR-0239](../adr/0239-an-outbound-action-is-authorized-by-the-request)、[ADR-0246](../adr/0246-a-business-plugin-reaches-a-service-through-a-granted-connection) 与 [ADR-0256](../adr/0256-provider-credentials-leave-the-settings-row)。
+
+## 策略拦截点全景
+
+```mermaid
+flowchart LR
+  Req["用户轮次 / 触发器 / 插件调用"]
+  PII["PII 与内容安全<br/>packages/redact (hasNoLeakingPii)<br/>packages/content-safety · packages/network-guard"]
+  Risk["风险评估与出站审查<br/>lib/policy/risk/（ADR-0070）<br/>lib/policy/action-review/（ADR-0239）"]
+  ExtSvc["受控外部服务连接<br/>lib/external-services/（ADR-0246）<br/>OpenAPI · MCP · Browser · 同步租约"]
+  Creds["平台密钥库<br/>lib/settings/provider-secret-split.ts（ADR-0256）<br/>crates/cognia-secrets（OS keyring）"]
+  Ledger["溯源与冲突账本<br/>lib/governance/（ADR-0112 · 8 个生产者）"]
+
+  Req --> PII --> Risk
+  Risk --> ExtSvc
+  ExtSvc --> Creds
+  Risk -. "回执与审计" .-> Ledger
+
+  classDef gate fill:#7c2d12,stroke:#fb923c,color:#fed7aa
+  classDef core fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef store fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class PII,Risk,Creds gate
+  class Req,ExtSvc core
+  class Ledger store
+```
+
+## 子系统详解
+
+- **出站动作授权（`lib/policy/action-review/`，ADR-0239）**：在所有出站关键路径执行基于请求上下文的授权校验——`plan-context.ts`、`plan-tool-call.ts`、`plan-delivery.ts`、`plan-integration.ts`、`plan-browser.ts`、`allow-recipient.ts`、`gh-targets.ts` / `github-targets.ts`、`human-github-write.ts` 与 `outbound-receipt.ts`——防止提示词注入诱导模型向未授权收件人或仓库发起写入。
+- **风险→审批仪式策略（`lib/policy/risk/`，ADR-0070）**：对动作进行风险分级，并驱动 Squad 与工具调用进入对应的人在回路审批（`lib/squads/risk-input.ts`）。
+- **PII 脱敏、内容安全与网络出站（`packages/redact/`、`packages/content-safety/`、`packages/network-guard/`、`packages/security-findings/`）**：`hasNoLeakingPii` 守卫全部发往 LLM 与 Embedding 的本地文本（`pnpm audit:pii-boundaries`）；`packages/network-guard/` 实施 SSRF 与出站域名控制（`pnpm audit:network-egress`）；`packages/security-findings/` 统一安全发现格式。
+- **提供商凭证隔离（`lib/settings/provider-secret-split.ts`、`lib/settings/provider-secret-store.ts`，ADR-0256）**：在设置边界把提供商密钥从 Dexie `settings` 行中剥离，统一存入平台密钥库（桌面/宿主走 `crates/cognia-secrets` OS keyring，Web 走加密 Browser Vault），确保跨端同步的设置不包含明文密钥。
+- **外部服务连接（`lib/external-services/`，ADR-0246）**：管理第三方服务目录（`catalog.ts`）、OpenAPI 导入/编译/运行时（`openapi/{importer,compiler,runtime}.ts`）、MCP/浏览器提供者（`providers/{mcp,mcp-chat,browser}.ts`）、显式授权与撤销清理（`grants.ts`、`lifecycle.ts`、`access-teardown.ts`、`derived-data-registry.ts`）以及后台同步租约（`sync/`）。
+- **System-1 轻量决策（`lib/decisions/`，ADR-0194）**：`run-decision.ts` 是所有低延迟辅助模型判断（回复副驾、分诊、路由）的唯一入口：校验 → 脱敏与 PII 门控 → 提供商调用（`decision-sdk.ts` / `decisions-http.ts`），同时经 `lib/plugin/api/decisions-api.ts` 暴露给插件。
+- **决策与溯源账本（`lib/governance/`，ADR-0112）**：在合并前执行冲突分类（`conflict.ts`），汇总 8 个领域的溯源生产者（`producers/{action-review,capture,connector,harness-adoption,memory,tool-authorization,twin,workflow}.ts`）。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 出站授权与风险策略 | `lib/policy/action-review/`、`lib/policy/risk/` |
+| 安全与出站基础包 | `packages/redact/src/index.ts`、`packages/content-safety/src/`、`packages/network-guard/src/`、`packages/security-findings/src/` |
+| 凭证隔离 | `lib/settings/provider-secret-split.ts`、`lib/settings/provider-secret-store.ts`、`crates/cognia-secrets/` |
+| 外部服务连接 | `lib/external-services/{catalog,grants,lifecycle,access-teardown,routing}.ts`、`lib/external-services/{openapi,providers,sync}/` |
+| 决策与治理账本 | `lib/decisions/{run-decision,validate,registry,presets}.ts`、`lib/governance/{conflict.ts,producers/}` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 新增出站授权目标或拦截点 | `lib/policy/action-review/` + `lib/governance/producers/action-review.ts` |
+| 新增外部服务提供者或 OpenAPI 规则 | `lib/external-services/openapi/` 与 `lib/external-services/grants.ts` |
+| 验证 PII、出站与 LLM 账本边界 | `pnpm audit:pii-boundaries`、`pnpm audit:network-egress`、`pnpm audit:llm-ledger-boundary` |

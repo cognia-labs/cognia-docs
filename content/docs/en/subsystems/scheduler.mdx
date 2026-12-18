@@ -27,7 +27,7 @@ description: A cross-platform scheduler that promotes tasks from in-app cron to 
 Cognia ships its own scheduler subsystem that runs in two layers:
 
 - **In-app layer** — `lib/scheduler/` runs cron-defined tasks while the app is open.
-- **Native layer** — `src-tauri/src/scheduler/` promotes tasks to the OS scheduler (Windows Task Scheduler, macOS launchd, Linux systemd) so they fire even when Cognia is closed.
+- **Native layer** — `crates/cognia-scheduling/src/scheduler/` promotes tasks to the OS scheduler (Windows Task Scheduler, macOS launchd, Linux systemd) so they fire even when Cognia is closed.
 
 Promotion is opt-in per task: lightweight tasks stay in-app; heavy or background-required tasks go native.
 
@@ -54,7 +54,7 @@ lib/scheduler/
   script-executor.ts             # Run user scripts safely
   executors/                     # Built-in executor implementations
 
-src-tauri/src/scheduler/
+crates/cognia-scheduling/src/scheduler/
   mod.rs
   service.rs                     # Cross-platform service trait
   windows.rs                     # Windows Task Scheduler via PowerShell
@@ -139,7 +139,7 @@ The parser produces a `next(after: Date)` iterator. The scheduling loop calls `n
 flowchart TB
   T[ScheduledTask · Dexie<br/>promoted: false / true]
   T -->|promoted = false| InApp[In-app loop<br/>lib/scheduler/task-scheduler]
-  T -->|promoted = true| Native[Native scheduler<br/>src-tauri/src/scheduler/]
+  T -->|promoted = true| Native[Native scheduler<br/>crates/cognia-scheduling/src/scheduler/]
 
   InApp --> InAppNote[Runs while app is open.<br/>Single-tab via tab-lock.ts.]
 
@@ -194,7 +194,7 @@ Where it surfaces: the chat composer renders a quiet suggestion row under the in
 
 | Type                                                     | Purpose                                                                                                        | Key dependency                                                                          |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `chat` / `agent` / `skill`                               | Run one Claude turn (optionally with a bound persona / one-shot skill)                                         | `lib/claude/ipc.sendPrompt` + `resolveSendOptions`                                      |
+| `chat` / `agent` / `skill`                               | Run one Claude turn (optionally with a bound persona / one-shot skill)                                         | `lib/ai/agent/execution/sidecar-client.ts` + `resolveSendOptions`                                      |
 | `goal` / `plan` / `agent-team`                           | Advance a goal, run a plan, or launch a built-in team                                                          | ADR-0019 / ADR-0022 runtimes                                                            |
 | `external-agent`                                         | Hand the task to an ACP external agent (Claude Desktop, Cursor, …)                                             | `lib/ai/agent/external/manager.executeOnExternalAgent`                                  |
 | `script` / `background-command` / `monitor`              | Run a user script or command through the host shell                                                            | `script-executor.ts` (`shell_exec` on desktop, jobs supervisor on headless)             |
@@ -225,7 +225,7 @@ Results are written to `schedulerHistory` (capped at 200 newest per task).
 
 A failed run is retried while `retryAttempt < config.maxRetries`, with exponential backoff. The exception is a failure the executor marks as one a retry would only replay (`isRetryableTerminalReason` in `types/scheduler/index.ts`). Today that is `needs-approval`.
 
-`chat`, `agent`, `skill` and `goal` runs are unattended. A tool that asks for permission is denied at once by `lib/claude/unattended-permission-responder.ts`, and a run in an untrusted workspace gets Restricted Mode's tools only. Either way the run settles `failed` with `terminalReason: "needs-approval"`, and its `output` carries `status: "needs_approval"`, the denials (`needsApproval`) and any `workspaceTrust` restriction. The scheduler then:
+`chat`, `agent`, `skill` and `goal` runs are unattended. A tool that asks for permission is denied at once by `packages/agent-config-types/src/unattended-permission.ts`, and a run in an untrusted workspace gets Restricted Mode's tools only. Either way the run settles `failed` with `terminalReason: "needs-approval"`, and its `output` carries `status: "needs_approval"`, the denials (`needsApproval`) and any `workspaceTrust` restriction. The scheduler then:
 
 - schedules **no** retry, since the same turn would stop at the same point and bill the tokens again,
 - raises a `needs-approval` notification (warning level, gated by `notification.onError`) in place of the `error` one,
@@ -288,7 +288,7 @@ Route: `app/(app)/scheduler/`. Components: `components/scheduler/`. Tabs:
 | ------------------------------ | ------------------------------------------------------------------------- |
 | Add a new executor             | `executors/<name>.ts`, register it, list its type in `executor-owners.ts` |
 | Add a new trigger type         | `lib/scheduler/cron-parser.ts` (or a new parser), `trigger-normalizer.ts` |
-| Add a native platform          | `src-tauri/src/scheduler/<platform>.rs`                                   |
+| Add a native platform          | `crates/cognia-scheduling/src/scheduler/<platform>.rs`                                   |
 | Tweak conversational authoring | `conversational-task-authoring.ts`                                        |
 
 ## Tests

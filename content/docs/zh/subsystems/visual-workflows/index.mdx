@@ -39,13 +39,13 @@ cognia-next 用这一层把它成熟的运行时实体 —— [角色](../../cha
 
 > **Rust 负责"工作流何时启动"与"这次运行是否在崩溃后保留"。TS 负责"给定一次运行，如何逐步遍历这些步骤"。**
 
-其余一切都由这条划分推导而来。cron 触发与 webhook 接收必须在 webview 最小化到托盘时仍然工作，因此它们位于 Rust（`src-tauri/src/workflow/`）。逐步编排会接触 Dexie、LLM 客户端、连接器总线与智能体团队运行时 —— 它们都位于 webview —— 因此留在 TS（`lib/workflow/runtime/`）。两侧通过 Tauri 事件以及作用域明确的 trigger、run mirror 与 durable waitpoint IPC 命令通信。Web 模式由 Dexie 提供 waitpoint fallback，TS 编排器继续可用。
+其余一切都由这条划分推导而来。cron 触发与 webhook 接收必须在 webview 最小化到托盘时仍然工作，因此它们位于 Rust（`crates/cognia-scheduling/src/workflow/`）。逐步编排会接触 Dexie、LLM 客户端、连接器总线与智能体团队运行时 —— 它们都位于 webview —— 因此留在 TS（`lib/workflow/runtime/`）。两侧通过 Tauri 事件以及作用域明确的 trigger、run mirror 与 durable waitpoint IPC 命令通信。Web 模式由 Dexie 提供 waitpoint fallback，TS 编排器继续可用。
 
 ## 架构
 
 ```mermaid
 flowchart TB
-  subgraph Rust["🦀 Rust · src-tauri/src/workflow/"]
+  subgraph Rust["🦀 Rust · crates/cognia-scheduling/src/workflow/"]
     direction TB
     Cron["triggers/cron_daemon.rs<br/>tokio task · cron crate · min next-fire"]
     Webhook["triggers/webhook_router.rs<br/>axum 127.0.0.1:0 · HMAC-SHA256 · 1 MiB cap"]

@@ -1,0 +1,93 @@
+---
+title: Chat Workbench, Plan Hub, Tasks Dock, Global Search & Productivity Surfaces
+description: Unified Plan Execution Hub (ADR-0045), Conversation Manager & Per-Session Dock (ADR-0213, ADR-0214, ADR-0267), Tasks module & spawn_task, Chat Image Workbench (ADR-0168), /loop command, ⌘K Global Search (ADR-0129), Selection Toolbar & Skill Recorder, File Viewer, LSP, Onboarding, and Support Reports.
+---
+
+# Chat Workbench, Plan Hub, Tasks Dock, Global Search & Productivity Surfaces
+
+<Status variant="stable">ADR-0045 · ADR-0093–0095 · ADR-0106 · ADR-0124 · ADR-0129 · ADR-0168 · ADR-0213 · ADR-0214 · ADR-0267</Status>
+
+<TLDR>
+  Around the core conversation stream, Cognia composes a set of workbench and productivity
+  subsystems: the **Unified Plan Execution Hub** (`lib/agent/plan/`, ADR-0045) for structured
+  multi-step plans convertible to workflows; the **Conversation Manager** (`/conversations`,
+  `lib/conversations/`, ADR-0213); the **Per-Session Chat Dock** (`stores/artifact/dock-tabs-store.ts`,
+  ADR-0214/0267) hosting artifacts, files, and the **Tasks** panel (`lib/tasks/module.ts`,
+  `spawn_task`); the **Chat Image Workbench** (`lib/images/`, ADR-0168); **`/loop`** interval turns
+  (`lib/loop/`); **⌘K Global Search** (`lib/global-search/`, 19 providers, ADR-0129); **Desktop
+  Selection Toolbar & Selection Awareness** (`lib/selection/`, `src-tauri/src/selection_toolbar.rs`,
+  ADR-0093/0095); **Skill Recorder** (`lib/skills/recording/`, ADR-0106); **File Viewer Registry &
+  Editor LSP** (`lib/file-viewer/`, `lib/lsp/`, ADR-0044/0046/0124); and **Onboarding / Support
+  Reports** (`lib/onboarding/`, `lib/support-report/`).
+</TLDR>
+
+<StatGrid>
+  <Stat label="Global Search" value="19 providers" hint="lib/global-search/ (⌘K · ADR-0129)" />
+  <Stat label="Tasks module" value="lib/tasks/module.ts" hint="Tasks dock + spawn_task sidechat handoff" />
+  <Stat label="Plan engine" value="lib/agent/plan/" hint="approval · step watchdog · workflow synthesis" />
+  <Stat label="Routes" value="5+" hint="/conversations · /search · /onboarding · /selection-toolbar · /recorder-controller" />
+</StatGrid>
+
+## Workbench and productivity surfaces
+
+```mermaid
+flowchart TB
+  Chat["Conversation Workspace<br/>ChatPane · Message Anchors & Permalinks (ADR-0094)"]
+  Plan["Plan Execution Hub (ADR-0045)<br/>lib/agent/plan/ (planner · step-dispatch · watchdog · workflow synthesis)"]
+  Dock["Per-Session Dock & Tasks (ADR-0214/0267)<br/>dock-tabs-store · lib/tasks/module.ts (spawn_task) · File Viewer · LSP"]
+  Media["Chat Image Workbench & /loop<br/>lib/images/ (ADR-0168) · lib/loop/"]
+  Nav["Discovery & Management<br/>/conversations (ADR-0213) · ⌘K Global Search (19 providers · ADR-0129)"]
+  Desktop["Desktop Overlays & Support<br/>Selection Toolbar (ADR-0093/0095) · Skill Recorder (ADR-0106)<br/>Onboarding (ADR-0122) · Support Report"]
+
+  Chat --> Plan
+  Chat --> Dock
+  Chat --> Media
+  Chat --> Nav
+  Desktop -. "clips · recordings · quick actions" .-> Chat
+
+  classDef chat fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef panel fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef desk fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Chat chat
+  class Plan,Dock,Media,Nav panel
+  class Desktop desk
+```
+
+## Subsystems in detail
+
+- **Unified Plan Execution Hub (`lib/agent/plan/`, `components/agent/plan/`, `lib/db/plans.ts`, ADR-0045)**: turns structured plans (`planner.ts`, `plan-doc.ts`, `draft-edit.ts`) into step-dispatched runs (`runtime.ts`, `step-dispatch.ts`, `step-recovery.ts`, `step-watchdog.ts`, `step-halt.ts`) with PII gating (`pii-gate.ts`), approval prompts, workflow export/synthesis (`synthesize-workflow.ts`, `workflow-conversion.ts`, `workflow-export.ts`), and chat handoff (`chat-handoff.ts`).
+- **Conversation Manager & Per-Session Dock (`lib/conversations/`, `app/(app)/conversations/`, `stores/artifact/dock-tabs-store.ts`, `lib/tasks/module.ts`, ADR-0213, ADR-0214, ADR-0267)**:
+  - `/conversations` manages active and archived conversations (`conversation-manager.ts`, archive freezes place).
+  - The per-session dock (`dock-tabs-store.ts`, `components/artifacts/chat-dock-panels.tsx`, `lib/artifacts/dock-pages.ts`) places file work, artifacts, and the **Tasks** panel (`lib/tasks/module.ts`, `components/tasks/session-tasks-panel.tsx`, `spawn_task` handoff into a new sidechat) right beside the conversation.
+  - Message anchors and permalinks (`lib/chat/{message-anchor,message-permalink,cross-session-jump}.ts`, `components/chat/minimap/`, ADR-0094) enable jump-to-message links across conversations.
+- **Chat Image Workbench & `/loop` (`lib/images/`, `lib/chat/image-edit/`, `lib/loop/`, ADR-0168)**:
+  - `lib/images/` provides pure client-side image adjustments, color transforms, and versioned edit chains (`appendImageEditVersion`) inside `components/chat/image-workbench/`.
+  - `lib/loop/` and `lib/slash-commands/actions/loop.ts` drive periodic interval turns with configurable pacing inside a conversation.
+- **⌘K Global Search (`lib/global-search/`, `app/(app)/search/`, ADR-0129)**: query parser (`query-parser.ts` supporting `from:`, `after:`, `before:`, workspace scope `workspace-scope.ts`), shared scoring (`scoring.ts`), recents (`recents.ts`), reference staging (`referenceable.ts`), and 19 pluggable providers (including module-contributed `searchProviders`).
+- **Selection Toolbar, Selection Awareness & Skill Recorder (`lib/selection/`, `src-tauri/src/selection_toolbar.rs`, `app/(app)/selection-toolbar/`, `lib/skills/recording/`, `app/(app)/recorder-controller/`, ADR-0093, ADR-0095, ADR-0106)**:
+  - Floating OS selection toolbar + region picker backed by native accessibility selection observers (`crates/cognia-automation/src/automation/selection_events.rs`), quick TTS speak, and instant send-to-chat.
+  - Skill Recorder captures desktop/UI workflows into reusable skill definitions (`stores/skills/recorder-store.ts`, `components/skills/recorder/`).
+- **File Viewer Registry & Editor LSP (`lib/file-viewer/`, `lib/lsp/`, ADR-0044, ADR-0046, ADR-0124)**:
+  - `lib/file-viewer/` probes and routes files (`registry.ts`, `probe.ts`, `open.ts`, `builtins.ts`) to Markdown, JSON, HTML, and Monaco viewers (`components/file-viewer/`).
+  - `lib/lsp/` manages unified LSP configuration, host transport, and diagnostics status alongside `sidecar/src/services/lsp/servers.ts`.
+- **Onboarding & Support Reports (`lib/onboarding/`, `app/(app)/onboarding/`, `lib/support-report/`, `components/support/`, ADR-0122, ADR-0141, ADR-0193)**:
+  - `lib/onboarding/` tracks live setup gaps (`setup-status.ts`) behind `OnboardingGate` (`components/providers/onboarding-gate.tsx`).
+  - `lib/support-report/` packages privacy-checked diagnostics for `ReportProblemHost` and the offline Support Agent corpus (`lib/support-agent/`).
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Plan Execution Hub | `lib/agent/plan/{planner,runtime,step-dispatch,step-recovery,step-watchdog,synthesize-workflow}.ts`, `components/agent/plan/` |
+| Conversations, Dock & Tasks | `lib/conversations/conversation-manager.ts`, `stores/artifact/dock-tabs-store.ts`, `lib/tasks/{module,agent-tools,spawn-task-core,task-view}.ts` |
+| Image Workbench & `/loop` | `lib/images/`, `lib/chat/image-edit/`, `lib/loop/`, `lib/slash-commands/actions/loop.ts` |
+| Global Search, File Viewer & LSP | `lib/global-search/{engine,query-parser,registry,scoring}.ts`, `lib/file-viewer/`, `lib/lsp/` |
+| Overlays, Onboarding & Support | `lib/selection/`, `src-tauri/src/selection_toolbar.rs`, `lib/skills/recording/`, `lib/onboarding/`, `lib/support-report/` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a ⌘K search provider | Contribute `searchProviders` in `lib/<id>/module.ts` or register under `lib/global-search/providers/` |
+| Add a new file-viewer renderer | `lib/file-viewer/registry.ts` & `components/file-viewer/` |
+| Modify Plan step recovery or workflow conversion | `lib/agent/plan/step-recovery.ts` & `lib/agent/plan/workflow-conversion.ts` |

@@ -9,7 +9,7 @@ description: lib/logging 中浏览器侧的统一日志核心 —— createLogge
 
 <TLDR>
   每一条浏览器侧的日志都经过同一条处理流程。`createLogger("module")`
-  （`lib/logging/core.ts:713`）返回一个 `CoreLogger`；调用 `.info/.warn/.error/...` 会抵达
+  （`packages/logging/src/core.ts:713`）返回一个 `CoreLogger`；调用 `.info/.warn/.error/...` 会抵达
   私有热路径 `CoreLogger.log`（`core.ts:404`），它会：(1) 通过
   `LEVEL_PRIORITY` 按 `minLevel` 门控，(2) 询问 `logSampler.shouldLog`（error/fatal 始终通过），(3) 合并
   环境 `logContext` + 每-logger context + 调用数据，并将关联字段提升出来，(4) 构建一个
@@ -53,9 +53,9 @@ screenshot · tts · shell · canvas · a2ui · tray`。`app` 复用单例 `logg
 
 ## 日志条目契约
 
-`StructuredLogEntry`（`types/logging/log-entry.ts:10`）是流经整个管道的单一对象：
+`StructuredLogEntry`（`packages/logging/src/types/log-entry.ts:10`）是流经整个管道的单一对象：
 
-```ts title="types/logging/log-entry.ts"
+```ts title="packages/logging/src/types/log-entry.ts"
 export interface StructuredLogEntry {
   id: string            // log-<base36>-<rand> (core.ts:62)
   timestamp: string     // ISO
@@ -74,7 +74,7 @@ export interface StructuredLogEntry {
 }
 ```
 
-`LEVEL_PRIORITY`（`types/logging/log-level.ts:29`）映射 `{ trace:0, debug:1, info:2, warn:3, error:4,
+`LEVEL_PRIORITY`（`packages/logging/src/types/log-level.ts:29`）映射 `{ trace:0, debug:1, info:2, warn:3, error:4,
 fatal:5 }`；每一次 `minLevel` 比较和 recent-error 过滤都依赖它。
 
 ## 热路径
@@ -105,14 +105,14 @@ flowchart TB
 
 两条承重的尾段 —— normalize/redact/dispatch 和隔离的 fan-out：
 
-```ts title="lib/logging/core.ts:457"
+```ts title="packages/logging/src/core.ts:457"
 // normalize -> redact -> dispatch
 const normalized = normalizeEntry(entry)
 const redacted = redactStructuredLogEntry(normalized, config.redaction)
 dispatchEntry(redacted)
 ```
 
-```ts title="lib/logging/core.ts:299"
+```ts title="packages/logging/src/core.ts:299"
 const transports = [...runtimeState.transports.values()]
 for (const transport of transports) {
   if (options?.skipTransports?.has(transport.name)) { continue }
@@ -128,9 +128,9 @@ for (const transport of transports) {
 
 ## Trace-Id 上下文
 
-`lib/logging/context.ts` 维护一个环境的、每标签页的关联上下文，热路径会把它合并进每一个条目（`core.ts:421`）。session id 跨重载持久化：
+`packages/logging/src/context.ts` 维护一个环境的、每标签页的关联上下文，热路径会把它合并进每一个条目（`core.ts:421`）。session id 跨重载持久化：
 
-```ts title="lib/logging/context.ts:37"
+```ts title="packages/logging/src/context.ts:37"
 private initSessionId(): string {
   if (typeof window === "undefined") { return generateId() }
   const stored = sessionStorage.getItem("cognia-log-session-id")
@@ -143,13 +143,13 @@ private initSessionId(): string {
 - `logContext.set({ userId })` 添加由后续每个条目携带的上下文字段。
 - `traced(fn)`（`context.ts:151`）在一个全新的 trace id 下运行闭包，并在 `finally` 中恢复先前的那个 —— agent-trace emitter 和聊天发送循环使用它，从而让一次用户操作产生一个 trace。
 
-`generateTraceId()`（`context.ts:144`）和 `generateId()`（经 `crypto.getRandomValues` 生成的 32 位十六进制）让 id 保持短小且无依赖。`lib/logging/runtime.ts` 校验并自动标记 `runtime`/`origin` 对（`createLogRuntimeContext` 添加 `runtime:*` / `source:*` 标签），从而让面板能按 origin 上色。
+`generateTraceId()`（`context.ts:144`）和 `generateId()`（经 `crypto.getRandomValues` 生成的 32 位十六进制）让 id 保持短小且无依赖。`packages/logging/src/runtime.ts` 校验并自动标记 `runtime`/`origin` 对（`createLogRuntimeContext` 添加 `runtime:*` / `source:*` 标签），从而让面板能按 origin 上色。
 
 ## 采样
 
-`lib/logging/sampling.ts` 防止高频、低价值的日志淹没信号。该决策是按 `module:level` 进行的：
+`packages/logging/src/sampling.ts` 防止高频、低价值的日志淹没信号。该决策是按 `module:level` 进行的：
 
-```ts title="lib/logging/sampling.ts:99"
+```ts title="packages/logging/src/sampling.ts:99"
 shouldLog(module, level, _message?): boolean {
   if (level === "error" || level === "fatal") { return true }   // always pass
   const config = this.getConfig(module)
@@ -177,7 +177,7 @@ shouldLog(module, level, _message?): boolean {
 
 `redactStructuredLogEntry`（`redaction.ts:92`）在任何 transport 看到记录之前清洗 `message`、`stack` 和 `data`。它结合键名匹配与正则文本替换，并经由一个 `WeakSet` 做到防环：
 
-```ts title="lib/logging/redaction.ts:10"
+```ts title="packages/logging/src/redaction.ts:10"
 function shouldRedactKey(key, config): boolean {
   const normalized = normalizeKey(key)   // lowercase, [\s-]+ → _
   return config.redactKeys.some((candidate) => {
@@ -185,7 +185,7 @@ function shouldRedactKey(key, config): boolean {
     return normalized === target || normalized.includes(target)
 ```
 
-默认键列表与模式位于 `DEFAULT_UNIFIED_CONFIG.redaction`（`types/logging/logger.ts:87`）：
+默认键列表与模式位于 `DEFAULT_UNIFIED_CONFIG.redaction`（`packages/logging/src/types/logger.ts:87`）：
 `password / passwd / pwd / token / access_token / refresh_token / secret / api_key / apikey /
 authorization / cookie / session / client_secret / private_key / bearer`，外加针对 `Bearer …`
 token 和 `(api_key|token|secret) = …` 赋值的正则，`maxDepth: 8`。`LoggerRedactionConfig`
@@ -227,7 +227,7 @@ LOGGING_SAMPLING_STORAGE_KEY   = "cognia-logging-sampling"     // per-level/modu
 | 目标 | 文件 |
 | --- | --- |
 | 添加一个新的模块 logger | 直接调用 `createLogger("name")` —— 无需注册 |
-| 改变某模块的采样 | `lib/logging/sampling.ts:DEFAULT_SAMPLING`（或设置 UI） |
-| 添加一个脱敏字段 | `types/logging/logger.ts:87` 中的 `redactKeys` / `redactPatterns` |
+| 改变某模块的采样 | `packages/logging/src/sampling.ts:DEFAULT_SAMPLING`（或设置 UI） |
+| 添加一个脱敏字段 | `packages/logging/src/types/logger.ts:87` 中的 `redactKeys` / `redactPatterns` |
 | 添加一个新的 transport | 实现 `Transport`，在 `transports/index.ts` 中导出，在 `bootstrap.ts` 中注册 —— 见 [Transports](./transports) |
-| 查看 trace 关联 | `lib/logging/context.ts`（`logContext`、`traced`） |
+| 查看 trace 关联 | `packages/logging/src/context.ts`（`logContext`、`traced`） |

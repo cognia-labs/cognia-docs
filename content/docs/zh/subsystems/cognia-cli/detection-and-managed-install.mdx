@@ -86,7 +86,7 @@ TS 封装（`lib/cli-bridge/download-release.ts:46-77`）在调用期间订阅 `
   在真实发布密钥发布之前，真实性依赖于 GitHub Releases TLS + 从同源拉取的 SHA-256
   清单 —— 这是对损坏的完整性保护，而非对受损发布流水线的保护。Ed25519 路径已
   完整构建，并在 `RELEASE_PUBLIC_KEY_BASE64` 不再全零的那一刻自行武装；
-  `scripts/release-sync-keys.mjs --check` 在 CI 中让三份拷贝保持同步。
+  `scripts/sync/release-sync-keys.mjs --check` 在 CI 中让三份拷贝保持同步。
 </Callout>
 
 ## 行为契约（测试）

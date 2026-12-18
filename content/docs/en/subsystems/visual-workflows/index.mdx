@@ -40,13 +40,13 @@ cognia-next uses this layer to compose its mature runtime entities — [characte
 
 > **Rust owns "when does the workflow start" and "did this run survive the crash". TS owns "given a run, how do we walk through the steps one by one".**
 
-Everything else falls out of that split. Cron firing and webhook receipt must work while the webview is minimized to the tray, so they live in Rust (`src-tauri/src/workflow/`). The step-by-step orchestration touches Dexie, the LLM clients, the connector bus, and the agent-team runtime — all of which live in the webview — so it stays in TS (`lib/workflow/runtime/`). The two sides communicate through Tauri events plus scoped trigger, run-mirror, and durable-waitpoint IPC commands. In web mode, Dexie provides the waitpoint fallback while the TS orchestrator remains available.
+Everything else falls out of that split. Cron firing and webhook receipt must work while the webview is minimized to the tray, so they live in Rust (`crates/cognia-scheduling/src/workflow/`). The step-by-step orchestration touches Dexie, the LLM clients, the connector bus, and the agent-team runtime — all of which live in the webview — so it stays in TS (`lib/workflow/runtime/`). The two sides communicate through Tauri events plus scoped trigger, run-mirror, and durable-waitpoint IPC commands. In web mode, Dexie provides the waitpoint fallback while the TS orchestrator remains available.
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-  subgraph Rust["🦀 Rust · src-tauri/src/workflow/"]
+  subgraph Rust["🦀 Rust · crates/cognia-scheduling/src/workflow/"]
     direction TB
     Cron["triggers/cron_daemon.rs<br/>tokio task · cron crate · min next-fire"]
     Webhook["triggers/webhook_router.rs<br/>axum 127.0.0.1:0 · HMAC-SHA256 · 1 MiB cap"]

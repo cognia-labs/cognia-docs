@@ -17,7 +17,7 @@ description: A2UI surfaces must degrade into platform-native rich content — La
   (`capability-evaluator.ts`). **Inbound**, it projects platform-rich content into an
   `InboundA2UIBlock` for the Inbox renderer (`projectInboundToA2UI` → per-platform
   `inbound-to-a2ui.ts`) and routes button taps into an AI digest turn or a workflow-control handler.
-  **Workflow projection** in this bridge is the approval card only (`lib/claude/hitl/workflow-approval-surface.ts`, a kernel builder the bridge serialises); live
+  **Workflow projection** in this bridge is the approval card only (`lib/ai/agent/execution/hitl/workflow-approval-surface.ts`, a kernel builder the bridge serialises); live
   progress and terminal cards come from the durable execution-run pipeline —
   `lib/execution/workflow-bridge.ts` + `lib/connectors/run-presentation/runner.ts` — not from a
   bridge-local loop.
@@ -47,7 +47,7 @@ prompt so the model knows which components the platform can render.
   - lib/connectors/a2ui-bridge/capability-evaluator.ts — adapter capability matrix → system-prompt section
   - lib/connectors/a2ui-bridge/a2ui-to-segments.ts — assistant reply → outbound `MessageSegment[]`
   - lib/connectors/adapters/_shared/inbound-a2ui-dispatch.ts — `projectInboundToA2UI`: inbound platform payload → `InboundA2UIBlock`
-  - lib/claude/hitl/workflow-approval-surface.ts — PURE approval-surface builder (`buildApprovalSurface`, kernel)
+  - lib/ai/agent/execution/hitl/workflow-approval-surface.ts — PURE approval-surface builder (`buildApprovalSurface`, kernel)
   - lib/connectors/run-presentation/runner.ts — live run cards (not part of the bridge; documented in Platform Connectors)
   - lib/connectors/hitl/connector-callback-handler.ts — generic callback → AI digest turn
   - lib/connectors/hitl/workflow-approval-handler.ts — `wf_approve` / `wf_cancel` dispatcher

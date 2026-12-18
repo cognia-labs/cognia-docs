@@ -1,6 +1,6 @@
 ---
 title: Crash Reporting
-description: src-tauri/src/crash — two capture paths (in-process Rust panic hook writing .txt+.json, and an out-of-process minidump monitor for native hard-crashes), gated by a clean-exit sentinel that drives the next-launch dialog. Includes the CrashReport model, the redacted breadcrumb context, the host snapshot reused by perf, and the seven crash_* commands.
+description: crates/cognia-observability/src/crash — two capture paths (in-process Rust panic hook writing .txt+.json, and an out-of-process minidump monitor for native hard-crashes), gated by a clean-exit sentinel that drives the next-launch dialog. Includes the CrashReport model, the redacted breadcrumb context, the host snapshot reused by perf, and the seven crash_* commands.
 ---
 
 # Crash Reporting
@@ -8,7 +8,7 @@ description: src-tauri/src/crash — two capture paths (in-process Rust panic ho
 <Status variant="stable" />
 
 <TLDR>
-  `src-tauri/src/crash/` captures two failure classes. **Rust panics** are caught in-process by a
+  `crates/cognia-observability/src/crash/` captures two failure classes. **Rust panics** are caught in-process by a
   `std::panic::set_hook` (`panic_hook.rs`) that writes a Minecraft-style `.txt` plus a structured
   `.json`. **Native hard-crashes** (SIGSEGV, stack overflow, abort, WebView2) are caught
   out-of-process: a sibling monitor process owns a `minidumper::Server`, and the app installs a
@@ -57,7 +57,7 @@ flowchart TB
 `panic_hook.rs` installs a global hook (idempotent, chains the previous hook) that captures payload,
 location, thread name, and a forced backtrace, then writes a report and emits `crash://captured`:
 
-```rust title="src-tauri/src/crash/panic_hook.rs:20"
+```rust title="crates/cognia-observability/src/crash/panic_hook.rs:20"
 pub fn install() {
     if INSTALLED.swap(true, Ordering::SeqCst) { return; }
     let previous = std::panic::take_hook();
@@ -80,7 +80,7 @@ do **not** raise the dialog — that's the sentinel's job.
 exits without booting the app. Otherwise `install_client()` spawns the monitor child, connects, and
 attaches the native handler:
 
-```rust title="src-tauri/src/crash/monitor.rs:128"
+```rust title="crates/cognia-observability/src/crash/monitor.rs:128"
 let attach = crash_handler::CrashHandler::attach(unsafe {
     crash_handler::make_crash_event(move |cc: &crash_handler::CrashContext| {
         let _ = client_for_crash.ping();
@@ -97,7 +97,7 @@ On a fault the monitor writes `<stem>.dmp` (`create_minidump_file`) and a compan
 `sentinel.rs` is what actually decides "did we crash?". A marker file is written on start and deleted
 on graceful shutdown; surviving into the next launch means an abnormal exit:
 
-```rust title="src-tauri/src/crash/sentinel.rs:64"
+```rust title="crates/cognia-observability/src/crash/sentinel.rs:64"
 pub fn take_pending() -> Option<PendingCrash> {
     let path = sentinel_path()?;
     let raw = fs::read_to_string(&path).ok()?;
@@ -128,7 +128,7 @@ total count over `txt|json|dmp` files.
 
 ## The CrashReport Model
 
-```rust title="src-tauri/src/crash/report.rs:64"
+```rust title="crates/cognia-observability/src/crash/report.rs:64"
 #[serde(rename_all = "camelCase")]
 pub struct CrashReport {
     pub kind: CrashKind,        // Panic | Native
@@ -160,7 +160,7 @@ version/build profile/enabled OCR features) self-gathered by Rust so it survives
 `context.rs` keeps a 50-entry breadcrumb ring plus a redacted config snapshot, pushed from the renderer
 and forwarded to the monitor so a native crash report still carries app context:
 
-```rust title="src-tauri/src/crash/context.rs:77"
+```rust title="crates/cognia-observability/src/crash/context.rs:77"
 pub fn publish_to_monitor() {
     let meta = crate::crash::report::MonitorMeta { context: snapshot(), extra: app_extra() };
     if let Ok(bytes) = serde_json::to_vec(&meta) {
@@ -196,6 +196,6 @@ Seven `crash_*` commands (`crash/commands.rs`, registered at `lib.rs:469`): `cra
 | Goal | File |
 | --- | --- |
 | Add a breadcrumb from the renderer | `pushCrashBreadcrumb(message)` (`lib/native/crash-context.ts`) |
-| Change the report layout | `render_txt` in `src-tauri/src/crash/report.rs` |
+| Change the report layout | `render_txt` in `crates/cognia-observability/src/crash/report.rs` |
 | Add to the host snapshot | `system_info::gather()` (also feeds perf) |
 | Adjust the crash dialog | `components/desktop/crash-report-dialog.tsx` |

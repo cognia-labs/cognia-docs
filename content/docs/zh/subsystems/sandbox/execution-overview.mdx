@@ -24,7 +24,7 @@ T1–T5 覆盖正交的威胁面。并非每个会话都会触及每个层级。
 | 层级   | 保护对象                                   | 机制                                                              | 所在位置                                                       |
 | ------ | ------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------- |
 | **T1** | `Bash` / `Edit` / `Write` / `text_editor`  | OS 原生：`bwrap`（Linux）、`sandbox-exec`（macOS）、runner（Win） | [OS 后端](./os-backends)                                      |
-| **T2** | 插件 JS 执行器                             | 依据清单权限以 Node 24 `--permission` 重执行                       | [插件隔离](./plugin-isolation)                               |
+| **T2** | 插件 JS 执行器                             | 依据清单权限以 Node 26 `--permission` 重执行                       | [插件隔离](./plugin-isolation)                               |
 | **T3** | 插件 WASM 模块                            | Wasmtime + WASI，预打开项来自授权账本                              | [插件隔离](./plugin-isolation)                               |
 | **T4** | 为 T1 工具按需提供更强隔离                 | e2b Firecracker microVM（按角色 / 按应用层级）                     | [microVM 与 Web](./microvm-and-web)                         |
 | **T5** | `computer_use`（无法进行进程级沙盒化）      | 按动作执行的策略检查（app / window / url / 屏幕区域）                      | [可观测性与 UI](./observability-and-ui)                     |
@@ -61,15 +61,15 @@ opts.sandboxRuntimeRef = await sandboxSessionRuntime.bindSession({
 
 ### 配置字段映射
 
-这三个配置字段都位于 `lib/claude/types.ts`（而非 `lib/db/schema.ts`）中的接口上：
+这三个配置字段都位于 `packages/agent-config-types/src/index.ts`（而非 `lib/db/schema.ts`）中的接口上：
 
 | 字段                    | 接口          | 位置                   | 类型                          |
 | ----------------------- | ------------- | ---------------------- | ----------------------------- |
-| `sandboxEnabled`        | `ChatSession` | `lib/claude/types.ts:689`  | `boolean \| undefined`        |
-| `sandboxEnabled`        | `Character`   | `lib/claude/types.ts:2054` | `boolean \| undefined`        |
-| `sandboxDefaultEnabled` | `AppSettings` | `lib/claude/types.ts:1545` | `boolean \| undefined`        |
-| `sandboxTier`           | `Character`   | `lib/claude/types.ts:2062` | `"os" \| "microvm" \| undefined` |
-| `sandboxTier`           | `AppSettings` | `lib/claude/types.ts:1555` | `"os" \| "microvm" \| undefined` |
+| `sandboxEnabled`        | `ChatSession` | `packages/agent-config-types/src/index.ts:689`  | `boolean \| undefined`        |
+| `sandboxEnabled`        | `Character`   | `packages/agent-config-types/src/index.ts:2054` | `boolean \| undefined`        |
+| `sandboxDefaultEnabled` | `AppSettings` | `packages/agent-config-types/src/index.ts:1545` | `boolean \| undefined`        |
+| `sandboxTier`           | `Character`   | `packages/agent-config-types/src/index.ts:2062` | `"os" \| "microvm" \| undefined` |
+| `sandboxTier`           | `AppSettings` | `packages/agent-config-types/src/index.ts:1555` | `"os" \| "microvm" \| undefined` |
 
 ## 工具替换
 

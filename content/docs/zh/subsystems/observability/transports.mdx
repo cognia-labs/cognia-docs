@@ -8,7 +8,7 @@ description: 九个日志 transport、行为事件 exporter、通用 OTLP 与相
 <Status variant="stable" />
 
 <TLDR>
-  transport 是实现了 `Transport`（`types/logging/transport.ts:33`）的传输通道：一个 `name` 和一个
+  transport 是实现了 `Transport`（`packages/logging/src/types/transport.ts:33`）的传输通道：一个 `name` 和一个
   `log(entry)` 方法，可选地有 `flush/close/getHealth/getPendingCount`。管道把每一条
   脱敏后的条目 fan-out 给所有已注册的 transport。共存在九个：**console**（同步、彩色）、**indexeddb**
   （批处理、保留 + LRU 驱逐、跨标签页 `BroadcastChannel`）、**remote**（`fetch` POST + 一条
@@ -29,7 +29,7 @@ description: 九个日志 transport、行为事件 exporter、通用 OTLP 与相
 
 ## Transport 接口
 
-```ts title="types/logging/transport.ts:33"
+```ts title="packages/logging/src/types/transport.ts:33"
 export interface Transport {
   name: string
   log(entry: StructuredLogEntry): void | Promise<void>   // the only required method

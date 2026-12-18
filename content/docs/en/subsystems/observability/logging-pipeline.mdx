@@ -9,7 +9,7 @@ description: The browser-side unified logging core in lib/logging — createLogg
 
 <TLDR>
   Every browser-side log uses one pipeline. `createLogger("module")`
-  (`lib/logging/core.ts:713`) returns a `CoreLogger`; calling `.info/.warn/.error/...` reaches the
+  (`packages/logging/src/core.ts:713`) returns a `CoreLogger`; calling `.info/.warn/.error/...` reaches the
   private hot path `CoreLogger.log` (`core.ts:404`), which: (1) gates on `minLevel` via
   `LEVEL_PRIORITY`, (2) asks `logSampler.shouldLog` (errors/fatals always pass), (3) merges the
   ambient `logContext` + per-logger context + call data and lifts correlation fields out, (4) builds a
@@ -55,10 +55,10 @@ transports are global.
 
 ## The Log Entry Contract
 
-`StructuredLogEntry` (`types/logging/log-entry.ts:10`) is the single object that flows through the
+`StructuredLogEntry` (`packages/logging/src/types/log-entry.ts:10`) is the single object that flows through the
 whole pipeline:
 
-```ts title="types/logging/log-entry.ts"
+```ts title="packages/logging/src/types/log-entry.ts"
 export interface StructuredLogEntry {
   id: string            // log-<base36>-<rand> (core.ts:62)
   timestamp: string     // ISO
@@ -77,7 +77,7 @@ export interface StructuredLogEntry {
 }
 ```
 
-`LEVEL_PRIORITY` (`types/logging/log-level.ts:29`) maps `{ trace:0, debug:1, info:2, warn:3, error:4,
+`LEVEL_PRIORITY` (`packages/logging/src/types/log-level.ts:29`) maps `{ trace:0, debug:1, info:2, warn:3, error:4,
 fatal:5 }`; every `minLevel` comparison and the recent-error filter rely on it.
 
 ## The Hot Path
@@ -108,14 +108,14 @@ flowchart TB
 
 The two load-bearing tails — normalize/redact/dispatch and the isolated fan-out:
 
-```ts title="lib/logging/core.ts:457"
+```ts title="packages/logging/src/core.ts:457"
 // normalize -> redact -> dispatch
 const normalized = normalizeEntry(entry)
 const redacted = redactStructuredLogEntry(normalized, config.redaction)
 dispatchEntry(redacted)
 ```
 
-```ts title="lib/logging/core.ts:299"
+```ts title="packages/logging/src/core.ts:299"
 const transports = [...runtimeState.transports.values()]
 for (const transport of transports) {
   if (options?.skipTransports?.has(transport.name)) { continue }
@@ -132,10 +132,10 @@ self-reports through `emitLoggerDiagnostic` (see [Diagnostics](#self-diagnostics
 
 ## Trace-Id Context
 
-`lib/logging/context.ts` keeps an ambient, per-tab correlation context that the hot path merges into
+`packages/logging/src/context.ts` keeps an ambient, per-tab correlation context that the hot path merges into
 every entry (`core.ts:421`). The session id persists across reloads:
 
-```ts title="lib/logging/context.ts:37"
+```ts title="packages/logging/src/context.ts:37"
 private initSessionId(): string {
   if (typeof window === "undefined") { return generateId() }
   const stored = sessionStorage.getItem("cognia-log-session-id")
@@ -151,15 +151,15 @@ private initSessionId(): string {
   one trace.
 
 `generateTraceId()` (`context.ts:144`) and `generateId()` (32-hex via `crypto.getRandomValues`) keep
-ids short and dependency-free. `lib/logging/runtime.ts` validates and auto-tags the `runtime`/`origin`
+ids short and dependency-free. `packages/logging/src/runtime.ts` validates and auto-tags the `runtime`/`origin`
 pair (`createLogRuntimeContext` adds `runtime:*` / `source:*` tags) so the panel can colour by origin.
 
 ## Sampling
 
-`lib/logging/sampling.ts` prevents high-frequency, low-value logs from drowning the signal. The
+`packages/logging/src/sampling.ts` prevents high-frequency, low-value logs from drowning the signal. The
 decision is per-`module:level`:
 
-```ts title="lib/logging/sampling.ts:99"
+```ts title="packages/logging/src/sampling.ts:99"
 shouldLog(module, level, _message?): boolean {
   if (level === "error" || level === "fatal") { return true }   // always pass
   const config = this.getConfig(module)
@@ -192,7 +192,7 @@ the log settings "sampling" tab adjusts it live via `configureSampling`.
 transport sees them. It combines key-name matching with regex text replacement, and is cycle-safe via
 a `WeakSet`:
 
-```ts title="lib/logging/redaction.ts:10"
+```ts title="packages/logging/src/redaction.ts:10"
 function shouldRedactKey(key, config): boolean {
   const normalized = normalizeKey(key)   // lowercase, [\s-]+ → _
   return config.redactKeys.some((candidate) => {
@@ -200,7 +200,7 @@ function shouldRedactKey(key, config): boolean {
     return normalized === target || normalized.includes(target)
 ```
 
-The default key list and patterns live in `DEFAULT_UNIFIED_CONFIG.redaction` (`types/logging/logger.ts:87`):
+The default key list and patterns live in `DEFAULT_UNIFIED_CONFIG.redaction` (`packages/logging/src/types/logger.ts:87`):
 `password / passwd / pwd / token / access_token / refresh_token / secret / api_key / apikey /
 authorization / cookie / session / client_secret / private_key / bearer`, plus regexes for `Bearer …`
 tokens and `(api_key|token|secret) = …` assignments, with `maxDepth: 8`. `LoggerRedactionConfig`
@@ -256,7 +256,7 @@ distinct colour.
 | Goal | File |
 | --- | --- |
 | Add a new module logger | just call `createLogger("name")` — no registration needed |
-| Change a module's sampling | `lib/logging/sampling.ts:DEFAULT_SAMPLING` (or the settings UI) |
-| Add a redaction field | `redactKeys` / `redactPatterns` in `types/logging/logger.ts:87` |
+| Change a module's sampling | `packages/logging/src/sampling.ts:DEFAULT_SAMPLING` (or the settings UI) |
+| Add a redaction field | `redactKeys` / `redactPatterns` in `packages/logging/src/types/logger.ts:87` |
 | Add a new transport | implement `Transport`, export in `transports/index.ts`, register in `bootstrap.ts` — see [Transports](./transports) |
-| Inspect the trace correlation | `lib/logging/context.ts` (`logContext`, `traced`) |
+| Inspect the trace correlation | `packages/logging/src/context.ts` (`logContext`, `traced`) |

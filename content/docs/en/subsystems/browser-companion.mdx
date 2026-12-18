@@ -1,0 +1,74 @@
+---
+title: Browser Companion Extension
+description: Host-side bridge for the Chrome/Edge browser extension — frozen agent-safe-v1 profile, hello.features capability negotiation, DPoP device signing, rich capture, and browser agent bindings (ADR-0154, ADR-0228, ADR-0242).
+---
+
+# Browser Companion Extension
+
+<Status variant="stable">ADR-0154 · ADR-0228 · ADR-0242 · browser-companion module · @cognia/companion-client</Status>
+
+<TLDR>
+  The Browser Companion connects the external Chrome/Edge extension
+  ([cognia-labs/cognia-browser-extension](https://github.com/cognia-labs/cognia-browser-extension),
+  pinned in `integrations/browser-companion.json`) to a Cognia Host via the shared wire client
+  `packages/companion-client/` and the `browser-companion` host module
+  (`lib/browser-companion/module.ts`). The extension pairs with DPoP-signed P-256 device keys,
+  captures rich page context/attachments into conversations, and supports agent-driven browser
+  operations strictly bounded by the frozen `agent-safe-v1` profile and explicit capability
+  negotiation (`hello.features` mapped against `operationFeatures` in
+  `packages/companion-client/src/browser-agent-protocol.json`).
+</TLDR>
+
+<StatGrid>
+  <Stat label="Host manifest" value="lib/browser-companion/module.ts" hint="owns browserAgentBindings · capabilityContributions" />
+  <Stat label="Wire package" value="packages/companion-client/" hint="DPoP · browser-agent-protocol.json" />
+  <Stat label="Driving profile" value="agent-safe-v1" hint="frozen; new ops require hello.features" />
+  <Stat label="ADRs" value="3" hint="0154 · 0228 · 0242" />
+</StatGrid>
+
+Decision records: [ADR-0154](../adr/0154-browser-companion), [ADR-0228](../adr/0228-the-browser-companion-captures-richly-and-can-be-driven), and [ADR-0242](../adr/0242-the-browser-companion-names-the-capabilities-it-adds).
+
+## Protocol and capability gating
+
+```mermaid
+sequenceDiagram
+  participant Ext as Browser Extension<br/>(cognia-browser-extension)
+  participant Client as @cognia/companion-client<br/>(dpop · device-signer · protocol.json)
+  participant Host as Host Companion & browser-companion<br/>(host-transport · host-dispatch · agent-bindings)
+  participant Conv as Bound Conversation<br/>(agent-grant · browserAgentBindings)
+
+  Ext->>Client: Pair & sign (P-256 + DPoP)
+  Client->>Host: hello { profile: "agent-safe-v1", features: [...] }
+  Ext->>Host: Rich capture / submission (clip-to-bytes · attachments)
+  Host->>Conv: Create or continue conversation + bind deviceId (Dexie v271)
+  Conv->>Host: Browser action request
+  Host->>Host: Check operationFeatures[op] ∈ hello.features
+  alt capability advertised
+    Host->>Ext: Dispatch bounded browser op
+    Ext-->>Host: Result
+  else capability absent
+    Host-->>Conv: Fail closed (refused by Host)
+  end
+```
+
+## Core invariants
+
+- **Frozen `agent-safe-v1` profile (ADR-0242)**: any new browser-driving operation must be added as a named capability in `hello.features` and mapped in `operationFeatures` of `packages/companion-client/src/browser-agent-protocol.json`. The Host refuses any operation for a paired extension that did not advertise that capability.
+- **Dedicated agent-binding table (Dexie v271)**: `lib/db/browser-agent-bindings.ts` (`browserAgentBindings`, keyed by `&sessionId`) records which paired browser a conversation acts in, decoupled from prunable submission history so bindings survive history cleanup.
+- **Capability grants & prompts**: `lib/browser-companion/agent-grant.ts` contributes agent-mode capability grants (`capabilityContributions`), and `lib/browser-companion/prompts.ts` registers browser-context preambles with the Prompt Center.
+- **Rich capture & status**: `attachments.ts`, `build-prompt.ts`, `limits.ts`, `run-status.ts`, and `status-notifier.ts` enforce payload caps, project captured page/selection context into turns, and stream run status back to the extension UI.
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Wire & protocol client | `packages/companion-client/src/{browser-agent-protocol.json,browser-companion.ts,browser-enrollment-payload.ts,device-signer.ts,dpop.ts,clip-to-bytes.ts,session.ts}` |
+| Host module & dispatch | `lib/browser-companion/{module,host-dispatch,host-transport,agent-bindings,agent-grant,prompts,service,targets,limits}.ts` |
+| Persistence & settings | `lib/db/browser-agent-bindings.ts`, `lib/db/browser-submissions*.ts`, `components/settings/companion/` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Add a new browser-driving operation | Add named capability in `packages/companion-client/src/browser-agent-protocol.json` (`operationFeatures`) + `lib/browser-companion/host-dispatch.ts` + extension `hello.features` |
+| Adjust browser capture size limits or prompt framing | `lib/browser-companion/limits.ts` & `lib/browser-companion/prompts.ts` |

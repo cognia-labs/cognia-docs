@@ -22,7 +22,7 @@ The three source formats already have parsers in this repository:
 | Source   | Existing parser                                                        |
 | -------- | ---------------------------------------------------------------------- |
 | MCP      | thirteen agent adapters in `lib/claude/agents/*` (`parse()` per agent)  |
-| Skill    | `parseSkillMarkdown` in `lib/claude/skills-io.ts`                       |
+| Skill    | `parseSkillMarkdown` in `lib/skills/bundle/loader.ts`                       |
 | CLI      | — (nothing to parse; see [The CLI skeleton](#the-cli-skeleton))         |
 
 Each MCP adapter encodes one editor's quirks: VS Code stores servers under `servers`

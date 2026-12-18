@@ -68,7 +68,7 @@ if (chosen.length > 0) opts.mcpServers = buildMcpServerMap(chosen)
 
 内置的 MCP 行（尤其是被投影的 `a2ui-bridge` 行）携带的是 **占位符 token** 而非绝对路径，因为 bundle 位置只有在运行时才知道。`builtin-mcp/resolve.ts` 会改写它们。两个操作：在 `command`/`args`/`env` 上替换 `${COGNIA_SIDECAR_DIR}`，以及 —— 仅对 a2ui-bridge 行 —— 注入 `COGNIA_BRIDGE_SOCKET`，使被 spawn 的子进程能够回派到渲染端：
 
-```typescript title="lib/claude/builtin-mcp/resolve.ts:93"
+```typescript title="lib/mcp/builtin/resolve.ts:93"
 export function resolveBuiltinMcpConfig(server: McpServer, ctx: BuiltinMcpResolveContext): McpServer {
   const config = server.config ?? {}
   let changed = false
@@ -88,7 +88,7 @@ export function resolveBuiltinMcpConfig(server: McpServer, ctx: BuiltinMcpResolv
 
 该替换避开正则，因此 Windows 反斜杠永远不需要转义：
 
-```typescript title="lib/claude/builtin-mcp/resolve.ts:33"
+```typescript title="lib/mcp/builtin/resolve.ts:33"
 function substitute(value: string, sidecarDir: string): string {
   if (!value.includes(COGNIA_SIDECAR_DIR_TOKEN)) return value
   return value.split(COGNIA_SIDECAR_DIR_TOKEN).join(sidecarDir)
@@ -97,7 +97,7 @@ function substitute(value: string, sidecarDir: string): string {
 
 运行时路径经 IPC 从 Rust 传来，并在进程生命周期内缓存（它们只在应用重启时改变）：
 
-```typescript title="lib/claude/builtin-mcp/runtime-context.ts:23"
+```typescript title="lib/mcp/builtin/runtime-context.ts:23"
 async function fetchRuntimePaths(): Promise<BuiltinMcpResolveContext | null> {
   if (!isTauri()) return null // web preview / jsdom → caller short-circuits
   const raw = await invoke<RuntimePathsRaw>("a2ui_bridge_runtime_paths")
@@ -107,7 +107,7 @@ async function fetchRuntimePaths(): Promise<BuiltinMcpResolveContext | null> {
 
 ## 阶段 3 —— 合并各层（sidecar）
 
-`sidecar/dispatch/anthropic.mjs` 接收 `sendOptions.mcpServers` 并分四层组装出最终映射表。每层先检查 `hasOwnProperty`，因此一个使用保留名称的用户自定义服务器会**遮蔽**（胜过）内置项并记录一条警告：
+`sidecar/src/runtimes/claude-agent-sdk/engine.ts` 接收 `sendOptions.mcpServers` 并分四层组装出最终映射表。每层先检查 `hasOwnProperty`，因此一个使用保留名称的用户自定义服务器会**遮蔽**（胜过）内置项并记录一条警告：
 
 | 层 | 来源 | 名称 | alwaysLoad |
 | ----- | ------ | ---- | ---------- |
@@ -116,7 +116,7 @@ async function fetchRuntimePaths(): Promise<BuiltinMcpResolveContext | null> {
 | 3 | A2UI bridge | `a2ui-bridge` | **true**（绝不延迟） |
 | 4 | 插件工具 | `cognia-plugin-tools` | 按策略，仅当存在时 |
 
-```javascript title="sidecar/dispatch/anthropic.mjs:116"
+```javascript title="sidecar/src/runtimes/claude-agent-sdk/engine.ts:116"
 const baseUserServers = stampUserServersAlwaysLoad(sendOptions.mcpServers, serverAlwaysLoad)
 const withBuiltins = builtinServer
   ? Object.prototype.hasOwnProperty.call(baseUserServers, BUILTIN_SERVER_NAME)
@@ -127,13 +127,13 @@ const withBuiltins = builtinServer
 
 A2UI 始终被添加（交互式界面必须常驻，绝不被工具搜索）：
 
-```javascript title="sidecar/dispatch/anthropic.mjs:132"
+```javascript title="sidecar/src/runtimes/claude-agent-sdk/engine.ts:132"
 const a2uiServer = buildA2UIBridgeServer({ sessionId, emit, alwaysLoad: true })
 ```
 
 插件工具以 `sendOptions.pluginTools` 为条件，并构建一个进程内代理，把每次调用往返回送到渲染端（参见 [内置工具 › plugin-tools bridge](./builtin-tools#plugin-tools-bridge)）：
 
-```javascript title="sidecar/dispatch/anthropic.mjs:149"
+```javascript title="sidecar/src/runtimes/claude-agent-sdk/engine.ts:149"
 if (Array.isArray(sendOptions.pluginTools) && sendOptions.pluginTools.length > 0) {
   const pluginToolsServer = buildPluginToolsServer({ tools: sendOptions.pluginTools, emit, sessionId, /* … */ })
   if (pluginToolsServer) mergedMcpServers = { ...withA2UI, [PLUGIN_TOOLS_SERVER_NAME]: pluginToolsServer }
@@ -142,7 +142,7 @@ if (Array.isArray(sendOptions.pluginTools) && sendOptions.pluginTools.length > 0
 
 合并后的映射表随即直接交给 SDK（先剥除 undefined/null 键）：
 
-```javascript title="sidecar/dispatch/anthropic.mjs"
+```javascript title="sidecar/src/runtimes/claude-agent-sdk/engine.ts"
 const options = { cwd, model, mcpServers: mergedMcpServers, /* … */ }
 const q = query({ prompt: inputStream.iterable, options })
 ```

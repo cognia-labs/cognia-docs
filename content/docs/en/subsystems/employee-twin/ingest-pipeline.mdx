@@ -67,7 +67,7 @@ const redaction = redactText(
 
 `dispatchSource(format)` (`lib/retrieval/ingest/dispatch.ts:102`) is pure routing — given a `TwinSourceFormat` it returns
 `{ kind, routesToDocumentProcessor, importerKey? }`. Document formats (`DOCUMENT_FORMATS`, `dispatch.ts:31`)
-go to `lib/document/document-processor`; chat / email / code formats name an importer (see
+go to `packages/document/src/document-processor.ts`; chat / email / code formats name an importer (see
 [Importers](./importers)). Unknown formats throw. `detectSourceFormat(filename)` (`dispatch.ts:201`) maps a
 file extension to a format for the uploader.
 

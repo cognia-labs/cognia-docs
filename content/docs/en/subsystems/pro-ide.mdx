@@ -13,7 +13,7 @@ description: code-server embedded as a real editor pane — a loopback TCP contr
   can **only** open and reveal. Therefore, an undo-able edit or a read of the *active editor* has to run inside
   the VS Code extension host. That is what the companion extension
   (`sidecar/codeserver-agent-ext/`) and the loopback control channel
-  (`src-tauri/src/codeserver/agent_channel.rs`) exist for. The managed channel is JSON-RPC 2.0 with
+  (`crates/cognia-codeserver/src/agent_channel.rs`) exist for. The managed channel is JSON-RPC 2.0 with
   `Content-Length` framing over a **TCP socket on `127.0.0.1`, not a WebSocket**. The old newline bridge
   is compatibility-only for one release. See the
   [Managed IDE Extension Platform](./managed-ide-extension-platform) for profiles, proxy signing,

@@ -14,11 +14,11 @@ description: Cross-shell text extraction from images and PDFs — one extract() 
   and the **keyring credential lookup** all live in one place. Twenty providers register into a shared registry
   (`lib/ocr/runtime.ts:51`) spanning four families — cloud document OCR, LLM-vision, on-device engines, and a
   self-hosted HTTP adapter. PDFs take a **text-layer fast-path** (`lib/ocr/pdf-router.ts:79`) that skips OCR on
-  digital pages entirely; five native backends use opt-in Cargo features in `src-tauri/src/ocr/`.
+  digital pages entirely; five native backends use opt-in Cargo features in `crates/cognia-ocr/src/`.
 </TLDR>
 
 <StatGrid>
-  <Stat label="Source files" value="60+" hint="lib/ocr (27) + lib/db/ocr-results + components/settings/ocr (17) + plugins/ocr + hooks/use-ocr + src-tauri/src/ocr (6 Rust)" />
+  <Stat label="Source files" value="60+" hint="lib/ocr (27) + lib/db/ocr-results + components/settings/ocr (17) + plugins/ocr + hooks/use-ocr + crates/cognia-ocr/src (6 Rust)" />
   <Stat label="Providers" value="20" hint="ALL_PROVIDERS — lib/ocr/runtime.ts:51" />
   <Stat label="Provider categories" value="5" hint="document-cloud · llm-vision · specialist · lark · local" />
   <Stat label="Dexie tables" value="1" hint="ocrResults — introduced at schema v36, unchanged since" />
@@ -57,7 +57,7 @@ plugins/ocr/src/index.ts            # the ocr.extract agent tool + /ocr registra
 hooks/use-ocr.ts                    # React hook wrapping extract() with abort
 components/settings/ocr/            # sidebar + detail panel + 8 tabs + setup wizard
 app/(app)/me/ocr/page.tsx                 # mobile settings route
-src-tauri/src/ocr/                  # native command surface + NativeBackend trait + ocrs/paddle/msix
+crates/cognia-ocr/src/                  # native command surface + NativeBackend trait + ocrs/paddle/msix
 ```
 
 ## The lifecycle at a glance

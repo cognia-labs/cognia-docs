@@ -1,0 +1,75 @@
+---
+title: Artifact Apps & Managed Desktop Entries
+description: Installing published HTML/React Artifacts as desktop apps with immutable revisions, isolated per-artifact storage, crash-recoverable OS app entry receipts, and rollout gating (ADR-0261).
+---
+
+# Artifact Apps & Managed Desktop Entries
+
+<Status variant="beta">ADR-0261 · TS side & crates/cognia-desktop-entries landed · install gated off via flag.ts</Status>
+
+<TLDR>
+  **Artifact Apps** (ADR-0261) let a saved HTML or React Artifact publish immutable snapshots
+  (`artifactPublications`, owned by `artifact`) and be installed on the desktop with its own OS
+  application entry, icon, window, and persistent account-scoped data (`artifactAppInstalls`,
+  `artifactAppData`, `artifactAppDataSnapshots` in Dexie since v265, owned by `lib/artifact-app/module.ts`).
+  At HEAD, the complete TypeScript layer (`lib/artifact-app/`, `components/artifact-app/module.ui.ts`)
+  and the generic, Tauri-free OS entry crate (`crates/cognia-desktop-entries/`, crash-recoverable
+  ownership receipts for macOS `.app` bundles under `~/Applications/Cognia Apps/`) have landed, while
+  user-facing installation remains gated off in every build via `lib/artifact-app/flag.ts` until the
+  native app-window runtime completes.
+</TLDR>
+
+<StatGrid>
+  <Stat label="Host & UI manifests" value="2" hint="lib/artifact-app/module.ts + module.ui.ts (beta)" />
+  <Stat label="Dexie tables" value="3+1" hint="artifactApp{Installs,Data,DataSnapshots} + artifactPublications" />
+  <Stat label="Native OS entry crate" value="crates/cognia-desktop-entries" hint="Tauri-free · crash-recoverable receipts" />
+  <Stat label="Rollout gate" value="lib/artifact-app/flag.ts" hint="off until native app-window side lands" />
+</StatGrid>
+
+Decision record: [ADR-0261](../adr/0261-an-artifact-app-runs-a-published-revision-in-a-window-the-cognia-host-owns).
+
+## Architecture and trust boundaries
+
+```mermaid
+flowchart TB
+  Source["Artifact source & immutable publications<br/>artifact module · Dexie artifactPublications"]
+  Mod["artifact-app module (lib/artifact-app/)<br/>installs · data · operations · leases · requests · context · port (artifact-installs)"]
+  DB[("Dexie v265 tables<br/>artifactAppInstalls · artifactAppData · artifactAppDataSnapshots")]
+  Flag["Rollout flag (lib/artifact-app/flag.ts)<br/>gated off until native app-window runtime exists"]
+  Native["crates/cognia-desktop-entries/ (platform layer)<br/>manager · receipt · macos_bundle · info_plist · icns · signer · registrar"]
+
+  Source --> Mod
+  Mod <--> DB
+  Mod --> Flag -. "install / uninstall" .-> Native
+
+  classDef ts fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef db fill:#0f172a,stroke:#475569,color:#cbd5e1
+  classDef rust fill:#7c2d12,stroke:#fb923c,color:#fed7aa
+  class Source,Mod,Flag ts
+  class DB db
+  class Native rust
+```
+
+## Key invariants and current status
+
+- **Publications vs. installs**: `artifactPublications` belongs to the `artifact` module (one immutable row per user-confirmed publish). `artifactAppInstalls`, `artifactAppData`, and `artifactAppDataSnapshots` belong to `artifact-app` and are keyed by `artifactId` (not `installId`) so restoring a backup reconnects cleanly to a fresh install.
+- **Deletion protection (`artifact-installs` port)**: `lib/artifact-app/port.ts` provides `artifact-installs` so the artifact store and UI guard installed artifacts against accidental deletion and surface explicit confirmation prompts.
+- **Agent context privacy (`lib/artifact-app/context.ts`)**: tells the agent which artifacts in the conversation are installed and their stored key names and value types — **never** the actual stored data values.
+- **Managed OS entries (`crates/cognia-desktop-entries/`)**: generic, Tauri-free platform crate (`manager.rs`, `receipt.rs`, `macos_bundle.rs`, `info_plist.rs`, `icns.rs`, `signer.rs`, `registrar.rs`, `fsops.rs`) that creates, updates, signs, registers, and uninstalls managed OS app entries with crash-recoverable ownership receipts.
+- **Explicit dormancy**: `lib/artifact-app/module.ts` stays at `stage: "beta"` (so the deletion guard and export/uninstall settings remain active) while `lib/artifact-app/flag.ts` keeps new installations disabled across all builds until `crates/cognia-artifact-apps` and the native app window land.
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| TypeScript module & UI | `lib/artifact-app/{module,flag,installs,data,operations,leases,requests,native,icon,context,port}.ts`, `components/artifact-app/module.ui.ts` |
+| Port contract | `types/modules/ports/artifact-installs.ts` |
+| Native OS entries crate | `crates/cognia-desktop-entries/src/{lib,manager,receipt,macos_bundle,info_plist,icns,signer,registrar,root,fsops}.rs` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Adjust publication/install/storage bridge logic | `lib/artifact-app/operations.ts`, `installs.ts`, `data.ts` |
+| Extend OS app bundle creation or receipt recovery | `crates/cognia-desktop-entries/src/manager.rs` & `receipt.rs` |
+| Gate or enable desktop installation once native host completes | `lib/artifact-app/flag.ts` & `lib/artifact-app/native.ts` |

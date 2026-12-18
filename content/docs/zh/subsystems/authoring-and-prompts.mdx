@@ -1,0 +1,79 @@
+---
+title: 提示词中心、智能体构建器、Creator 与模板平台
+description: 归属清晰的内置提示词槽位与覆盖快照（ADR-0236）、智能体配置治理（ADR-0238）、对话式智能体构建器（ADR-0220）、Creator 编排创作（ADR-0117）、统一模板平台（ADR-0100）与 Discover 目录。
+---
+
+# 提示词中心、智能体构建器、Creator 与模板平台
+
+<Status variant="stable">ADR-0100 · ADR-0117 · ADR-0220 · ADR-0236 · ADR-0238 · /agents · /creator · /templates · /discover</Status>
+
+<TLDR>
+  Cognia 的创作平面统一管理提示词、角色、智能体模式、技能、工作流与 Squad 的查看、编辑、模板化与发布：
+  **提示词中心**（`lib/prompts/`，ADR-0236）管理内置提示词槽位、作用域覆盖与生效预览；**智能体配置治理**
+  （`lib/agent-config/`，ADR-0238）在绝不暴露密钥的前提下聚合提示词、Markdown 智能体、钩子、权限与 MCP 的
+  结构事实；**Agent Builder**（`lib/agent-builder/module.ts`，ADR-0220）驱动 `/agents` 上的「Build with AI」；
+  **Creator**（`lib/creator/`，`/creator`，ADR-0117）执行带权限差异与审查的多步创作运行；**统一模板平台**
+  （`lib/templates/module.ts`，`/templates`，ADR-0100/0164）打包并实例化各领域可移植定义；**Discover**
+  （`/discover`，`lib/discover/`）提供分类浏览目录。
+</TLDR>
+
+<StatGrid>
+  <Stat label="提示词中心" value="lib/prompts/" hint="归属槽位 · 覆盖快照 · 生效预览" />
+  <Stat label="Builder 工具" value="4" hint="3 项 allow + agent_builder_create_agent (ask)" />
+  <Stat label="模板工具" value="5" hint="template_* + chat_template_*（lib/templates/）" />
+  <Stat label="创作路由" value="4" hint="/agents · /creator · /templates · /discover" />
+</StatGrid>
+
+架构决策记录：[ADR-0100](../adr/0100-unified-template-platform)、[ADR-0117](../adr/0117-composed-agent-modes-and-creator)、[ADR-0220](../adr/0220-agents-console-and-builder)、[ADR-0236](../adr/0236-built-in-prompts-are-owned-slots-behind-one-prompt-center) 与 [ADR-0238](../adr/0238-agent-configuration-is-governed-by-evidence)。
+
+## 创作与治理拓扑
+
+```mermaid
+flowchart TB
+  PC["提示词中心（ADR-0236）<br/>lib/prompts/{catalog,resolve,snapshot,effective-preview,plugin-prompts}.ts"]
+  Gov["智能体配置治理（ADR-0238）<br/>lib/agent-config/（结构事实 · 校验写入）"]
+  Builder["Agent Builder · 'Build with AI'（ADR-0220）<br/>lib/agent-builder/module.ts · /agents"]
+  Creator["Creator 多步创作运行（ADR-0117）<br/>lib/creator/{executor,steps,permission-diff,reviewer}.ts · /creator"]
+  Tmpl["统一模板平台（ADR-0100/0164）<br/>lib/templates/module.ts · /templates"]
+  Disc["Discover 目录<br/>lib/discover/ · /discover"]
+
+  PC --> Gov
+  Builder --> PC
+  Creator --> Gov
+  Tmpl --> Disc
+  Tmpl -. "squad-templates? 端口" .-> Builder
+
+  classDef gov fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef auth fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef cat fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class PC,Gov gov
+  class Builder,Creator auth
+  class Tmpl,Disc cat
+```
+
+## 子系统详解
+
+- **提示词中心（`lib/prompts/`、`components/settings/prompts/`，ADR-0236）**：汇总各宿主模块通过 `prompts` 字段声明的内置槽位（如 `twin`、`memory`、`project-coordinator`、`agent-builder`）以及插件提示词（`plugin-prompts.ts`、`plugin-subagent-prompts.ts`）。支持 Dexie 作用域覆盖（`promptOverrides`）、不可变解析快照（`snapshot.ts`、`resolution-log.ts`）、生效预览（`effective-preview.ts`），并可通过 `prompt-evaluation` 端口查看评测对比证据。
+- **智能体配置治理（`lib/agent-config/`，ADR-0238）**：汇总提示词槽位、Markdown 智能体、Hooks、权限规则与 MCP 配置的只读结构模型（`facts.ts`），绝不泄露敏感密钥，并通过 `apply.ts` 执行校验后的变更。
+- **Agent Builder（`lib/agent-builder/module.ts`，`/agents`，ADR-0220）**：承载对话式「Build with AI」工作台，声明 4 个工具（读取与编辑草稿的 3 个工具为 `consent: "allow"`；持久创建智能体的 `agent_builder_create_agent` 为 `consent: "ask"`）并在每轮动态尾部注入草稿上下文（`context.ts`）。
+- **Creator（`lib/creator/`、`app/(app)/creator/`，ADR-0117）**：以多步创作管线（`executor.ts`、`steps.ts`、`agent-turn-runner.ts`）执行权限差异分析（`permission-diff.ts`）、预览（`preview.ts`）与审查门禁（`reviewer.ts`），通过后再落盘（`file-writer.ts`）。
+- **统一模板平台（`lib/templates/module.ts`、`app/(app)/templates/`，ADR-0100/0164）**：统一管理 Squad、工作流、子智能体、模式、角色、技能与文档模板的签名包（`package.ts`、`publisher-identity.ts`）、预检与实例化（`service.ts`、`runtime.ts`），经可选 `squad-templates?` 端口连接 Squad，并向智能体提供 5 个工具（`template_list`、`template_get`、`template_instantiate`、`chat_template_list`、`chat_template_get`）。
+- **Discover（`lib/discover/`、`app/(app)/discover/`）**：提供分类筛选（`categories.ts`）、布局视图（`view-classes.ts`）、收藏与搜索的发现目录。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 提示词中心 | `lib/prompts/{catalog,resolve,service,snapshot,effective-preview,resolution-log,plugin-prompts}.ts`、`components/settings/prompts/` |
+| 智能体配置治理 | `lib/agent-config/{facts,apply}.ts` |
+| Agent Builder | `lib/agent-builder/{module,agent-tools,context,builder-protocol}.ts`、`components/agent-builder/`、`app/(app)/agents/` |
+| Creator | `lib/creator/{executor,steps,agent-turn-runner,permission-diff,preview,reviewer,file-writer}.ts`、`app/(app)/creator/` |
+| 模板与发现 | `lib/templates/{module,service,runtime,package,publisher-identity,agent-tools}.ts`、`app/(app)/templates/`、`lib/discover/`、`app/(app)/discover/` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 将模块内置提示词接入提示词中心 | 在 `lib/<id>/module.ts` 中添加 `prompts` 贡献入口 |
+| 新增模板领域适配器 | `lib/templates/adapters.ts` 与 `lib/templates/contracts.ts` |
+| 调整 Creator 权限差异与审查规则 | `lib/creator/permission-diff.ts` 与 `lib/creator/reviewer.ts` |

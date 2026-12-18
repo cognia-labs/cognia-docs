@@ -204,7 +204,7 @@ Web/移动端由 renderer 执行策略，桌面/headless 端会把同一策略�
 
 ### Rust 一致性
 
-`crates/cognia-cli/src/cmd_lint.rs` 中的 `cognia plugin lint` CLI 硬编码了 `VALID_PERMISSIONS` / `VALID_CAPABILITIES` / `VALID_PLUGIN_TYPES`。契约测试 `lib/plugin/contracts/rust-capability-parity.test.ts:52` 同时读取 Rust 与 TS 的 `validation.ts` 列表并断言二者一致。
+`crates/cognia-cli/src/commands/lint/` 中的 `cognia plugin lint` CLI 硬编码了 `VALID_PERMISSIONS` / `VALID_CAPABILITIES` / `VALID_PLUGIN_TYPES`。契约测试 `lib/plugin/contracts/rust-capability-parity.test.ts:52` 同时读取 Rust 与 TS 的 `validation.ts` 列表并断言二者一致。
 
 ## 10. 端到端流程
 
@@ -248,7 +248,7 @@ flowchart TD
 - **默认危险。** `confirmDangerousByDefault` 为 `true`（`permission-guard.ts:254`）；传 `false` 的测试与宿主会回退到静默授予。
 - **签名空锚点。** 若 `NEXT_PUBLIC_COGNIA_PLUGIN_PUBKEY` 未设置，`OFFICIAL_TRUSTED_PUBLISHERS` 为 `[]`（`signature.ts:85`）；当 `trustedPublishersOnly` 开启时，所有插件都被拒绝。切勿重新引入 `publicKey: ""` 的发布者。
 - **测试自动授权 / 重置。** 测试注入 `BrokerOptions.emit`（`consent-broker.ts:68`）；使用 `__resetPermissionGuardForTesting`（`permission-guard.ts:766`）以及 `resetPluginConsentBroker` / `resetPluginRateLimiter` / `resetPluginSignatureVerifier`。
-- **Rust 一致性漂移。** 新权限若加进类型与 `validation.ts` 却没加进 `crates/cognia-cli/src/cmd_lint.rs`，会令 `rust-capability-parity.test.ts:52` 失败。
+- **Rust 一致性漂移。** 新权限若加进类型与 `validation.ts` 却没加进 `crates/cognia-cli/src/commands/lint/`，会令 `rust-capability-parity.test.ts:52` 失败。
 - **三处并行存储。** 守卫的内存 `grants`（同步 `check`）、Dexie `pluginPermissions` 表（记住的决策）、以及 `permission-api.ts:18` 中的 API-权限映射各不相同。`wasm-grant.ts` 桥接它们。
 
 <Cards>

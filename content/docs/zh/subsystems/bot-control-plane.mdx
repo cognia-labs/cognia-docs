@@ -1,0 +1,78 @@
+---
+title: Bot 控制平面
+description: 已安装 Bot、触发器、持久化事件投递队列、四类执行器（Agent 轮次、工作流、Squad、宿主步骤）、策略上限与配对设备生命周期控制（ADR-0174）。
+---
+
+# Bot 控制平面
+
+<Status variant="stable">ADR-0174 · bot 宿主模块 · /bots 控制台 · 4 类执行器</Status>
+
+<TLDR>
+  `bot` 模块（`lib/bot/module.ts`）把入站 IM 消息、外部集成事件、桌面事件与已完成运行转化为持久化、
+  受策略上限约束的 Bot 执行。IM 连接器与工作流通过 `bot-dispatch` 端口（`types/modules/ports/bot-dispatch.ts`）
+  投递事件，避免与执行器形成依赖环。每条投递经带租约的 Dexie 队列（`botEventDeliveries`）完成去重、
+  并发串行化与重试退避，并分发至四类执行器（`agent-turn`、`workflow`、`squad`、`host-step`）。
+  配对浏览器与手机端通过同步表与远程控制写命令在 `/bots` 管理 Bot 安装与生命周期。
+</TLDR>
+
+<StatGrid>
+  <Stat label="宿主清单" value="lib/bot/module.ts" hint="提供 bot-dispatch 端口" />
+  <Stat label="执行器数量" value="4" hint="agent-turn · workflow · squad · host-step" />
+  <Stat label="同步表" value="3" hint="botInstallations · botEventDeliveries · botDefinitions" />
+  <Stat label="控制台路由" value="/bots" hint="桌面、Web 与移动端路由" />
+</StatGrid>
+
+架构决策记录：[ADR-0174](../adr/0174-the-bot-control-plane)。
+
+## 架构与事件流
+
+```mermaid
+flowchart LR
+  Sources["事件源<br/>IM 连接器 · 集成事件 · 工作流 · 完成运行"]
+  Port["bot-dispatch 端口<br/>lib/bot/ports/bot-dispatch.ts"]
+  Router["事件信封与路由<br/>lib/bot/events/{envelope,conditions,router,input-binding}.ts"]
+  Queue[("Dexie botEventDeliveries<br/>dedupKey · concurrencyKey · leaseExpiresAt")]
+  Runner["投递运行器与策略<br/>lib/bot/runtime/delivery-runner.ts<br/>lib/bot/policy/{ceilings,run-authority}.ts"]
+  Exec["执行器<br/>agent-turn · workflow · squad · host-step"]
+  Out["出站与 IM 呈现<br/>lib/bot/runtime/{im-presentation,run-publication,journal}.ts"]
+
+  Sources --> Port --> Router --> Queue --> Runner --> Exec --> Out
+
+  classDef src fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef core fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef store fill:#0f172a,stroke:#475569,color:#cbd5e1
+  class Sources,Out src
+  class Port,Router,Runner,Exec core
+  class Queue store
+```
+
+## 核心子模块与职责
+
+- **事件路由与溯源**（`lib/bot/events/`）：`envelope.ts` 归一化入站载荷，`conditions.ts` 计算触发条件，`input-binding.ts` 将载荷映射为执行输入，`provenance.ts` 写入行为主体与来源链（ADR-0243），`router.ts` 将命中的触发器写入 `botEventDeliveries`。
+- **持久化投递队列**（`botEventDeliveries` 表，`lib/bot/runtime/delivery-runner.ts`）：强制 `dedupKey` 幂等、`concurrencyKey` 串行、`leaseExpiresAt` 崩溃接管与基于 `[status+nextAttemptAt]` 的重试退避；会话取消时会经 `bot-dispatch` 取消未决投递。
+- **策略上限与运行权限**（`lib/bot/policy/ceilings.ts`、`lib/bot/policy/run-authority.ts`）：在启动前收紧预算、模型/工具权限与工作目录作用域（`resolve-cwd.ts`），并通过 `lib/bot/runtime/run-cost.ts` 归集成本。
+- **四类执行器**（`lib/bot/runtime/executors/`）：
+  - `agent-turn.ts` —— 发起受控的单轮智能体对话。
+  - `workflow.ts` —— 以绑定输入启动可视化工作流运行。
+  - `squad.ts` —— 启动具名 Squad 团队执行。
+  - `host-step.ts`（`lib/bot/runtime/host-step.ts`）—— 执行宿主步骤并写入步骤日志（`journal.ts`、`step.ts`）。
+- **配对控制写与控制台**（`lib/bot/control-writes/`、`lib/bot/console/`、`app/(app)/bots/`）：`botInstallations`、`botEventDeliveries` 与 `botDefinitions` 经 `lib/bot/sync/sync-handlers.ts` 向下同步；安装与启停操作经 `lib/bot/control-writes/{route,local,remote,lifecycle,lifecycle-host}.ts` 按本地或配对宿主路由。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 模块清单与端口 | `lib/bot/module.ts`、`lib/bot/ports/bot-dispatch.ts`、`types/modules/ports/bot-dispatch.ts` |
+| 事件管线 | `lib/bot/events/{envelope,conditions,input-binding,dispatch,router,provenance}.ts` |
+| 投递运行时与执行器 | `lib/bot/runtime/{delivery-runner,run,owned-run,run-cost,journal,host-step}.ts`、`lib/bot/runtime/executors/` |
+| 策略与配置 | `lib/bot/policy/{ceilings,run-authority}.ts`、`lib/bot/config/resolve-effective.ts`、`lib/bot/composition/project-bot-composition.ts` |
+| 控制台与配对写 | `app/(app)/bots/`、`lib/bot/console/`、`lib/bot/control-writes/`、`lib/bot/sync/sync-handlers.ts` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 接入新的 Bot 事件源 | 通过 `loadPort("bot-dispatch")` 发送（参考 `lib/bot/sources/integration-event.ts`） |
+| 调整投递重试或租约超时 | `lib/bot/runtime/delivery-runner.ts` |
+| 调整 Bot 权限或预算上限 | `lib/bot/policy/ceilings.ts` 与 `lib/bot/policy/run-authority.ts` |
+| 扩展 `/bots` 控制台或配对生命周期 | `lib/bot/console/` 与 `lib/bot/control-writes/` |

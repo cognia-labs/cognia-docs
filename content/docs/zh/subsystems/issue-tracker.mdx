@@ -1,0 +1,77 @@
+---
+title: Issue 追踪、交付与运行桥
+description: 工作区 Issue 看板、GitHub 双向同步、IM Issue 卡片、长周期委托（Mandate）、交付插件阶段推进与智能体/Squad 运行适配器（ADR-0132、ADR-0247、ADR-0264）。
+---
+
+# Issue 追踪、交付与运行桥
+
+<Status variant="stable">ADR-0132 · ADR-0247 · ADR-0264 · /issues · 运行适配器与交付阶段</Status>
+
+<TLDR>
+  Issue 子系统（`lib/issues/`、`components/issues/`、`app/(app)/issues/`）提供工作区级 Issue 管理，
+  包含看板/列表视图、批量操作、表格导入、GitHub 双向同步、IM 卡片提议，以及把 Issue 派发给智能体任务、
+  Squad 或 GitHub 交付循环的**运行桥**（`lib/issues/run/`）。按 ADR-0247 与 ADR-0264，长周期工作携带
+  显式委托（mandate）并追踪其关联线程；交付插件驱动各交付阶段，而 Cognia 宿主保留最终验收权（`lib/work-submission/`）。
+</TLDR>
+
+<StatGrid>
+  <Stat label="主路由" value="/issues" hint="app/(app)/issues/（桌面与移动端）" />
+  <Stat label="运行适配器" value="3" hint="agent-task · agent-team · github-loop" />
+  <Stat label="写入边界门禁" value="已审计" hint="pnpm audit:issue-write-boundary" />
+  <Stat label="关联 ADR" value="3" hint="0132 · 0247 · 0264" />
+</StatGrid>
+
+架构决策记录：[ADR-0132](../adr/0132-issue-tracker)、[ADR-0247](../adr/0247-long-lived-work-carries-a-mandate-and-follows-its-threads) 与 [ADR-0264](../adr/0264-a-delivery-plugin-drives-the-stages-and-the-host-keeps-acceptance)。
+
+## 架构与运行桥
+
+```mermaid
+flowchart TB
+  UI["/issues 看板与详情 UI<br/>app/(app)/issues/ · components/issues/"]
+  IM["IM 提议与卡片<br/>lib/issues/im/{card,propose,push,callback-handler}.ts"]
+  GH["GitHub 双向同步<br/>lib/issues/{github-sync,github-writeback,github-comments,pull-requests}.ts"]
+  Core["Issue 领域与写入边界<br/>lib/issues/{board-model,bulk-actions,remote-write,publish,deliverables}.ts"]
+  Bridge["运行桥注册表<br/>lib/issues/run/{registry,running,install}.ts"]
+  Adapters["适配器<br/>agent-task · agent-team (Squad) · github-loop"]
+  Accept["宿主验收与工作提交<br/>lib/work-submission/ · crates/cognia-task-workspace"]
+
+  UI --> Core
+  IM --> Core
+  GH <--> Core
+  Core --> Bridge --> Adapters --> Accept
+
+  classDef ui fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef core fill:#312e81,stroke:#a78bfa,color:#ede9fe
+  classDef acc fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class UI,IM,GH ui
+  class Core,Bridge,Adapters core
+  class Accept acc
+```
+
+## 核心层次
+
+- **存储与统一写入边界**（`lib/db/issue*.ts`、`lib/issues/remote-write.ts`、`lib/issues/collab-actor.ts`）：本地 Dexie 表缓存工作区 Issue，开启协作的工作区经权威协作服务器（`crates/cognia-collab-server/`）落库。`pnpm audit:issue-write-boundary` 确保 UI 与自动化逻辑不绕过统一写入边界。
+- **看板、检索与导入**（`lib/issues/board-model.ts`、`filter-chips.ts`、`bulk-actions.ts`、`import/{parse,apply}.ts`、`ai-issue-assist.ts`、`planning-hints.ts`）：支持键盘导航、项目键编号（`identifier.ts`、`project-keys.ts`）、进度汇总（`project-progress.ts`）以及复用 `lib/ai/eval/import/parse-tabular.ts` 的表格导入。
+- **GitHub 与 IM 同步**（`lib/issues/github-sync.ts`、`github-writeback.ts`、`github-sync-schedule.ts`、`github-event-refresh.ts`、`lib/issues/im/`）：双向同步 GitHub Issue、标签、评论与关联 PR（`pull-requests.ts`）；在 IM 渠道通过 `lib/issues/im/{card,propose,push,callback-handler}.ts` 发起并更新交互式 Issue 卡片。
+- **运行桥（`lib/issues/run/`）**：
+  - `agent-task-adapter.ts` —— 以托管智能体任务派发 Issue。
+  - `agent-team-adapter.ts` —— 携带委托与交付物追踪（`deliverables.ts`）派发给 Squad。
+  - `github-loop-adapter.ts` —— 运行 GitHub 交付循环（ADR-0264），由交付插件（`plugins/github-delivery/`）推进阶段，宿主持有验收判定与最终提交权（`lib/work-submission/`）。
+
+## 关键文件
+
+| 领域 | 文件 |
+| --- | --- |
+| 路由与 UI | `app/(app)/issues/`、`components/issues/` |
+| 核心领域与看板 | `lib/issues/{board-model,bulk-actions,activity-feed,deliverables,identifier,project-progress,remote-write}.ts` |
+| GitHub 同步 | `lib/issues/{github-sync,github-writeback,github-comments,github-sync-schedule,pull-requests}.ts` |
+| IM 集成 | `lib/issues/im/{card,propose,push,callback-handler}.ts` |
+| 运行桥与验收 | `lib/issues/run/{registry,running,agent-task-adapter,agent-team-adapter,github-loop-adapter}.ts`、`lib/work-submission/` |
+
+## 常见修改入口
+
+| 目标 | 起点文件 |
+| --- | --- |
+| 接入新的 Issue 执行后端 | 在 `lib/issues/run/registry.ts` 与 `lib/issues/run/install.ts` 注册适配器 |
+| 调整 GitHub Issue / PR 同步规则 | `lib/issues/github-sync.ts` 与 `lib/issues/github-writeback.ts` |
+| 审计 Issue 写入边界 | `pnpm audit:issue-write-boundary` |

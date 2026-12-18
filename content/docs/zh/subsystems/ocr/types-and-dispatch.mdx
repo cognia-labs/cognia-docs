@@ -8,7 +8,7 @@ description: OCR 类型模型（OcrInput、OcrResult、OcrProvider、UserOcrSett
 <Status variant="beta">核心面 — lib/ocr/ types · index · registry · runtime</Status>
 
 <TLDR>
-  本子系统使用 `lib/ocr/types.ts` 中的四个类型 —— `OcrInput`、
+  本子系统使用 `packages/ocr/src/types/index.ts` 中的四个类型 —— `OcrInput`、
   `OcrResult`、`OcrProvider` 与 `UserOcrSettings`。唯一的公开函数 `extract(input, deps)`
   （`lib/ocr/index.ts:200`）是**完全依赖注入**的：registry、settings、platform、凭据
   解析器以及各源解析器都经由 `ExtractDeps` 传入，因此测试可以独立 stub 每一项，而生产环境
@@ -18,7 +18,7 @@ description: OCR 类型模型（OcrInput、OcrResult、OcrProvider、UserOcrSett
 
 ## 类型模型
 
-所有公开类型都在 `lib/ocr/types.ts`（235 行）中。可辨识联合 `OcrSource` 正是让单个 provider 实现能从四种不同调用方上下文被触达的关键。
+所有公开类型都在 `packages/ocr/src/types/index.ts`（235 行）中。可辨识联合 `OcrSource` 正是让单个 provider 实现能从四种不同调用方上下文被触达的关键。
 
 ```ts
 // types.ts:60 — four source kinds collapse to one provider call

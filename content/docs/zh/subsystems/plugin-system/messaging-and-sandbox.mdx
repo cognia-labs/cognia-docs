@@ -8,7 +8,7 @@ description: Cognia 插件如何被隔离、如何通信 —— new Function 沙
 <Status variant="experimental" />
 
 <TLDR>
-插件从不以宿主原始权限运行。JS 插件通过 `PluginSandbox`（`lib/plugin/core/sandbox.ts:34`）求值 —— 一个按权限门控的全局对象接口传给 `new Function` / `AsyncFunction`，绝不使用环境 `eval`。操作系统级隔离是独立的 Node 24 `--permission` 重新执行（`lib/plugin/launcher/launchPluginJs.ts:107`）。WASM 插件分为 Tauri-IPC 客户端（`lib/plugin/core/wasm-loader.ts:56`）与受 `wasm-grant` 预打开账本约束的浏览器回退（`lib/plugin/core/wasm-runtime.ts:79`）。流量行经两条 RPC 通道 —— 渲染端→Rust 的 `transport.ts` 与插件↔插件的 `ipc.ts` —— 外加类型化的 `message-bus.ts` 事件总线，三者共享 `PLUGIN_MESSAGE_HISTORY_MAX = 500`（`messaging/constants.ts:14`）。
+插件从不以宿主原始权限运行。JS 插件通过 `PluginSandbox`（`lib/plugin/core/sandbox.ts:34`）求值 —— 一个按权限门控的全局对象接口传给 `new Function` / `AsyncFunction`，绝不使用环境 `eval`。操作系统级隔离是独立的 Node 26 `--permission` 重新执行（`lib/plugin/launcher/launchPluginJs.ts:107`）。WASM 插件分为 Tauri-IPC 客户端（`lib/plugin/core/wasm-loader.ts:56`）与受 `wasm-grant` 预打开账本约束的浏览器回退（`lib/plugin/core/wasm-loader.ts:79`）。流量行经两条 RPC 通道 —— 渲染端→Rust 的 `transport.ts` 与插件↔插件的 `ipc.ts` —— 外加类型化的 `message-bus.ts` 事件总线，三者共享 `PLUGIN_MESSAGE_HISTORY_MAX = 500`（`messaging/constants.ts:14`）。
 </TLDR>
 
 <StatGrid>
@@ -177,7 +177,7 @@ queueMicrotask(() => {
 
 ## 5. wasm-loader.ts + wasm-runtime.ts
 
-`wasm-loader.ts` 是**生产 Tauri 路径**：`isWasmHostAvailable = isTauri()`（`:44`）。`loadWasmDefinition`（`:56`）校验 `wasmMain` 与 `wasm.apiVersion`（`:60-65`），在浏览器中返回仅警告的桩（`:67-78`），否则调用 `invoke("plugin_wasm_load")`（`:88`）。它返回 `activate → plugin_wasm_activate`（产出 guest 导出，`:100`）与 `deactivate → plugin_wasm_deactivate`（`:116`）。`callWasmExport → plugin_wasm_call` 把 JSON 包成 `list<u8>`（`:131-149`）；`unloadWasmPlugin → plugin_wasm_unload`（`:155`）。重型工作 —— 编译、能力门控、store 生命周期、epoch 中断 —— 位于 Rust 的 `src-tauri/src/plugin_api/wasm/`。
+`wasm-loader.ts` 是**生产 Tauri 路径**：`isWasmHostAvailable = isTauri()`（`:44`）。`loadWasmDefinition`（`:56`）校验 `wasmMain` 与 `wasm.apiVersion`（`:60-65`），在浏览器中返回仅警告的桩（`:67-78`），否则调用 `invoke("plugin_wasm_load")`（`:88`）。它返回 `activate → plugin_wasm_activate`（产出 guest 导出，`:100`）与 `deactivate → plugin_wasm_deactivate`（`:116`）。`callWasmExport → plugin_wasm_call` 把 JSON 包成 `list<u8>`（`:131-149`）；`unloadWasmPlugin → plugin_wasm_unload`（`:155`）。重型工作 —— 编译、能力门控、store 生命周期、epoch 中断 —— 位于 Rust 的 `crates/cognia-plugin-runtime/src/wasm/`。
 
 `wasm-runtime.ts` 是**浏览器端**运行时。其授权模型在构建运行时**之前**从 `getGrantedPreopens(pluginId)`（`lib/plugin/security/wasm-grant.ts`）解析预打开 —— 空或缺失的授权是硬性早期失败（`:79-89`）。宿主函数导入是纯的，无真实 FS 或网络（`:169-182`）：
 
@@ -195,7 +195,7 @@ const importObject: WebAssembly.Imports = {
 
 ## 6. launchPluginJs.ts
 
-ADR-0028 第 5 阶段 —— 在 Node 24 `--permission` 下重新执行插件 JS 入口，使 FS / 网络 / 子进程表面受清单 `PluginPermission[]` 约束。该模块是纯标志构建，无 I/O。`nodePermissionArgs(scope)`（`:55`）发出 `--permission`，随后从 CSV 列表条件性地发出 `--allow-fs-read` / `--allow-fs-write` / `--allow-net` / `--allow-child-process`；**空列表省略该标志**（失败即拒绝，绝不 `*`）（`:56-69`）。`deriveScopeFromManifest`（`:81`）把粗粒度权限映射到具体的路径 / 主机 / 子进程列表，采用保守的空默认值（`:89-96`）。`buildLaunchArgv(entryPath, scope, extra)`（`:107`）产出 `[...nodePermissionArgs, entryPath, ...extra]`。
+ADR-0028 第 5 阶段 —— 在 Node 26 `--permission` 下重新执行插件 JS 入口，使 FS / 网络 / 子进程表面受清单 `PluginPermission[]` 约束。该模块是纯标志构建，无 I/O。`nodePermissionArgs(scope)`（`:55`）发出 `--permission`，随后从 CSV 列表条件性地发出 `--allow-fs-read` / `--allow-fs-write` / `--allow-net` / `--allow-child-process`；**空列表省略该标志**（失败即拒绝，绝不 `*`）（`:56-69`）。`deriveScopeFromManifest`（`:81`）把粗粒度权限映射到具体的路径 / 主机 / 子进程列表，采用保守的空默认值（`:89-96`）。`buildLaunchArgv(entryPath, scope, extra)`（`:107`）产出 `[...nodePermissionArgs, entryPath, ...extra]`。
 
 ## 7. error-bus.ts
 

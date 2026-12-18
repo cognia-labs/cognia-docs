@@ -1,6 +1,6 @@
 ---
 title: Rust 派发与操作系统桥接
-description: src-tauri/src/logging 中的原生日志另一半 —— fern + tauri-plugin-log 引导、Full/Fallback/Disabled 模式规划器、带四个后端（Windows 事件日志、macOS os_log、Linux journald/syslog、noop）的 PlatformLogger trait、dispatch_target 往返、log://log webview 事件，以及六个 Tauri 命令。
+description: crates/cognia-observability/src/logging 中的原生日志另一半 —— fern + tauri-plugin-log 引导、Full/Fallback/Disabled 模式规划器、带四个后端（Windows 事件日志、macOS os_log、Linux journald/syslog、noop）的 PlatformLogger trait、dispatch_target 往返、log://log webview 事件，以及六个 Tauri 命令。
 ---
 
 # Rust 派发与操作系统桥接
@@ -8,7 +8,7 @@ description: src-tauri/src/logging 中的原生日志另一半 —— fern + tau
 <Status variant="stable" />
 
 <TLDR>
-  `logging::bootstrap(app)`（`src-tauri/src/logging/mod.rs:31`，从 `lib.rs:838` 调用）以一组规划好的
+  `logging::bootstrap(app)`（`crates/cognia-observability/src/logging/mod.rs:31`，从 `lib.rs:838` 调用）以一组规划好的
   target（`stdout` + `folder` + `webview`）安装 `tauri-plugin-log`，外加一个自定义的
   `fern` **dispatch target**，把每条记录镜像到操作系统日志器。规划器
   （`native_bootstrap.rs`）会选出 **Full**（日志目录可写）、**Fallback**（目录不可用 → 无文件
@@ -31,7 +31,7 @@ description: src-tauri/src/logging 中的原生日志另一半 —— fern + tau
 
 `bootstrap()` 无条件运行于 Tauri 的 `setup` 闭包中（`lib.rs:838`）。它规划各个 target，链上平台 dispatch target，然后安装插件：
 
-```rust title="src-tauri/src/logging/mod.rs:31"
+```rust title="crates/cognia-observability/src/logging/mod.rs:31"
 pub fn bootstrap(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let plan = native_bootstrap::plan_native_logging_bootstrap(true);
     let targets = plan
@@ -57,7 +57,7 @@ pub fn bootstrap(app: &App) -> Result<(), Box<dyn std::error::Error>> {
 | **Fallback** | 探测失败（权限 / 磁盘） | `stdout` + `webview` | `Degraded`（原因 `persistent_target_unavailable`） |
 | **Disabled** | `!should_register`（生产环境从不触发） | 无 | `Inactive` |
 
-```rust title="src-tauri/src/logging/native_bootstrap.rs:177"
+```rust title="crates/cognia-observability/src/logging/native_bootstrap.rs:177"
 match prepare_persistent_target() {
     Ok(_) => /* mode: Full, health: Healthy, targets: [stdout, folder, webview] */
     Err(message) => /* mode: Fallback, health: Degraded, targets: [stdout, webview],
@@ -71,7 +71,7 @@ match prepare_persistent_target() {
 
 `platform/mod.rs` 定义了跨平台契约，以及为其供数的 fern dispatch：
 
-```rust title="src-tauri/src/logging/platform/mod.rs:15"
+```rust title="crates/cognia-observability/src/logging/platform/mod.rs:15"
 pub trait PlatformLogger: Send + Sync {
     fn log(&self, level, target, message, data: Option<&str>) -> Result<(), String>;
     fn is_available(&self) -> bool;
@@ -81,7 +81,7 @@ pub trait PlatformLogger: Send + Sync {
 
 `dispatch_target()` 返回一个 fern `Output::call`，把每条 plugin-log 记录转发给当前活动的 `PlatformLogger`：
 
-```rust title="src-tauri/src/logging/platform/mod.rs:202"
+```rust title="crates/cognia-observability/src/logging/platform/mod.rs:202"
 pub fn dispatch_target() -> Target {
     Target::new(TargetKind::Dispatch(Dispatch::new().chain(
         fern::Output::call(|record| {
@@ -93,7 +93,7 @@ pub fn dispatch_target() -> Target {
 
 每条记录在到达操作系统之前都会被门控 —— 仅当日志器可用、配置已启用、且记录满足平台 `min_level`（默认 **`warn`**，以保持操作系统日志不被淹没）时才会发出：
 
-```rust title="src-tauri/src/logging/platform/mod.rs:227"
+```rust title="crates/cognia-observability/src/logging/platform/mod.rs:227"
 if !state.logger.is_available()
     || !state.config.enabled
     || !state.config.min_level.allows(level)
@@ -124,7 +124,7 @@ flowchart TB
 
 **Windows**（`platform/windows.rs`）—— 注册一个事件日志源 `Cognia`，并通过 `eventlog` crate 写入。注册失败不是致命的（存为软错误）；只有 `EventLog::new` 失败才会降级为 noop。级别映射把 Fatal/Error 合并为 `Level::Error`，Debug/Trace 合并为 `Level::Debug`。
 
-```rust title="src-tauri/src/logging/platform/windows.rs:12"
+```rust title="crates/cognia-observability/src/logging/platform/windows.rs:12"
 pub(crate) fn probe_logger() -> PlatformLoggerProbe {
     let registration_error = eventlog::register(EVENT_SOURCE)   // "Cognia"
         .err()
@@ -158,7 +158,7 @@ pub(crate) fn probe_logger() -> PlatformLoggerProbe {
 | `platform_logging_set_config` | 运行时切换平台日志 / 更改 min_level |
 | `platform_logging_forward` | 接收来自原生传输的浏览器条目 |
 
-```rust title="src-tauri/src/logging/commands.rs:56"
+```rust title="crates/cognia-observability/src/logging/commands.rs:56"
 #[tauri::command]
 pub async fn platform_logging_forward(
     entries: Vec<platform::PlatformLogEntry>,
@@ -173,7 +173,7 @@ pub async fn platform_logging_forward(
 
 | 目标 | 文件 |
 | --- | --- |
-| 新增/修改一个操作系统后端 | `src-tauri/src/logging/platform/<os>.rs`（实现 `PlatformLogger`） |
+| 新增/修改一个操作系统后端 | `crates/cognia-observability/src/logging/platform/<os>.rs`（实现 `PlatformLogger`） |
 | 更改默认平台 min level | `platform/mod.rs` 中的 `PlatformLoggingState::Default` |
 | 更改日志文件名 / 目录 | `native_bootstrap.rs` 中的 `LOG_FILE_NAME` / `APP_LOG_DIR_NAME` |
 | 新增一个日志命令 | `logging/commands.rs` + 在 `lib.rs` 的 invoke_handler 中注册 |

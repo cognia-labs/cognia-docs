@@ -1,0 +1,76 @@
+---
+title: Cognia Sites
+description: Confined local site builds into immutable versions, publishing to the user's Cloudflare account, 3 agent tools, workflow nodes, and read-only paired sync (ADR-0084, ADR-0251).
+---
+
+# Cognia Sites
+
+<Status variant="stable">ADR-0084 · ADR-0251 · sites host module · /sites · 7 synced tables</Status>
+
+<TLDR>
+  The `sites` module (`lib/sites/module.ts`) is an optional web-publishing app for static sites and
+  web apps built inside Cognia. Builds execute in a confined workspace (`confined-build.ts`) to
+  produce immutable local versions (`artifact-package.ts`, `build-version.ts`), previewed locally
+  (`preview.ts`) and published to the user's own Cloudflare account (`lib/sites/cloudflare/`).
+  The module declares 3 agent tools (`list_sites`, `build_site`, `deploy_site`), workflow nodes
+  (build, deploy, rollback, status), and read-only Companion sync across 7 `site*` tables (build
+  outputs and archive bytes remain on the Host).
+</TLDR>
+
+<StatGrid>
+  <Stat label="Host manifest" value="lib/sites/module.ts" hint="stable · workflowNodes · syncHandlers" />
+  <Stat label="Agent tools" value="3" hint="list_sites · build_site · deploy_site (ask/outbound)" />
+  <Stat label="Synced tables" value="7" hint="siteProjects · siteVersions · siteDeployments · …" />
+  <Stat label="Primary route" value="/sites" hint="app/(app)/sites/page.tsx" />
+</StatGrid>
+
+Decision records: [ADR-0084](../adr/0084-cognia-sites) and [ADR-0251](../adr/0251-sites-is-an-optional-app-published-through-the-users-cloudflare-account).
+
+## Build and publish lifecycle
+
+```mermaid
+flowchart LR
+  Project["Site project & manifest<br/>lib/sites/{manifest,manifest-file,manifest-scaffold}.ts"]
+  Build["Confined build<br/>confined-build.ts → build-version.ts<br/>artifact-package.ts (immutable version)"]
+  Preview["Local preview & logs<br/>preview.ts · build-log.ts"]
+  Publish["Cloudflare publish (explicit consent)<br/>publish-version.ts → cloudflare/{service,client,version-uploader,access-policy}.ts"]
+  Sync["Read-only paired sync (7 tables)<br/>lib/sites/sync/sync-handlers.ts"]
+
+  Project --> Build --> Preview --> Publish
+  Build -. "metadata only (bytes stay on Host)" .-> Sync
+  Publish -. "deployment & operation events" .-> Sync
+
+  classDef src fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+  classDef pub fill:#7c2d12,stroke:#fb923c,color:#fed7aa
+  classDef sync fill:#064e3b,stroke:#10b981,color:#a7f3d0
+  class Project,Build,Preview src
+  class Publish pub
+  class Sync sync
+```
+
+## Tool consent, workflow integration, and sync
+
+- **Agent tools** (`lib/sites/agent-tools.ts`, declared in `lib/sites/module.ts`):
+  - `list_sites` (`consent: "allow"`, `effect: "read"`) — inspects the user's site projects.
+  - `build_site` (`consent: "allow"`, `effect: "write"`) — creates an immutable local version without publishing anything externally.
+  - `deploy_site` (`consent: "ask"`, `effect: "outbound"`) — deploys a version to a public URL on the user's Cloudflare account; always prompts because publishing is externally visible and non-local.
+- **Workflow nodes** (`lib/sites/workflow-nodes.ts`): contributes build, deploy, rollback, and status actions to the visual workflow engine.
+- **Paired sync** (`lib/sites/sync/sync-handlers.ts`): mirrors `siteProjects`, `siteVersions`, `siteEnvironmentRevisions`, `siteDeployments`, `siteOperations`, `siteOperationEvents`, and `siteResources` read-only onto paired phones and browsers while keeping build archives on the Host.
+- **Artifact garbage collection & probes**: `artifact-gc.ts` prunes retired local build artifacts; `cloudflare/entry-probe.ts` and `cloudflare/observability-parse.ts` verify deployed endpoints and parse Cloudflare logs.
+
+## Key files
+
+| Area | Files |
+| --- | --- |
+| Module manifest & tools | `lib/sites/module.ts`, `lib/sites/agent-tools.ts`, `lib/sites/workflow-nodes.ts` |
+| Build & packaging | `lib/sites/{manifest,manifest-file,build-inputs,confined-build,build-version,artifact-package,artifact-gc,preview}.ts` |
+| Cloudflare publishing | `lib/sites/publish-version.ts`, `lib/sites/cloudflare/{service,client,version-uploader,access-policy,entry-probe}.ts` |
+| Sync & UI | `lib/sites/sync/sync-handlers.ts`, `lib/sites/console-model.ts`, `app/(app)/sites/`, `components/sites/` |
+
+## Where to change
+
+| Goal | Starting files |
+| --- | --- |
+| Modify confined build isolation or artifact packaging | `lib/sites/confined-build.ts` & `lib/sites/artifact-package.ts` |
+| Adjust Cloudflare upload or access policy | `lib/sites/cloudflare/version-uploader.ts` & `lib/sites/cloudflare/access-policy.ts` |
+| Extend Sites workflow nodes or agent tools | `lib/sites/workflow-nodes.ts` & `lib/sites/agent-tools.ts` |

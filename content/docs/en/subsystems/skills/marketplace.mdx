@@ -130,7 +130,7 @@ each provider's `risk` is normalised to one of `safe | low | medium | high | cri
 ### Token-gated `/api/v1` views (optional)
 
 Pasting a **Vercel OIDC token** into the inline teaser card stores it in `AppSettings.skillsShToken`
-(`lib/claude/types.ts:1304` — a plain short-lived setting, not the keyring) and unlocks the OIDC-protected
+(`packages/agent-config-types/src/index.ts:1304` — a plain short-lived setting, not the keyring) and unlocks the OIDC-protected
 `/api/v1` surface via the `v1Get` helper (`marketplace-skillssh.ts:209`), which attaches the token as a Bearer
 header.
 
@@ -188,7 +188,7 @@ flowchart TD
   CAP --> JSON
 ```
 
-- **Tauri desktop** → the Rust command `skills_fetch_remote_json` (`src-tauri/src/skills/remote.rs:75`). Unlike
+- **Tauri desktop** → the Rust command `skills_fetch_remote_json` (`crates/cognia-skills/src/remote.rs:75`). Unlike
   the SKILL.md proxy it **returns** non-2xx statuses in the response struct (so the frontend can branch on
   401/404/429), carries the optional Bearer token, surfaces `Retry-After`, and caps the body at
   `MAX_JSON_BYTES` = 4 MiB (`remote.rs:13`).
@@ -204,7 +204,7 @@ error and 404 → "no audit / slug required".
 
 ## The remote-fetch Rust proxies
 
-`src-tauri/src/skills/remote.rs` exposes **two** Tauri commands, both rejecting non-`http(s)` schemes
+`crates/cognia-skills/src/remote.rs` exposes **two** Tauri commands, both rejecting non-`http(s)` schemes
 (`validate_scheme`, `remote.rs:16`) with the UA `cognia-next-skills/0.1` and a 15 s timeout:
 
 - `skills_fetch_remote_md` (`remote.rs:24`) — the original SKILL.md proxy for the **registry** adapter. Capped
