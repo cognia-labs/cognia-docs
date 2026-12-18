@@ -5,11 +5,11 @@ description: Converge the agent-team runtime onto the workflow orchestrator via 
 
 # ADR 0022 — Agent Team runtime hardening
 
-> **Status**: Proposed on 2026-05-17. Implementation planned across 6 PRs over ~4 weeks. PR 1 (workflow orchestrator concurrent scheduling) is the cutover-risk PR; PR 4 is the team-runtime cutover.
+> **Status**: Accepted, implemented (2026-12-13; proposed 2026-05-17). The six-PR migration has landed; see the current-state amendment (2026-08-13) and the later amendments.
 
 > **Amended by ADR-0169 (2026-09-05).** The approval-bus HITL gates and the `workflowRuns`-backed run history described here are retired. Squad reviews ride the Action Review contract as `ExecutionRunInterrupt` rows, `durable-v2` is the only runtime, and `startSquadRun` is the only launch seam. The section on *why* each gate exists still holds.
 
-> **Amended by [ADR-0254](./0254-a-playbook-is-a-skill-that-compiles-to-a-workflow) (2026-11-07, proposed).** The Ultracode addendum's patterns move onto a core that no longer needs a Squad, so they can be placed in the workflow editor. A Squad template's composition comes from a playbook; the planner runs only when none is given. Lenses gain `architecture` and `tests`, and `repro` is refused where no tools exist.
+> **Amended by [ADR-0254](./0254-a-playbook-is-a-skill-that-compiles-to-a-workflow) (2026-11-07; accepted, partly implemented).** The Ultracode addendum's patterns move onto a core that no longer needs a Squad, so they can be placed in the workflow editor. A Squad template's composition comes from a playbook; the planner runs only when none is given. Lenses gain `architecture` and `tests`, and `repro` is refused where no tools exist.
 
 ## Context
 

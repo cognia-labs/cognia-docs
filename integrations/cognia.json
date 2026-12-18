@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "repository": "cognia-labs/cognia",
   "branch": "dev",
-  "revision": "9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f",
+  "revision": "48af86f6d800b4e4fa29276edca9338605df1925",
   "files": [
     {
       "path": "en/adr/0001-backup-schema-v3.md",
@@ -112,9 +112,9 @@
     {
       "path": "en/adr/0015-mobile-v2-completion.md",
       "sourcePath": "docs/content/docs/en/adr/0015-mobile-v2-completion.md",
-      "sha256": "f30651e2694b8a8e4f955e9bb31fdf02c5ac93acf569d82f1e06b0d6ba799ba7",
-      "sourceSha256": "f30651e2694b8a8e4f955e9bb31fdf02c5ac93acf569d82f1e06b0d6ba799ba7",
-      "lastModified": "2026-12-03T19:54:55+08:00"
+      "sha256": "bac2952557f75ce979733496ec1acdf9dac069366d36adec2523214df1fc6bd4",
+      "sourceSha256": "bac2952557f75ce979733496ec1acdf9dac069366d36adec2523214df1fc6bd4",
+      "lastModified": "2026-12-12T22:36:00+08:00"
     },
     {
       "path": "en/adr/0016-plugin-system-completion.md",
@@ -161,9 +161,9 @@
     {
       "path": "en/adr/0022-agent-team-runtime-hardening.md",
       "sourcePath": "docs/content/docs/en/adr/0022-agent-team-runtime-hardening.md",
-      "sha256": "1fd983d118943d1d79a85c88feef644c184a7f1cab32a90d1c9a7636be174a9a",
-      "sourceSha256": "1fd983d118943d1d79a85c88feef644c184a7f1cab32a90d1c9a7636be174a9a",
-      "lastModified": "2026-11-08T10:52:40+08:00"
+      "sha256": "43f70502ba2fbda83f63518c23133a4955968d0c005dd5645d3f95fd70c61614",
+      "sourceSha256": "43f70502ba2fbda83f63518c23133a4955968d0c005dd5645d3f95fd70c61614",
+      "lastModified": "2026-12-13T18:44:03+08:00"
     },
     {
       "path": "en/adr/0023-vector-cloud-backends-in-rust.md",
@@ -231,9 +231,9 @@
     {
       "path": "en/adr/0031-integrated-terminal.md",
       "sourcePath": "docs/content/docs/en/adr/0031-integrated-terminal.md",
-      "sha256": "c814fabba3adb481b8aba4837939257d9e8dac0a2164e0128210110c473e82b6",
-      "sourceSha256": "c814fabba3adb481b8aba4837939257d9e8dac0a2164e0128210110c473e82b6",
-      "lastModified": "2026-11-08T02:29:22+08:00"
+      "sha256": "e9fe4d73a5703b9afd1cdddf12e81f887200509e63090e9d1db67662164ef6a3",
+      "sourceSha256": "e9fe4d73a5703b9afd1cdddf12e81f887200509e63090e9d1db67662164ef6a3",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "en/adr/0032-agent-team-plugin-integration.md",
@@ -329,9 +329,9 @@
     {
       "path": "en/adr/0045-unified-plan-execution-hub.md",
       "sourcePath": "docs/content/docs/en/adr/0045-unified-plan-execution-hub.md",
-      "sha256": "7ba89b9e21cd50abe16651d9039f914fa3d7d027bb5d9c8b36359b96d6d1826d",
-      "sourceSha256": "7ba89b9e21cd50abe16651d9039f914fa3d7d027bb5d9c8b36359b96d6d1826d",
-      "lastModified": "2026-11-21T09:20:38+08:00"
+      "sha256": "397111a1f0652c52b3983a0f09f95eeceb861a24d55e5cdabac87e025d415c75",
+      "sourceSha256": "397111a1f0652c52b3983a0f09f95eeceb861a24d55e5cdabac87e025d415c75",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "en/adr/0046-lsp-maturity.md",
@@ -343,9 +343,9 @@
     {
       "path": "en/adr/0047-project-instruction-files.md",
       "sourcePath": "docs/content/docs/en/adr/0047-project-instruction-files.md",
-      "sha256": "fededed0338aef81269a38934608cea2544ecfce7a79ba83b99c5df5b73c3d56",
-      "sourceSha256": "fededed0338aef81269a38934608cea2544ecfce7a79ba83b99c5df5b73c3d56",
-      "lastModified": "2026-12-11T21:56:50+08:00"
+      "sha256": "a1bdae64dbee5d8bf98f32b7c3095c19e48277da8f8a8ef3c79dc8774041b544",
+      "sourceSha256": "a1bdae64dbee5d8bf98f32b7c3095c19e48277da8f8a8ef3c79dc8774041b544",
+      "lastModified": "2026-10-04T17:03:06+08:00"
     },
     {
       "path": "en/adr/0048-codex-support-expansion.md",
@@ -693,9 +693,9 @@
     {
       "path": "en/adr/0098-persistent-workbench-rail.md",
       "sourcePath": "docs/content/docs/en/adr/0098-persistent-workbench-rail.md",
-      "sha256": "e93d40508784b5adccd370ac52e5cb9942168169130185a9e0476f144df2c344",
-      "sourceSha256": "e93d40508784b5adccd370ac52e5cb9942168169130185a9e0476f144df2c344",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "a645eedef898f49f3c1e1df008cf04bf3d4906a33dca36bb62dc00be9e4713f3",
+      "sourceSha256": "a645eedef898f49f3c1e1df008cf04bf3d4906a33dca36bb62dc00be9e4713f3",
+      "lastModified": "2026-12-12T22:36:00+08:00"
     },
     {
       "path": "en/adr/0100-unified-template-platform.md",
@@ -714,7 +714,7 @@
     {
       "path": "en/adr/0102-unified-observability-crash-diagnostics.md",
       "sourcePath": "docs/content/docs/en/adr/0102-unified-observability-crash-diagnostics.md",
-      "sha256": "a2664167c03f699b0d9053a48d1f6d35497567c9e415ee4fb014198afa772c21",
+      "sha256": "55bd8cfeb18c1576b6d91f35e3cc514e2c7ac8520928e60eee694b7be21f5495",
       "sourceSha256": "e11ef52232986cf8d9b19531a27633a39fa110c768c6b99c2c4aad96ef26dd4b",
       "lastModified": "2026-11-23T21:04:12+08:00"
     },
@@ -1176,9 +1176,9 @@
     {
       "path": "en/adr/0170-cognia-relay-and-connectivity-center.md",
       "sourcePath": "docs/content/docs/en/adr/0170-cognia-relay-and-connectivity-center.md",
-      "sha256": "f7d1c8e3657d2155094be0c0930b913a3b38bb5eb17422f56ee6aefcaabdadd5",
-      "sourceSha256": "f7d1c8e3657d2155094be0c0930b913a3b38bb5eb17422f56ee6aefcaabdadd5",
-      "lastModified": "2026-12-10T12:06:40+08:00"
+      "sha256": "367333b9305f478930f6529af584148e122ce77c79547661a30602bff9a6dcdf",
+      "sourceSha256": "367333b9305f478930f6529af584148e122ce77c79547661a30602bff9a6dcdf",
+      "lastModified": "2026-12-14T01:54:38+08:00"
     },
     {
       "path": "en/adr/0171-the-cli-speaks-the-protocol-not-a-copy-of-it.md",
@@ -1295,9 +1295,9 @@
     {
       "path": "en/adr/0191-the-web-shell-lets-each-column-draw-its-own-header.md",
       "sourcePath": "docs/content/docs/en/adr/0191-the-web-shell-lets-each-column-draw-its-own-header.md",
-      "sha256": "a40a16cffb55e0605d6afe314845a5928ebf3998ccb9b3c7f18c43c500aa3073",
-      "sourceSha256": "a40a16cffb55e0605d6afe314845a5928ebf3998ccb9b3c7f18c43c500aa3073",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "cbbae7415a85af1f68fcccafa9958f41ed80ce7ff170303dc6a2188158a52a51",
+      "sourceSha256": "cbbae7415a85af1f68fcccafa9958f41ed80ce7ff170303dc6a2188158a52a51",
+      "lastModified": "2026-12-12T22:36:00+08:00"
     },
     {
       "path": "en/adr/0192-a-bot-turn-borrows-the-runs-stage.md",
@@ -1610,7 +1610,7 @@
     {
       "path": "en/adr/0236-built-in-prompts-are-owned-slots-behind-one-prompt-center.md",
       "sourcePath": "docs/content/docs/en/adr/0236-built-in-prompts-are-owned-slots-behind-one-prompt-center.md",
-      "sha256": "a956987b1393015202969d275de5c99909d8595a349807dfc14412b99ab7a6ad",
+      "sha256": "7f0641dca00edb9b7371fa44e694e4525846953a607195e48c287f596d009949",
       "sourceSha256": "bddf214eadcdf2b691e408233a3318dffc96d2279a5bc69b31c3cbc0b806fdd6",
       "lastModified": "2026-11-21T17:38:32+08:00"
     },
@@ -1631,7 +1631,7 @@
     {
       "path": "en/adr/0239-an-outbound-action-is-authorized-by-the-request.md",
       "sourcePath": "docs/content/docs/en/adr/0239-an-outbound-action-is-authorized-by-the-request.md",
-      "sha256": "5ed7db6e25a40190a5f47650502df4edab74a2485b1703db9f501a237c1faf9f",
+      "sha256": "00361cc0c3a333b092b5251bdb381fddc6f515096e1b2a6cfc49275ce6c56364",
       "sourceSha256": "56910ce0da91396dbc1dbe8513b5b1c1e5157261c205219250bdf8133cf79154",
       "lastModified": "2026-11-19T19:43:37+08:00"
     },
@@ -1645,30 +1645,37 @@
     {
       "path": "en/adr/0241-a-shared-run-streams-to-its-members.md",
       "sourcePath": "docs/content/docs/en/adr/0241-a-shared-run-streams-to-its-members.md",
-      "sha256": "d21bd66c131ff8fa342778dafcef59ff78680753e05f87ce372dd280edd4ea83",
-      "sourceSha256": "d21bd66c131ff8fa342778dafcef59ff78680753e05f87ce372dd280edd4ea83",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "eb9813ebea68cf11f8a9fb02108f1a18796eebba5d24c1c443757b9e489eecdd",
+      "sourceSha256": "eb9813ebea68cf11f8a9fb02108f1a18796eebba5d24c1c443757b9e489eecdd",
+      "lastModified": "2026-12-13T18:34:15+08:00"
+    },
+    {
+      "path": "en/adr/0242-macos-screen-off-virtual-display.md",
+      "sourcePath": "docs/content/docs/en/adr/0242-macos-screen-off-virtual-display.md",
+      "sha256": "b61f17450a39ae62c88f3f91927a309423bf33c4723118d2ec6ff79ba5f4db0f",
+      "sourceSha256": "b61f17450a39ae62c88f3f91927a309423bf33c4723118d2ec6ff79ba5f4db0f",
+      "lastModified": "2026-10-28T00:45:24+08:00"
     },
     {
       "path": "en/adr/0242-the-browser-companion-names-the-capabilities-it-adds.md",
       "sourcePath": "docs/content/docs/en/adr/0242-the-browser-companion-names-the-capabilities-it-adds.md",
-      "sha256": "58337984c2b99b0d9a103b92b11a5e715ff12db71d52815a6dfdb44d74e4b4f4",
-      "sourceSha256": "58337984c2b99b0d9a103b92b11a5e715ff12db71d52815a6dfdb44d74e4b4f4",
-      "lastModified": "2026-10-28T00:35:36+08:00"
+      "sha256": "1887c7019762612665c5fde3cf9e36d79244faa0d78fb06420b91b85c933792b",
+      "sourceSha256": "1887c7019762612665c5fde3cf9e36d79244faa0d78fb06420b91b85c933792b",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "en/adr/0243-a-run-acts-for-someone-and-says-who.md",
       "sourcePath": "docs/content/docs/en/adr/0243-a-run-acts-for-someone-and-says-who.md",
-      "sha256": "3f4d660f913288ba2b9d741513cf38d24d943bae371d0326ae02666b003d3551",
-      "sourceSha256": "3f4d660f913288ba2b9d741513cf38d24d943bae371d0326ae02666b003d3551",
-      "lastModified": "2026-12-07T10:43:10+08:00"
+      "sha256": "1064258e0c28290ca11194a7487f3e2cb5b1494977101498b806a15199660385",
+      "sourceSha256": "1064258e0c28290ca11194a7487f3e2cb5b1494977101498b806a15199660385",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "en/adr/0244-a-remote-run-has-stopped-only-when-its-worker-says-so.md",
       "sourcePath": "docs/content/docs/en/adr/0244-a-remote-run-has-stopped-only-when-its-worker-says-so.md",
-      "sha256": "114cb48baa6d791c08abdecde14252bf5879a212692c0eb801e098c92cb1a691",
-      "sourceSha256": "114cb48baa6d791c08abdecde14252bf5879a212692c0eb801e098c92cb1a691",
-      "lastModified": "2026-11-20T17:13:29+08:00"
+      "sha256": "132846401e9f6573ffaf6edbe6ec8b59c632ef8044816946ba44108b675cad51",
+      "sourceSha256": "132846401e9f6573ffaf6edbe6ec8b59c632ef8044816946ba44108b675cad51",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "en/adr/0245-a-paired-device-is-granted-workspaces-not-a-host.md",
@@ -1694,9 +1701,9 @@
     {
       "path": "en/adr/0248-a-person-is-never-queued-behind-automated-work.md",
       "sourcePath": "docs/content/docs/en/adr/0248-a-person-is-never-queued-behind-automated-work.md",
-      "sha256": "7a3a6ccf3a60d173d6a4237c42bc4d6522b3e9d03f76e1e52d007d1d329a4699",
-      "sourceSha256": "7a3a6ccf3a60d173d6a4237c42bc4d6522b3e9d03f76e1e52d007d1d329a4699",
-      "lastModified": "2026-11-01T01:44:13+08:00"
+      "sha256": "bc7c002997d18329933c85f4fad670b071f288828eb1a3c8dac08981bd8abb9d",
+      "sourceSha256": "bc7c002997d18329933c85f4fad670b071f288828eb1a3c8dac08981bd8abb9d",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "en/adr/0249-a-background-jobs-completion-reaches-the-agent.md",
@@ -1708,16 +1715,16 @@
     {
       "path": "en/adr/0250-the-runtime-is-a-headless-kernel-the-desktop-embeds.md",
       "sourcePath": "docs/content/docs/en/adr/0250-the-runtime-is-a-headless-kernel-the-desktop-embeds.md",
-      "sha256": "5e73b180f8ee21725d419703b75d53daf8e5260d077259f3d95ca03eea52bbd4",
-      "sourceSha256": "5e73b180f8ee21725d419703b75d53daf8e5260d077259f3d95ca03eea52bbd4",
-      "lastModified": "2026-12-03T19:54:55+08:00"
+      "sha256": "af740e1645040e993ed5848b505f3b6aa6ed25ef784e6a4c42053626dfc1e344",
+      "sourceSha256": "af740e1645040e993ed5848b505f3b6aa6ed25ef784e6a4c42053626dfc1e344",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "en/adr/0251-sites-is-an-optional-app-published-through-the-users-cloudflare-account.md",
       "sourcePath": "docs/content/docs/en/adr/0251-sites-is-an-optional-app-published-through-the-users-cloudflare-account.md",
-      "sha256": "9cdf6678158f48189529637a7b2d62e5cd652a8223f2d6d54764892f818eb4b8",
-      "sourceSha256": "9cdf6678158f48189529637a7b2d62e5cd652a8223f2d6d54764892f818eb4b8",
-      "lastModified": "2026-12-03T19:54:55+08:00"
+      "sha256": "4b4e738257d275a5e6857e6ae72b92c6ba651a8cb9042ac9697240a357cc96b7",
+      "sourceSha256": "4b4e738257d275a5e6857e6ae72b92c6ba651a8cb9042ac9697240a357cc96b7",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "en/adr/0252-a-room-talks-a-squad-works-a-delegation-promises.md",
@@ -1736,16 +1743,16 @@
     {
       "path": "en/adr/0254-a-playbook-is-a-skill-that-compiles-to-a-workflow.md",
       "sourcePath": "docs/content/docs/en/adr/0254-a-playbook-is-a-skill-that-compiles-to-a-workflow.md",
-      "sha256": "ddab7ca183f5a16d3273fb0632b8e981dfc8c2a76c7e1677fe470bd9f9ef8b14",
-      "sourceSha256": "ddab7ca183f5a16d3273fb0632b8e981dfc8c2a76c7e1677fe470bd9f9ef8b14",
-      "lastModified": "2026-11-16T14:00:44+08:00"
+      "sha256": "fb7b07481d4571b30616a3cbecbaf0a017a8a368cc17cb4d9c156310e67d5aa5",
+      "sourceSha256": "fb7b07481d4571b30616a3cbecbaf0a017a8a368cc17cb4d9c156310e67d5aa5",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "en/adr/0255-runs-that-share-a-directory-keep-their-diffs-and-lose-undo.md",
       "sourcePath": "docs/content/docs/en/adr/0255-runs-that-share-a-directory-keep-their-diffs-and-lose-undo.md",
-      "sha256": "6e8d337dd79c3d215e0433b8cb99b0246ab92acc589eeed027379338d6807d65",
-      "sourceSha256": "6e8d337dd79c3d215e0433b8cb99b0246ab92acc589eeed027379338d6807d65",
-      "lastModified": "2026-11-11T15:42:59+08:00"
+      "sha256": "0cd240361e67584c7388321a76c7fab05c9ac530eddf0725f9888c74920028a0",
+      "sourceSha256": "0cd240361e67584c7388321a76c7fab05c9ac530eddf0725f9888c74920028a0",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "en/adr/0256-provider-credentials-leave-the-settings-row.md",
@@ -1778,23 +1785,23 @@
     {
       "path": "en/adr/0260-a-crash-looping-host-boots-safe-and-skips-the-suspect-before-it-loads.md",
       "sourcePath": "docs/content/docs/en/adr/0260-a-crash-looping-host-boots-safe-and-skips-the-suspect-before-it-loads.md",
-      "sha256": "c1ac47082f7c5b205e4b987ce5ab35fc55d151529a580853272b533d3aad305a",
-      "sourceSha256": "c1ac47082f7c5b205e4b987ce5ab35fc55d151529a580853272b533d3aad305a",
-      "lastModified": "2026-11-28T21:21:28+08:00"
+      "sha256": "696114c291f64212b8679d6dcc3b29f3a8302ba71ad80223ef6b118390673aa5",
+      "sourceSha256": "696114c291f64212b8679d6dcc3b29f3a8302ba71ad80223ef6b118390673aa5",
+      "lastModified": "2026-12-13T18:44:03+08:00"
     },
     {
       "path": "en/adr/0261-an-artifact-app-runs-a-published-revision-in-a-window-the-cognia-host-owns.md",
       "sourcePath": "docs/content/docs/en/adr/0261-an-artifact-app-runs-a-published-revision-in-a-window-the-cognia-host-owns.md",
-      "sha256": "80fb94066c0771e1d8b62dd455a1c15a2bc20738723f2db528a8584628686d8b",
-      "sourceSha256": "80fb94066c0771e1d8b62dd455a1c15a2bc20738723f2db528a8584628686d8b",
-      "lastModified": "2026-11-26T11:53:01+08:00"
+      "sha256": "c81200b36bfe49bb6bcd57a4fb059811eb70d8a05fbee811512c6d63ea05fee4",
+      "sourceSha256": "c81200b36bfe49bb6bcd57a4fb059811eb70d8a05fbee811512c6d63ea05fee4",
+      "lastModified": "2026-12-13T20:06:27+08:00"
     },
     {
       "path": "en/adr/0262-team-files-are-a-files-location-the-collaboration-server-stores.md",
       "sourcePath": "docs/content/docs/en/adr/0262-team-files-are-a-files-location-the-collaboration-server-stores.md",
-      "sha256": "1c1d7bb8dbed1759698a690a3805b83c9b01e1244f33d4ac21e3f0df943cb4c7",
-      "sourceSha256": "1c1d7bb8dbed1759698a690a3805b83c9b01e1244f33d4ac21e3f0df943cb4c7",
-      "lastModified": "2026-12-02T17:17:24+08:00"
+      "sha256": "9944501f14076b804f50c6e3c933a8c4ca3add3f5e48391baa96ba5c782e24ac",
+      "sourceSha256": "9944501f14076b804f50c6e3c933a8c4ca3add3f5e48391baa96ba5c782e24ac",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "en/adr/0263-third-party-vsix-extensions-converge-on-code-server.md",
@@ -1806,9 +1813,9 @@
     {
       "path": "en/adr/0264-a-delivery-plugin-drives-the-stages-and-the-host-keeps-acceptance.md",
       "sourcePath": "docs/content/docs/en/adr/0264-a-delivery-plugin-drives-the-stages-and-the-host-keeps-acceptance.md",
-      "sha256": "33376556d505353e6c6a4ceb653a12170b168e7487c4b90a01fa3680cd2ad8fd",
-      "sourceSha256": "33376556d505353e6c6a4ceb653a12170b168e7487c4b90a01fa3680cd2ad8fd",
-      "lastModified": "2026-12-01T23:00:08+08:00"
+      "sha256": "975288164eba3494284b315bd881f4a81db820a7dd543929751cf7f4e5108d2a",
+      "sourceSha256": "975288164eba3494284b315bd881f4a81db820a7dd543929751cf7f4e5108d2a",
+      "lastModified": "2026-12-13T18:44:03+08:00"
     },
     {
       "path": "en/adr/0265-the-update-agent-reaches-docker-through-a-scoped-proxy-and-admits-images-by-provenance.md",
@@ -1827,23 +1834,30 @@
     {
       "path": "en/adr/0267-file-work-happens-beside-the-conversation-and-each-capability-has-one-home.md",
       "sourcePath": "docs/content/docs/en/adr/0267-file-work-happens-beside-the-conversation-and-each-capability-has-one-home.md",
-      "sha256": "118d9144c79ca1ffcadf1c7f0589e2da2b03c97de301911a2f1934a9491b03e9",
-      "sourceSha256": "118d9144c79ca1ffcadf1c7f0589e2da2b03c97de301911a2f1934a9491b03e9",
-      "lastModified": "2026-12-06T17:54:10+08:00"
+      "sha256": "6d419df2b1a1665ba4bed61080936d4ae3bd7d939aa70e1bb059097dc8fff3fa",
+      "sourceSha256": "6d419df2b1a1665ba4bed61080936d4ae3bd7d939aa70e1bb059097dc8fff3fa",
+      "lastModified": "2026-12-13T18:44:03+08:00"
     },
     {
       "path": "en/adr/0268-daily-coding-drives-official-harnesses-through-one-converged-loop.md",
       "sourcePath": "docs/content/docs/en/adr/0268-daily-coding-drives-official-harnesses-through-one-converged-loop.md",
-      "sha256": "0eced4eef8c5171c8edd5746dcc1eef453259ab3ddcd838427f51c0ba8a1efcd",
-      "sourceSha256": "0eced4eef8c5171c8edd5746dcc1eef453259ab3ddcd838427f51c0ba8a1efcd",
-      "lastModified": "2026-12-07T22:25:28+08:00"
+      "sha256": "160bc6653daf6a6bfde6711a8f18fae643f706410083215f186f4414a78913ed",
+      "sourceSha256": "160bc6653daf6a6bfde6711a8f18fae643f706410083215f186f4414a78913ed",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
-      "path": "en/adr/0269-macos-screen-off-virtual-display.md",
-      "sourcePath": "docs/content/docs/en/adr/0269-macos-screen-off-virtual-display.md",
-      "sha256": "a19d5991eeeefb956b3eed5d2faf2b83c642d39406328df1d97f5a59af76bd36",
-      "sourceSha256": "a19d5991eeeefb956b3eed5d2faf2b83c642d39406328df1d97f5a59af76bd36",
-      "lastModified": "2026-12-11T22:06:03+08:00"
+      "path": "en/adr/0269-a-sandbox-start-holds-a-capacity-lease-before-anything-is-prepared.md",
+      "sourcePath": "docs/content/docs/en/adr/0269-a-sandbox-start-holds-a-capacity-lease-before-anything-is-prepared.md",
+      "sha256": "ca6bf343e7249f210d24563d257900e8abd774b9061b04e6bd3e797916cd583b",
+      "sourceSha256": "ca6bf343e7249f210d24563d257900e8abd774b9061b04e6bd3e797916cd583b",
+      "lastModified": "2026-12-13T18:34:15+08:00"
+    },
+    {
+      "path": "en/adr/0270-the-home-starts-a-new-task-and-every-entry-has-one-place.md",
+      "sourcePath": "docs/content/docs/en/adr/0270-the-home-starts-a-new-task-and-every-entry-has-one-place.md",
+      "sha256": "a483512a2c923b159365993dc3e7d45ae2341ad1134a77cd6ea404bc6f19cf29",
+      "sourceSha256": "a483512a2c923b159365993dc3e7d45ae2341ad1134a77cd6ea404bc6f19cf29",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "en/adr/index.mdx",
@@ -1855,9 +1869,9 @@
     {
       "path": "en/adr/meta.json",
       "sourcePath": "docs/content/docs/en/adr/meta.json",
-      "sha256": "bc293794c129c0a310bbca9e039837ffec01418edb9cba03047ccaad66c40f4b",
-      "sourceSha256": "bc293794c129c0a310bbca9e039837ffec01418edb9cba03047ccaad66c40f4b",
-      "lastModified": "2026-12-11T22:06:03+08:00"
+      "sha256": "797f40de0925a633e0c60099fcc422b3a11aa1859c1d19cc2593603a864f57bb",
+      "sourceSha256": "797f40de0925a633e0c60099fcc422b3a11aa1859c1d19cc2593603a864f57bb",
+      "lastModified": "2026-12-13T18:44:03+08:00"
     },
     {
       "path": "plugin-dev/api-reference.generated.mdx",
@@ -1974,9 +1988,9 @@
     {
       "path": "zh/adr/0015-mobile-v2-completion.md",
       "sourcePath": "docs/content/docs/zh/adr/0015-mobile-v2-completion.md",
-      "sha256": "6d3597e16459a2517bff51d2c8037aebf0a8b23133e05dfc9f9698f11043e224",
-      "sourceSha256": "6d3597e16459a2517bff51d2c8037aebf0a8b23133e05dfc9f9698f11043e224",
-      "lastModified": "2026-12-03T19:54:55+08:00"
+      "sha256": "48ce0823f55cb994ca9589f4951fd95352be8b92358cd6a860a1ee20f9613d0b",
+      "sourceSha256": "48ce0823f55cb994ca9589f4951fd95352be8b92358cd6a860a1ee20f9613d0b",
+      "lastModified": "2026-12-12T22:36:00+08:00"
     },
     {
       "path": "zh/adr/0016-plugin-system-completion.md",
@@ -2023,9 +2037,9 @@
     {
       "path": "zh/adr/0022-agent-team-runtime-hardening.md",
       "sourcePath": "docs/content/docs/zh/adr/0022-agent-team-runtime-hardening.md",
-      "sha256": "57ca339e98d98c8759921332233435b7d77dee779e380b6adf77a5cde0837870",
-      "sourceSha256": "57ca339e98d98c8759921332233435b7d77dee779e380b6adf77a5cde0837870",
-      "lastModified": "2026-11-08T10:52:40+08:00"
+      "sha256": "7c6136ff520664d0e69932e4c9155c47c7de0209cedbb23d98826b63ab76950e",
+      "sourceSha256": "7c6136ff520664d0e69932e4c9155c47c7de0209cedbb23d98826b63ab76950e",
+      "lastModified": "2026-12-13T18:44:03+08:00"
     },
     {
       "path": "zh/adr/0023-vector-cloud-backends-in-rust.md",
@@ -2093,9 +2107,9 @@
     {
       "path": "zh/adr/0031-integrated-terminal.md",
       "sourcePath": "docs/content/docs/zh/adr/0031-integrated-terminal.md",
-      "sha256": "6fca720c7e6e714105e97d0f404688df9b4feded5a206ea353cb3561d4eb0c49",
-      "sourceSha256": "6fca720c7e6e714105e97d0f404688df9b4feded5a206ea353cb3561d4eb0c49",
-      "lastModified": "2026-11-08T02:29:22+08:00"
+      "sha256": "ae9f41f9a573471fbcd36549a6efbaa946506546c262b0222404c5bd127ffb4a",
+      "sourceSha256": "ae9f41f9a573471fbcd36549a6efbaa946506546c262b0222404c5bd127ffb4a",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "zh/adr/0032-agent-team-plugin-integration.md",
@@ -2191,9 +2205,9 @@
     {
       "path": "zh/adr/0045-unified-plan-execution-hub.md",
       "sourcePath": "docs/content/docs/zh/adr/0045-unified-plan-execution-hub.md",
-      "sha256": "e51952807e64854602a56e54faeb7a786ccb75ff1be60f64c3aa84705d1ebc47",
-      "sourceSha256": "e51952807e64854602a56e54faeb7a786ccb75ff1be60f64c3aa84705d1ebc47",
-      "lastModified": "2026-11-21T09:20:38+08:00"
+      "sha256": "dc027cb62a740e616bbe6e2ca20b3f0a5e0e8ed53a624fa9b38038ac75559949",
+      "sourceSha256": "dc027cb62a740e616bbe6e2ca20b3f0a5e0e8ed53a624fa9b38038ac75559949",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "zh/adr/0046-lsp-maturity.md",
@@ -2205,9 +2219,9 @@
     {
       "path": "zh/adr/0047-project-instruction-files.md",
       "sourcePath": "docs/content/docs/zh/adr/0047-project-instruction-files.md",
-      "sha256": "136fc5b5d13d3a1a39a839135139f50955b6f0fa7b173924063688c81c51406f",
-      "sourceSha256": "136fc5b5d13d3a1a39a839135139f50955b6f0fa7b173924063688c81c51406f",
-      "lastModified": "2026-12-11T21:56:50+08:00"
+      "sha256": "8c41d2337ddeb88a21f2dd54413a197a479363a992da4af59ca2178c69be2bdd",
+      "sourceSha256": "8c41d2337ddeb88a21f2dd54413a197a479363a992da4af59ca2178c69be2bdd",
+      "lastModified": "2026-10-04T17:03:06+08:00"
     },
     {
       "path": "zh/adr/0048-codex-support-expansion.md",
@@ -2555,9 +2569,9 @@
     {
       "path": "zh/adr/0098-persistent-workbench-rail.md",
       "sourcePath": "docs/content/docs/zh/adr/0098-persistent-workbench-rail.md",
-      "sha256": "1c6bff863e245dd7dbf0622175ee16546a0ef9482db2df0388cac8366d80819c",
-      "sourceSha256": "1c6bff863e245dd7dbf0622175ee16546a0ef9482db2df0388cac8366d80819c",
-      "lastModified": "2026-10-04T17:03:06+08:00"
+      "sha256": "d5c5bad4bad2928ea905d14d61d83ba5598ac0c36780e7c5712e475ad1e987da",
+      "sourceSha256": "d5c5bad4bad2928ea905d14d61d83ba5598ac0c36780e7c5712e475ad1e987da",
+      "lastModified": "2026-12-12T22:36:00+08:00"
     },
     {
       "path": "zh/adr/0100-unified-template-platform.md",
@@ -2576,7 +2590,7 @@
     {
       "path": "zh/adr/0102-unified-observability-crash-diagnostics.md",
       "sourcePath": "docs/content/docs/zh/adr/0102-unified-observability-crash-diagnostics.md",
-      "sha256": "41bedf831e9e25d8b1003fb68d0a92cb7127001e214edf4b654e3180cd5c9166",
+      "sha256": "ec8032155fae0e9fb2a5276f34c44989fb6e901c7354bb26c3cad5d9ed7f439d",
       "sourceSha256": "8b063196cdca7567d6b66da2ab1e46039b6082cee25d59f8be338997fc144c80",
       "lastModified": "2026-11-23T21:04:12+08:00"
     },
@@ -3038,9 +3052,9 @@
     {
       "path": "zh/adr/0170-cognia-relay-and-connectivity-center.md",
       "sourcePath": "docs/content/docs/zh/adr/0170-cognia-relay-and-connectivity-center.md",
-      "sha256": "ab05740952c4ba585c61c6c61b04ffec508d0fc3f2df6c7f76d1a67aa5ea6686",
-      "sourceSha256": "ab05740952c4ba585c61c6c61b04ffec508d0fc3f2df6c7f76d1a67aa5ea6686",
-      "lastModified": "2026-12-02T01:28:10+08:00"
+      "sha256": "558bf3a597204bad09c00228150b9700d93ac9891390cc11801d35eab2f5cde2",
+      "sourceSha256": "558bf3a597204bad09c00228150b9700d93ac9891390cc11801d35eab2f5cde2",
+      "lastModified": "2026-12-14T01:54:38+08:00"
     },
     {
       "path": "zh/adr/0171-the-cli-speaks-the-protocol-not-a-copy-of-it.md",
@@ -3157,9 +3171,9 @@
     {
       "path": "zh/adr/0191-the-web-shell-lets-each-column-draw-its-own-header.md",
       "sourcePath": "docs/content/docs/zh/adr/0191-the-web-shell-lets-each-column-draw-its-own-header.md",
-      "sha256": "4494df1e13add0c4c24c3ed84b28ba85ca79a1a16ab179ad311dde4391dc61cf",
-      "sourceSha256": "4494df1e13add0c4c24c3ed84b28ba85ca79a1a16ab179ad311dde4391dc61cf",
-      "lastModified": "2026-10-04T16:57:13+08:00"
+      "sha256": "312baf510c4e9455d7223c2092a6ecc299300869d25e05800f13faf32a3a97eb",
+      "sourceSha256": "312baf510c4e9455d7223c2092a6ecc299300869d25e05800f13faf32a3a97eb",
+      "lastModified": "2026-12-12T22:36:00+08:00"
     },
     {
       "path": "zh/adr/0192-a-bot-turn-borrows-the-runs-stage.md",
@@ -3472,7 +3486,7 @@
     {
       "path": "zh/adr/0236-built-in-prompts-are-owned-slots-behind-one-prompt-center.md",
       "sourcePath": "docs/content/docs/zh/adr/0236-built-in-prompts-are-owned-slots-behind-one-prompt-center.md",
-      "sha256": "b60ca6b9019f415fccb5dadd6638c098a49f7f6d95f8cd90e211b1acd41da6f0",
+      "sha256": "03c2a89b9fe6544827f8defee80a6a08c1086f14dcbe3e5b50d1704e29b5c467",
       "sourceSha256": "897ea943307ab79e56b5bb61d612bb814ef103b963d3b72a4d24c3b02a7efe52",
       "lastModified": "2026-11-21T17:38:32+08:00"
     },
@@ -3493,7 +3507,7 @@
     {
       "path": "zh/adr/0239-an-outbound-action-is-authorized-by-the-request.md",
       "sourcePath": "docs/content/docs/zh/adr/0239-an-outbound-action-is-authorized-by-the-request.md",
-      "sha256": "6585cf58efb288762d2f29487696fcf44c457f7808850a1d5779f9e861b4dd0b",
+      "sha256": "ccb6b69abd96b0912ceb0c9c8c7590678a0e282f1ee51368290af741f477d5f4",
       "sourceSha256": "6e1e56616ab794ba5843e419eb56de90a8dc0e1eade1fc15fbadc4fee8b8acee",
       "lastModified": "2026-11-19T19:43:37+08:00"
     },
@@ -3507,30 +3521,37 @@
     {
       "path": "zh/adr/0241-a-shared-run-streams-to-its-members.md",
       "sourcePath": "docs/content/docs/zh/adr/0241-a-shared-run-streams-to-its-members.md",
-      "sha256": "53a1fedda24a96bb42bd4c357ccd2311588741b3cc794262da4fe52b582c9b61",
-      "sourceSha256": "53a1fedda24a96bb42bd4c357ccd2311588741b3cc794262da4fe52b582c9b61",
-      "lastModified": "2026-10-27T19:29:03+08:00"
+      "sha256": "1da8b58c582543225a0cb3aa90afe960042e904c0e4f6f2047ace880fc0df6bd",
+      "sourceSha256": "1da8b58c582543225a0cb3aa90afe960042e904c0e4f6f2047ace880fc0df6bd",
+      "lastModified": "2026-12-13T18:34:15+08:00"
+    },
+    {
+      "path": "zh/adr/0242-macos-screen-off-virtual-display.md",
+      "sourcePath": "docs/content/docs/zh/adr/0242-macos-screen-off-virtual-display.md",
+      "sha256": "d032e178d8019f38af32f191fa326bf1c818c53cb76bd7187ffff0d14dd62de4",
+      "sourceSha256": "d032e178d8019f38af32f191fa326bf1c818c53cb76bd7187ffff0d14dd62de4",
+      "lastModified": "2026-10-28T00:45:24+08:00"
     },
     {
       "path": "zh/adr/0242-the-browser-companion-names-the-capabilities-it-adds.md",
       "sourcePath": "docs/content/docs/zh/adr/0242-the-browser-companion-names-the-capabilities-it-adds.md",
-      "sha256": "f10f9e5a3881ecb199ff926a8f202aa99ac82763387c85f70639757426cccc17",
-      "sourceSha256": "f10f9e5a3881ecb199ff926a8f202aa99ac82763387c85f70639757426cccc17",
-      "lastModified": "2026-10-28T00:35:36+08:00"
+      "sha256": "2b5652927876414e745d2753d7086d362865f28e11db2ee4e8f4b8ba3d0d7662",
+      "sourceSha256": "2b5652927876414e745d2753d7086d362865f28e11db2ee4e8f4b8ba3d0d7662",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "zh/adr/0243-a-run-acts-for-someone-and-says-who.md",
       "sourcePath": "docs/content/docs/zh/adr/0243-a-run-acts-for-someone-and-says-who.md",
-      "sha256": "a8ce3db323b00cdc70812f7376b2870f0a2adeb28d7569cd67ed20d125b29e2e",
-      "sourceSha256": "a8ce3db323b00cdc70812f7376b2870f0a2adeb28d7569cd67ed20d125b29e2e",
-      "lastModified": "2026-12-07T10:43:10+08:00"
+      "sha256": "92fbd5341f8142eb4a31986f51cd7d49c9ee6069e82f08ba12ed9c109c4e9605",
+      "sourceSha256": "92fbd5341f8142eb4a31986f51cd7d49c9ee6069e82f08ba12ed9c109c4e9605",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "zh/adr/0244-a-remote-run-has-stopped-only-when-its-worker-says-so.md",
       "sourcePath": "docs/content/docs/zh/adr/0244-a-remote-run-has-stopped-only-when-its-worker-says-so.md",
-      "sha256": "2ca46cda132260d5982fae686eb0bcdead305e0b829d993c5e46d1f68ab96bd2",
-      "sourceSha256": "2ca46cda132260d5982fae686eb0bcdead305e0b829d993c5e46d1f68ab96bd2",
-      "lastModified": "2026-11-20T17:13:29+08:00"
+      "sha256": "895ef8de19d2209f345184b76b2cd7dc3c9b32e5c1b4db1d7e198af44a43200b",
+      "sourceSha256": "895ef8de19d2209f345184b76b2cd7dc3c9b32e5c1b4db1d7e198af44a43200b",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "zh/adr/0245-a-paired-device-is-granted-workspaces-not-a-host.md",
@@ -3556,9 +3577,9 @@
     {
       "path": "zh/adr/0248-a-person-is-never-queued-behind-automated-work.md",
       "sourcePath": "docs/content/docs/zh/adr/0248-a-person-is-never-queued-behind-automated-work.md",
-      "sha256": "e891ab715597ff37a27ea0748530c1641c68439d2bf61a5bc86f9ce0b133b475",
-      "sourceSha256": "e891ab715597ff37a27ea0748530c1641c68439d2bf61a5bc86f9ce0b133b475",
-      "lastModified": "2026-11-01T01:44:13+08:00"
+      "sha256": "9a862e3c245820deeab2435595674771f53e8ec5f082f4f57cc7f8b1bce6088e",
+      "sourceSha256": "9a862e3c245820deeab2435595674771f53e8ec5f082f4f57cc7f8b1bce6088e",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "zh/adr/0249-a-background-jobs-completion-reaches-the-agent.md",
@@ -3570,16 +3591,16 @@
     {
       "path": "zh/adr/0250-the-runtime-is-a-headless-kernel-the-desktop-embeds.md",
       "sourcePath": "docs/content/docs/zh/adr/0250-the-runtime-is-a-headless-kernel-the-desktop-embeds.md",
-      "sha256": "fee2a0ca2d2f1b79397615136247230f41e8bc0c1642314e7236f4f833e9acde",
-      "sourceSha256": "fee2a0ca2d2f1b79397615136247230f41e8bc0c1642314e7236f4f833e9acde",
-      "lastModified": "2026-12-03T19:54:55+08:00"
+      "sha256": "565faaec8cd743a925723c66ebd379efc5a9ee9a9ae940ccfd83387fc3c988d1",
+      "sourceSha256": "565faaec8cd743a925723c66ebd379efc5a9ee9a9ae940ccfd83387fc3c988d1",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "zh/adr/0251-sites-is-an-optional-app-published-through-the-users-cloudflare-account.md",
       "sourcePath": "docs/content/docs/zh/adr/0251-sites-is-an-optional-app-published-through-the-users-cloudflare-account.md",
-      "sha256": "4df632da37091d7b718e7273bef999b280230707f2d082039ae11da8455cfee1",
-      "sourceSha256": "4df632da37091d7b718e7273bef999b280230707f2d082039ae11da8455cfee1",
-      "lastModified": "2026-12-03T19:54:55+08:00"
+      "sha256": "d603bd6e640154147cf37980674537a12cd971caa2d51c2da934895d650882d1",
+      "sourceSha256": "d603bd6e640154147cf37980674537a12cd971caa2d51c2da934895d650882d1",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "zh/adr/0252-a-room-talks-a-squad-works-a-delegation-promises.md",
@@ -3598,23 +3619,23 @@
     {
       "path": "zh/adr/0254-a-playbook-is-a-skill-that-compiles-to-a-workflow.md",
       "sourcePath": "docs/content/docs/zh/adr/0254-a-playbook-is-a-skill-that-compiles-to-a-workflow.md",
-      "sha256": "2b9ca15f294bab9eef21ccdd2accbbf1dadf2e97350b174ce25d7dc6634f1958",
-      "sourceSha256": "2b9ca15f294bab9eef21ccdd2accbbf1dadf2e97350b174ce25d7dc6634f1958",
-      "lastModified": "2026-11-16T14:00:44+08:00"
+      "sha256": "79281b8a770897e0f85eb3e3178d3956e8d02313e633cce3816a3f9ebff65a3b",
+      "sourceSha256": "79281b8a770897e0f85eb3e3178d3956e8d02313e633cce3816a3f9ebff65a3b",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "zh/adr/0255-runs-that-share-a-directory-keep-their-diffs-and-lose-undo.md",
       "sourcePath": "docs/content/docs/zh/adr/0255-runs-that-share-a-directory-keep-their-diffs-and-lose-undo.md",
-      "sha256": "d1263fafdbaaaba376e7c6f00e5309a6eb52a45fc93c697d7bf7621569bdf23b",
-      "sourceSha256": "d1263fafdbaaaba376e7c6f00e5309a6eb52a45fc93c697d7bf7621569bdf23b",
-      "lastModified": "2026-11-11T15:42:59+08:00"
+      "sha256": "74a9d996d19a88128b2458d07ce12c6e9df57250e53e69a181ce244fca166123",
+      "sourceSha256": "74a9d996d19a88128b2458d07ce12c6e9df57250e53e69a181ce244fca166123",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "zh/adr/0256-provider-credentials-leave-the-settings-row.md",
       "sourcePath": "docs/content/docs/zh/adr/0256-provider-credentials-leave-the-settings-row.md",
-      "sha256": "bbd1159637c63ad926132060d00c0ed8b8f10e95625ede4e8309cf0831cff82d",
-      "sourceSha256": "bbd1159637c63ad926132060d00c0ed8b8f10e95625ede4e8309cf0831cff82d",
-      "lastModified": "2026-12-11T22:06:03+08:00"
+      "sha256": "9ac38572223a3b383e8bbee7bda17e8dbb6ab1fee8dbe77325a3ff6b540870c0",
+      "sourceSha256": "9ac38572223a3b383e8bbee7bda17e8dbb6ab1fee8dbe77325a3ff6b540870c0",
+      "lastModified": "2026-12-13T18:44:03+08:00"
     },
     {
       "path": "zh/adr/0257-a-remote-reader-folds-the-hosts-transcript-without-its-detail.md",
@@ -3640,23 +3661,23 @@
     {
       "path": "zh/adr/0260-a-crash-looping-host-boots-safe-and-skips-the-suspect-before-it-loads.md",
       "sourcePath": "docs/content/docs/zh/adr/0260-a-crash-looping-host-boots-safe-and-skips-the-suspect-before-it-loads.md",
-      "sha256": "17390148d05b8fb87cbacb511af2b24e01433041a734dfdac41e96f114815969",
-      "sourceSha256": "17390148d05b8fb87cbacb511af2b24e01433041a734dfdac41e96f114815969",
-      "lastModified": "2026-11-28T21:21:28+08:00"
+      "sha256": "9996c391851a0f592db7eeeb92a7e20a44a0281a95fec69a8e134010cb158a68",
+      "sourceSha256": "9996c391851a0f592db7eeeb92a7e20a44a0281a95fec69a8e134010cb158a68",
+      "lastModified": "2026-12-13T18:44:03+08:00"
     },
     {
       "path": "zh/adr/0261-an-artifact-app-runs-a-published-revision-in-a-window-the-cognia-host-owns.md",
       "sourcePath": "docs/content/docs/zh/adr/0261-an-artifact-app-runs-a-published-revision-in-a-window-the-cognia-host-owns.md",
-      "sha256": "75d31ac07e05b94eedcd2b423681111ca4d80be79aa3dcd9a838da7e3f3545b3",
-      "sourceSha256": "75d31ac07e05b94eedcd2b423681111ca4d80be79aa3dcd9a838da7e3f3545b3",
-      "lastModified": "2026-11-26T11:53:01+08:00"
+      "sha256": "acb1227f3b08fcf653316b4bae8833aadf5c1adb2d288276195e239d6937a03c",
+      "sourceSha256": "acb1227f3b08fcf653316b4bae8833aadf5c1adb2d288276195e239d6937a03c",
+      "lastModified": "2026-12-13T20:06:27+08:00"
     },
     {
       "path": "zh/adr/0262-team-files-are-a-files-location-the-collaboration-server-stores.md",
       "sourcePath": "docs/content/docs/zh/adr/0262-team-files-are-a-files-location-the-collaboration-server-stores.md",
-      "sha256": "e3a33218ed8f8203e5e37006c87bb4594f102e5ff40397e0d9026ba54af07c60",
-      "sourceSha256": "e3a33218ed8f8203e5e37006c87bb4594f102e5ff40397e0d9026ba54af07c60",
-      "lastModified": "2026-12-02T17:17:24+08:00"
+      "sha256": "6d83edb71ff18dedf4d0160b83fbe6fa046acf7d70638ca2987eeba65081bef8",
+      "sourceSha256": "6d83edb71ff18dedf4d0160b83fbe6fa046acf7d70638ca2987eeba65081bef8",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "zh/adr/0263-third-party-vsix-extensions-converge-on-code-server.md",
@@ -3668,9 +3689,9 @@
     {
       "path": "zh/adr/0264-a-delivery-plugin-drives-the-stages-and-the-host-keeps-acceptance.md",
       "sourcePath": "docs/content/docs/zh/adr/0264-a-delivery-plugin-drives-the-stages-and-the-host-keeps-acceptance.md",
-      "sha256": "deef321695245141b4c3bd4e2cb98ddc33ad8fa4af3c362712773d5c293aac6e",
-      "sourceSha256": "deef321695245141b4c3bd4e2cb98ddc33ad8fa4af3c362712773d5c293aac6e",
-      "lastModified": "2026-12-01T23:00:08+08:00"
+      "sha256": "c9609fe2e7577ede955fcacc851fcb62f7ea7aa1be1123960b99ac8d5a2f2485",
+      "sourceSha256": "c9609fe2e7577ede955fcacc851fcb62f7ea7aa1be1123960b99ac8d5a2f2485",
+      "lastModified": "2026-12-13T18:44:03+08:00"
     },
     {
       "path": "zh/adr/0265-the-update-agent-reaches-docker-through-a-scoped-proxy-and-admits-images-by-provenance.md",
@@ -3689,23 +3710,30 @@
     {
       "path": "zh/adr/0267-file-work-happens-beside-the-conversation-and-each-capability-has-one-home.md",
       "sourcePath": "docs/content/docs/zh/adr/0267-file-work-happens-beside-the-conversation-and-each-capability-has-one-home.md",
-      "sha256": "e6deea12b20c7bb4ad01db5a234672970ca904109ade7e1c05d2c7b22dae6673",
-      "sourceSha256": "e6deea12b20c7bb4ad01db5a234672970ca904109ade7e1c05d2c7b22dae6673",
-      "lastModified": "2026-12-06T17:54:10+08:00"
+      "sha256": "b3b5d57b3c3629cfc3b3c82a2b677bf5e695803798ad04c7c3a5a83b2bb79058",
+      "sourceSha256": "b3b5d57b3c3629cfc3b3c82a2b677bf5e695803798ad04c7c3a5a83b2bb79058",
+      "lastModified": "2026-12-13T18:44:03+08:00"
     },
     {
       "path": "zh/adr/0268-daily-coding-drives-official-harnesses-through-one-converged-loop.md",
       "sourcePath": "docs/content/docs/zh/adr/0268-daily-coding-drives-official-harnesses-through-one-converged-loop.md",
-      "sha256": "3d7e69ff8bdcf0754f22c7b981bca0c789e57d6d3d4d5582b3f1070405786378",
-      "sourceSha256": "3d7e69ff8bdcf0754f22c7b981bca0c789e57d6d3d4d5582b3f1070405786378",
-      "lastModified": "2026-12-07T22:25:28+08:00"
+      "sha256": "2c6fbf31f2df283feab7151ceaa1781187f96ec7914cd198448de79b96010816",
+      "sourceSha256": "2c6fbf31f2df283feab7151ceaa1781187f96ec7914cd198448de79b96010816",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
-      "path": "zh/adr/0269-macos-screen-off-virtual-display.md",
-      "sourcePath": "docs/content/docs/zh/adr/0269-macos-screen-off-virtual-display.md",
-      "sha256": "24b8b82a2b8edd7bb6979f484c434ea7af11c8e35505b5b5d1428116eb6923a2",
-      "sourceSha256": "24b8b82a2b8edd7bb6979f484c434ea7af11c8e35505b5b5d1428116eb6923a2",
-      "lastModified": "2026-12-11T22:06:03+08:00"
+      "path": "zh/adr/0269-a-sandbox-start-holds-a-capacity-lease-before-anything-is-prepared.md",
+      "sourcePath": "docs/content/docs/zh/adr/0269-a-sandbox-start-holds-a-capacity-lease-before-anything-is-prepared.md",
+      "sha256": "c72668d5190a2a39e46564efba2420b88b2f2d83ede55910aeb28b7ae361fbe5",
+      "sourceSha256": "c72668d5190a2a39e46564efba2420b88b2f2d83ede55910aeb28b7ae361fbe5",
+      "lastModified": "2026-12-13T18:34:15+08:00"
+    },
+    {
+      "path": "zh/adr/0270-the-home-starts-a-new-task-and-every-entry-has-one-place.md",
+      "sourcePath": "docs/content/docs/zh/adr/0270-the-home-starts-a-new-task-and-every-entry-has-one-place.md",
+      "sha256": "4220a38c36194049a6f59441a7e534c96382619bddabf50105c7e2251ff7e229",
+      "sourceSha256": "4220a38c36194049a6f59441a7e534c96382619bddabf50105c7e2251ff7e229",
+      "lastModified": "2026-12-13T18:34:15+08:00"
     },
     {
       "path": "zh/adr/index.mdx",
@@ -3717,9 +3745,9 @@
     {
       "path": "zh/adr/meta.json",
       "sourcePath": "docs/content/docs/zh/adr/meta.json",
-      "sha256": "4741b5ef1956d38eec1227d9997527ef97c3302636247edcf4cb6db0eaf25141",
-      "sourceSha256": "4741b5ef1956d38eec1227d9997527ef97c3302636247edcf4cb6db0eaf25141",
-      "lastModified": "2026-12-11T22:06:03+08:00"
+      "sha256": "b85f7d4582ffeeeac0f8f23ba933bc0ba1071450ed44451abccea927fd85ef7c",
+      "sourceSha256": "b85f7d4582ffeeeac0f8f23ba933bc0ba1071450ed44451abccea927fd85ef7c",
+      "lastModified": "2026-12-13T18:44:03+08:00"
     }
   ]
 }

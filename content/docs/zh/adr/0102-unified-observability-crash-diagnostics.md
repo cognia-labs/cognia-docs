@@ -47,4 +47,4 @@ Cognia 已经具备成熟的 renderer 日志包、IndexedDB 与原生 transport�
 
 2026-08-19 的 PostHog 接入遵循本 ADR 的本地优先与按目的地授权规则，不改变崩溃上传授权或诊断服务。产品事件和 AI span 仅双发到用户明确启用的托管/BYO 目的地。PostHog 导出边界与通用远程 OTLP 使用同一套无内容白名单，包括删除异常 message 和 stack 文本。
 
-完整契约、状态机、发布闸门、容量限制与验证矩阵见 [`docs/plans/2026-08-01-unified-observability-crash-diagnostics.md`](https://github.com/cognia-labs/cognia/blob/9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f/docs/plans/2026-08-01-unified-observability-crash-diagnostics.md)。
+完整契约、状态机、发布闸门、容量限制与验证矩阵见 [`docs/plans/2026-08-01-unified-observability-crash-diagnostics.md`](https://github.com/cognia-labs/cognia/blob/48af86f6d800b4e4fa29276edca9338605df1925/docs/plans/2026-08-01-unified-observability-crash-diagnostics.md)。

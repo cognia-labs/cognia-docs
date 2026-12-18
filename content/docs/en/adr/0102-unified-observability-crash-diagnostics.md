@@ -110,4 +110,4 @@ message and stack text.
 
 The source-accurate contracts, state machines, rollout gates, limits, and
 verification matrix live in
-[`docs/plans/2026-08-01-unified-observability-crash-diagnostics.md`](https://github.com/cognia-labs/cognia/blob/9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f/docs/plans/2026-08-01-unified-observability-crash-diagnostics.md).
+[`docs/plans/2026-08-01-unified-observability-crash-diagnostics.md`](https://github.com/cognia-labs/cognia/blob/48af86f6d800b4e4fa29276edca9338605df1925/docs/plans/2026-08-01-unified-observability-crash-diagnostics.md).

@@ -8,7 +8,7 @@ description: "新增提示词中心：Cognia 内置的每段面向模型的文�
 **状态：** 已接受
 **日期：** 2026-10-20
 **关联：** ADR-0030、ADR-0090、ADR-0155、ADR-0194、ADR-0198、ADR-0199、ADR-0217、ADR-0237
-**设计：** [内置提示词管理](https://github.com/cognia-labs/cognia/blob/9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f/docs/plans/2026-10-20-built-in-prompt-management.md)（以其第 0 节为准）
+**设计：** [内置提示词管理](https://github.com/cognia-labs/cognia/blob/48af86f6d800b4e4fa29276edca9338605df1925/docs/plans/2026-10-20-built-in-prompt-management.md)（以其第 0 节为准）
 
 ## 背景
 

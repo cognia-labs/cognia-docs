@@ -5,7 +5,7 @@ description: "每个安装实例保留一份原生启动策略，插件管理器
 
 # ADR 0260 — 崩溃循环的 Host 进入安全启动，嫌疑插件在加载前被跳过
 
-**状态：** 提议中
+**状态：** 已接受，已实现（2026-12-13）：里程碑 M1 的切片 S0–S7；真实环境验收（S8）尚未进行。
 **日期：** 2026-11-23
 
 **相关：**
@@ -132,4 +132,4 @@ JavaScript 从不直接写这个文件。桌面端通过 `recovery_boot_get` 读
 
 ## 实施记录
 
-尚未实施。里程碑 M1 的实施方案见 `docs/plans/2026-11-23-host-plugin-agent-recovery-implementation.md`。
+里程碑 M1 的切片 S0–S7 已按 `docs/plans/2026-11-23-host-plugin-agent-recovery-implementation.md` 落地，真实环境验收（S8）尚未进行。

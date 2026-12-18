@@ -8,7 +8,7 @@ description: "Adds the Prompt Center: every model-facing text Cognia ships, and 
 **Status:** Accepted
 **Date:** 2026-10-20
 **Related:** ADR-0030, ADR-0090, ADR-0155, ADR-0194, ADR-0198, ADR-0199, ADR-0217, ADR-0237
-**Design:** [Built-in prompt management](https://github.com/cognia-labs/cognia/blob/9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f/docs/plans/2026-10-20-built-in-prompt-management.md) (read through its section 0)
+**Design:** [Built-in prompt management](https://github.com/cognia-labs/cognia/blob/48af86f6d800b4e4fa29276edca9338605df1925/docs/plans/2026-10-20-built-in-prompt-management.md) (read through its section 0)
 
 ## Context
 

@@ -5,11 +5,11 @@ description: "通过并发预设调度、一个精简团队合成器产生Visual
 
 # ADR 0022 — Agent 团队运行时加固
 
-> **状态**：提议于2026-05-17。计划在6 PRs内实施，历时~4周。PR 1（工作流编排器并发调度）是切换风险PR;PR 4是团队运行时切换。
+> **状态**：已接受，已实现（2026-12-13；提议于 2026-05-17）。6 个 PR 的迁移已全部落地，见当前状态修订（2026-08-13）及之后的修订。
 
 > **由 ADR-0169 修订（2026-09-05）。** 本文描述的 approval-bus HITL 闸门与基于 `workflowRuns` 的运行历史已退役。小队审批作为 `ExecutionRunInterrupt` 行骑在 Action Review 契约上，`durable-v2` 是唯一运行时，`startSquadRun` 是唯一启动入口。关于每道门*为什么*存在的部分仍然成立。
 
-> **由 [ADR-0254](./0254-a-playbook-is-a-skill-that-compiles-to-a-workflow) 修订（2026-11-07，提议中）。** Ultracode 附录中的模式移到一份不再依赖小队的核心上，因此可以在工作流编辑器中放置。小队模板的组合来自流程，只有没指定时才运行规划器。视角新增 `architecture` 和 `tests`；没有工具时拒绝 `repro`。
+> **由 [ADR-0254](./0254-a-playbook-is-a-skill-that-compiles-to-a-workflow) 修订（2026-11-07；已接受，部分实现）。** Ultracode 附录中的模式移到一份不再依赖小队的核心上，因此可以在工作流编辑器中放置。小队模板的组合来自流程，只有没指定时才运行规划器。视角新增 `architecture` 和 `tests`；没有工具时拒绝 `repro`。
 
 ## 背景
 

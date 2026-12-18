@@ -124,7 +124,7 @@ A **human deny** on an outbound review creates a fence entry. While the root ses
 
 ### Who asked
 
-An outbound job records `authorizedBy`: the receipt id, the requester actor and the grant scope. That answers "who authorized this message" from the job alone, and it is what a later recipient-visible attribution (the mail connector in the [roadmap](https://github.com/cognia-labs/cognia/blob/9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f/docs/plans/2026-10-24-grok-gap-roadmap.md)) will read.
+An outbound job records `authorizedBy`: the receipt id, the requester actor and the grant scope. That answers "who authorized this message" from the job alone, and it is what a later recipient-visible attribution (the mail connector in the [roadmap](https://github.com/cognia-labs/cognia/blob/48af86f6d800b4e4fa29276edca9338605df1925/docs/plans/2026-10-24-grok-gap-roadmap.md)) will read.
 
 ### Repairs folded in
 

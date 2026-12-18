@@ -124,7 +124,7 @@ ADR-0070 否决了把 IM 绑定的运行当作 `external-send`：从某个线程
 
 ### 谁要求的
 
-外发 job 记录 `authorizedBy`：receipt id、请求人身份和授予范围。仅凭 job 就能回答“谁授权了这条消息”；之后面向收件人的归属展示（[roadmap](https://github.com/cognia-labs/cognia/blob/9e7af8aa19ade2fdd8484dd2c8c9821b16f0772f/docs/plans/2026-10-24-grok-gap-roadmap.md) 中的邮件 connector）也将读取它。
+外发 job 记录 `authorizedBy`：receipt id、请求人身份和授予范围。仅凭 job 就能回答“谁授权了这条消息”；之后面向收件人的归属展示（[roadmap](https://github.com/cognia-labs/cognia/blob/48af86f6d800b4e4fa29276edca9338605df1925/docs/plans/2026-10-24-grok-gap-roadmap.md) 中的邮件 connector）也将读取它。
 
 ### 顺带修复
 

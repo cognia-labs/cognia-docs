@@ -5,7 +5,7 @@ description: "Every installation keeps one native startup policy that the plugin
 
 # ADR 0260 — A crash-looping Host boots safe and skips the suspect before it loads
 
-**Status:** Proposed
+**Status:** Accepted, implemented (2026-12-13): milestone M1 slices S0–S7; the real-environment acceptance (S8) has not run.
 **Date:** 2026-11-23
 
 **Related:**
@@ -132,4 +132,4 @@ The `plugin_set_enabled` fallback that writes `plugins.enabled` is deleted. When
 
 ## Implementation record
 
-Not implemented yet. The milestone M1 plan is `docs/plans/2026-11-23-host-plugin-agent-recovery-implementation.md`.
+Milestone M1 slices S0–S7 have landed, following `docs/plans/2026-11-23-host-plugin-agent-recovery-implementation.md`. The real-environment acceptance (S8) has not run.

@@ -34,7 +34,7 @@ markdown 子代理的解析+合并层（`lib/claude/agents/markdown-agents.ts`�
 
 ### 渲染 + 加载（`render.ts`、`load.ts`）
 
-文件渲染为带标签的 `## <相对路径>` 块，以 `\n\n---\n\n` 连接，`maxFiles` / `maxFileBytes` 上限会**告警**而非静默截断。`load.ts` 在一个 per-`(cwd+config)` 记忆缓存（3 秒 TTL、`clearInstructionCache()`）后编排 发现 → 读取 → 展开 → 渲染 → 子代理发现，因为 `resolveSendOptions` 每轮都跑，绝不能每次发送都重走目录树。禁用 → 空。文件在对话轮次运行的机器上读取（`access.ts`，记忆缓存按 origin 区分）：本地会话读本机磁盘，绑定远程 Host 的会话读该 Host（经其工作区根目录，`~/.cognia` 经 Host 的 `fs_global_instruction_*` 命令），常驻 Host 自身的轮次读 Host 本机；没有可达机器时（纯浏览器）为空。
+文件渲染为带标签的 `## <相对路径>` 块，以 `\n\n---\n\n` 连接，`maxFiles` / `maxFileBytes` 上限会**告警**而非静默截断。`load.ts` 在一个 per-`(cwd+config)` 记忆缓存（3 秒 TTL、`clearInstructionCache()`）后编排 发现 → 读取 → 展开 → 渲染 → 子代理发现，因为 `resolveSendOptions` 每轮都跑，绝不能每次发送都重走目录树。非 Tauri 或禁用 → 空。
 
 ### 项目子代理（`discover-agents.ts`）
 
